@@ -1,6 +1,23 @@
 {
-	"/": [],
-	"/sign-in/[id]": [
-		"src/routes/sign-in/[id]/+page.server.ts"
+	"/": [
+		"src/routes/+page.server.ts"
+	],
+	"/Auth": [
+		"src/routes/Auth/+page.server.ts"
+	],
+	"/log-in": [
+		"src/routes/log-in/+page.server.ts"
+	],
+	"/logout": [
+		"src/routes/logout/+server.ts"
+	],
+	"/sign-in": [
+		"src/routes/sign-in/+page.server.ts"
+	],
+	"/sign-up": [
+		"src/routes/sign-up/+page.server.ts"
+	],
+	"/[id]": [
+		"src/routes/[id]/+page.server.ts"
 	]
 }

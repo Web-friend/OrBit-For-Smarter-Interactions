@@ -1,75 +1,68 @@
 // @ts-nocheck
-import type { Actions } from '@sveltejs/kit';
-
+import { fail, redirect } from '@sveltejs/kit';
+import type { Actions, PageServerLoad } from './$types';
 import { connectDatabase, db } from '$lib/server/db';
-import { listUsers } from '$lib/server/users';
+import { hashPassword } from '$lib/server/password';
 
-export const actions = {
-  register: async ({ request }: import('./$types').RequestEvent) => {
-    const runtimeDb = db as any;
-    const formData = await request.formData();
-
-    const email = String(formData.get('email') ?? '').trim().toLowerCase();
-    const username = String(formData.get('username') ?? '').trim();
-    const password = String(formData.get('password') ?? '').trim();
-    const workspaceType = String(formData.get('workspaceType') ?? '').trim();
-    const description = String(formData.get('description') ?? '').trim();
-    const selectedPlan = String(formData.get('selectedPlan') ?? '').trim();
-    const skills = formData.getAll('skills').map((value) => String(value).trim()).filter(Boolean);
-
-    if (!email || !username || !password || !workspaceType || !description || !selectedPlan) {
-      return {
-        success: false,
-        message: 'Please complete all required fields before continuing.'
-      };
-    }
-
-    if (password.length < 12) {
-      return {
-        success: false,
-        message: 'Password must be at least 12 characters long.'
-      };
-    }
-
-    await connectDatabase();
-
-    const existingEmailUser = await runtimeDb.orm.public.User.where({ email }).first();
-    if (existingEmailUser) {
-      return {
-        success: false,
-        message: 'An account with that email already exists. Please try again.'
-      };
-    }
-
-    const existingUsernameUser = await runtimeDb.orm.public.User.where({ username }).first();
-    if (existingUsernameUser) {
-      return {
-        success: false,
-        message: 'That username is already taken. Please try again.'
-      };
-    }
-
-    const createdUser = await runtimeDb.orm.public.User.create({
-      email,
-      username,
-      name: username,
-      password,
-      description,
-      workspaceType,
-      selectedPlan,
-      skills,
-    });
-
-    return {
-      success: true,
-      message: 'Account created.',
-      username: createdUser.username ?? username,
-    };
-  }
+export const load = ({ locals }: Parameters<PageServerLoad>[0]) => {
+	if (locals.session.userId) throw redirect(303, `/${locals.session.userId}`);
+	return {};
 };
 
-export async function load() {
-  return {
-    users: await listUsers(),
-  };
-};null as any as Actions;
+export const actions = {
+	register: async ({ request, locals }: import('./$types').RequestEvent) => {
+		const formData = await request.formData();
+		const email = String(formData.get('email') ?? '').trim().toLowerCase();
+		const username = String(formData.get('username') ?? '').trim();
+		const password = String(formData.get('password') ?? '');
+		const workspaceType = String(formData.get('workspaceType') ?? '').trim();
+		const description = String(formData.get('description') ?? '').trim();
+		const selectedPlan = String(formData.get('selectedPlan') ?? '').trim();
+		const skills = formData.getAll('skills').map((value) => String(value).trim()).filter(Boolean);
+		const acceptedTerms = String(formData.get('termsAccepted') ?? '') === 'true';
+		const wordCount = description ? description.split(/\s+/).length : 0;
+
+		if (!email || !username || !password || !workspaceType || !description || !selectedPlan) {
+			return fail(400, { success: false, message: 'Please complete all required fields before continuing.' });
+		}
+		if (password.length < 12) {
+			return fail(400, { success: false, message: 'Password must be at least 12 characters long.' });
+		}
+		if (!acceptedTerms) {
+			return fail(400, { success: false, message: 'Please accept the terms to continue.' });
+		}
+		if (skills.length === 0 || wordCount < 100) {
+			return fail(400, { success: false, message: 'Select at least one skill and write at least 100 words about yourself.' });
+		}
+		if (!['Basic', 'Elegant Member', 'Master Member'].includes(selectedPlan)) {
+			return fail(400, { success: false, message: 'Choose a valid membership plan.' });
+		}
+
+		await connectDatabase();
+		const runtimeDb = db as any;
+		const existingEmailUser = await runtimeDb.orm.public.User.where({ email }).first();
+		if (existingEmailUser) {
+			return fail(400, { success: false, message: 'An account with that email already exists. Please try again.' });
+		}
+		const existingUsernameUser = await runtimeDb.orm.public.User.where({ username }).first();
+		if (existingUsernameUser) {
+			return fail(400, { success: false, message: 'That username is already taken. Please try again.' });
+		}
+
+		const user = await runtimeDb.orm.public.User.create({
+			email,
+			username,
+			name: username,
+			password: await hashPassword(password),
+			description,
+			workspaceType,
+			selectedPlan,
+			skills
+		});
+
+		locals.session.userId = String(user.id);
+		await locals.session.save();
+		throw redirect(303, `/${user.id}`);
+	}
+};
+;null as any as Actions;

@@ -29,16 +29,20 @@ declare module "$app/types" {
 	type MatcherParam<M> = M extends (param : string) => param is (infer U extends string) ? U : string;
 
 	export interface AppTypes {
-		RouteId(): "/" | "/sign-in" | "/sign-in/[id]";
+		RouteId(): "/" | "/Auth" | "/log-in" | "/logout" | "/sign-in" | "/sign-up" | "/[id]";
 		RouteParams(): {
-			"/sign-in/[id]": { id: string }
+			"/[id]": { id: string }
 		};
 		LayoutParams(): {
 			"/": { id?: string | undefined };
-			"/sign-in": { id?: string | undefined };
-			"/sign-in/[id]": { id: string }
+			"/Auth": Record<string, never>;
+			"/log-in": Record<string, never>;
+			"/logout": Record<string, never>;
+			"/sign-in": Record<string, never>;
+			"/sign-up": Record<string, never>;
+			"/[id]": { id: string }
 		};
-		Pathname(): "/" | `/sign-in/${string}` & {};
+		Pathname(): "/" | "/Auth" | "/log-in" | "/logout" | "/sign-in" | "/sign-up" | `/${string}` & {};
 		ResolvedPathname(): `${"" | `/${string}`}${ReturnType<AppTypes['Pathname']>}`;
 		Asset(): "/robots.txt" | string & {};
 	}

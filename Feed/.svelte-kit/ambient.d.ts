@@ -39,6 +39,7 @@
  */
 declare module '$env/static/private' {
 	export const DATABASE_URL: string;
+	export const SESSION_PASSWORD: string;
 	export const SHELL: string;
 	export const npm_command: string;
 	export const COLORTERM: string;
@@ -61,16 +62,16 @@ declare module '$env/static/private' {
 	export const XCURSOR_SIZE: string;
 	export const XDG_SEAT: string;
 	export const PWD: string;
-	export const LOGNAME: string;
 	export const XDG_SESSION_DESKTOP: string;
+	export const LOGNAME: string;
 	export const QT_QPA_PLATFORMTHEME: string;
 	export const XDG_SESSION_TYPE: string;
 	export const SYSTEMD_EXEC_PID: string;
 	export const KITTY_PUBLIC_KEY: string;
 	export const MOTD_SHOWN: string;
 	export const HOME: string;
-	export const LANG: string;
 	export const LC_PAPER: string;
+	export const LANG: string;
 	export const _JAVA_AWT_WM_NONREPARENTING: string;
 	export const XDG_CURRENT_DESKTOP: string;
 	export const npm_package_version: string;
@@ -86,8 +87,8 @@ declare module '$env/static/private' {
 	export const XDG_CACHE_HOME: string;
 	export const npm_lifecycle_script: string;
 	export const TERM: string;
-	export const LC_IDENTIFICATION: string;
 	export const TERMINFO: string;
+	export const LC_IDENTIFICATION: string;
 	export const npm_package_name: string;
 	export const USER: string;
 	export const HYPRLAND_INSTANCE_SIGNATURE: string;
@@ -212,6 +213,7 @@ declare module '$env/static/public' {
 declare module '$env/dynamic/private' {
 	export const env: {
 		DATABASE_URL: string;
+		SESSION_PASSWORD: string;
 		SHELL: string;
 		npm_command: string;
 		COLORTERM: string;
@@ -234,16 +236,16 @@ declare module '$env/dynamic/private' {
 		XCURSOR_SIZE: string;
 		XDG_SEAT: string;
 		PWD: string;
-		LOGNAME: string;
 		XDG_SESSION_DESKTOP: string;
+		LOGNAME: string;
 		QT_QPA_PLATFORMTHEME: string;
 		XDG_SESSION_TYPE: string;
 		SYSTEMD_EXEC_PID: string;
 		KITTY_PUBLIC_KEY: string;
 		MOTD_SHOWN: string;
 		HOME: string;
-		LANG: string;
 		LC_PAPER: string;
+		LANG: string;
 		_JAVA_AWT_WM_NONREPARENTING: string;
 		XDG_CURRENT_DESKTOP: string;
 		npm_package_version: string;
@@ -259,8 +261,8 @@ declare module '$env/dynamic/private' {
 		XDG_CACHE_HOME: string;
 		npm_lifecycle_script: string;
 		TERM: string;
-		LC_IDENTIFICATION: string;
 		TERMINFO: string;
+		LC_IDENTIFICATION: string;
 		npm_package_name: string;
 		USER: string;
 		HYPRLAND_INSTANCE_SIGNATURE: string;
