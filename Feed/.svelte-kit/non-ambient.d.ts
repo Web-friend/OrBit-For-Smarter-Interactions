@@ -29,9 +29,11 @@ declare module "$app/types" {
 	type MatcherParam<M> = M extends (param : string) => param is (infer U extends string) ? U : string;
 
 	export interface AppTypes {
-		RouteId(): "/" | "/Auth" | "/log-in" | "/logout" | "/sign-in" | "/sign-up" | "/[id]";
+		RouteId(): "/" | "/Auth" | "/log-in" | "/logout" | "/sign-in" | "/sign-up" | "/[id]" | "/[id]/UserProfile" | "/[id]/UserProfile/components_Profile";
 		RouteParams(): {
-			"/[id]": { id: string }
+			"/[id]": { id: string };
+			"/[id]/UserProfile": { id: string };
+			"/[id]/UserProfile/components_Profile": { id: string }
 		};
 		LayoutParams(): {
 			"/": { id?: string | undefined };
@@ -40,9 +42,11 @@ declare module "$app/types" {
 			"/logout": Record<string, never>;
 			"/sign-in": Record<string, never>;
 			"/sign-up": Record<string, never>;
-			"/[id]": { id: string }
+			"/[id]": { id: string };
+			"/[id]/UserProfile": { id: string };
+			"/[id]/UserProfile/components_Profile": { id: string }
 		};
-		Pathname(): "/" | "/Auth" | "/log-in" | "/logout" | "/sign-in" | "/sign-up" | `/${string}` & {};
+		Pathname(): "/" | "/Auth" | "/log-in" | "/logout" | "/sign-in" | "/sign-up" | `/${string}` & {} | `/${string}/UserProfile` & {};
 		ResolvedPathname(): `${"" | `/${string}`}${ReturnType<AppTypes['Pathname']>}`;
 		Asset(): "/robots.txt" | string & {};
 	}

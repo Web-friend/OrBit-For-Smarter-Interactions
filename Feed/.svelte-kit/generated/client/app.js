@@ -16,7 +16,8 @@ export const nodes = [
 	() => import('./nodes/4'),
 	() => import('./nodes/5'),
 	() => import('./nodes/6'),
-	() => import('./nodes/7')
+	() => import('./nodes/7'),
+	() => import('./nodes/8')
 ];
 
 export const server_loads = [];
@@ -25,9 +26,10 @@ export const dictionary = {
 		"/": [~2],
 		"/Auth": [~4],
 		"/log-in": [~3],
-		"/sign-in": [~7],
-		"/sign-up": [~6],
-		"/[id]": [~5]
+		"/sign-in": [~8],
+		"/sign-up": [~7],
+		"/[id]": [~5],
+		"/[id]/UserProfile": [6]
 	};
 
 export const hooks = {
