@@ -5,6 +5,7 @@ declare global {
 		// interface Error {}
 		interface Locals {
 			session: import('iron-session').IronSession<import('$lib/server/session').SessionData>;
+			supabase: import('@supabase/supabase-js').SupabaseClient;
 		}
 		// interface PageData {}
 		// interface PageState {}

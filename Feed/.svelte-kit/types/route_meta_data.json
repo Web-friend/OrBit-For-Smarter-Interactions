@@ -5,6 +5,9 @@
 	"/Auth": [
 		"src/routes/Auth/+page.server.ts"
 	],
+	"/GitIgnoresTheseBitches/PostPlayGround": [
+		"src/routes/GitIgnoresTheseBitches/PostPlayGround/+page.server.ts"
+	],
 	"/log-in": [
 		"src/routes/log-in/+page.server.ts"
 	],
@@ -20,5 +23,9 @@
 	"/[id]": [
 		"src/routes/[id]/+page.server.ts"
 	],
-	"/[id]/UserProfile": []
+	"/[id]/UserProfile": [],
+	"/[id]/UserProfile/components_Profile/Communities": [],
+	"/[id]/UserProfile/components_Profile/Friends": [],
+	"/[id]/UserProfile/components_Profile/Profile": [],
+	"/[id]/UserProfile/components_Profile/Requests": []
 }

@@ -41,11 +41,11 @@ declare module '$env/static/private' {
 	export const DATABASE_URL: string;
 	export const SESSION_PASSWORD: string;
 	export const SHELL: string;
+	export const npm_command: string;
 	export const COLORTERM: string;
 	export const HYPRLAND_CMD: string;
 	export const XDG_CONFIG_DIRS: string;
 	export const XDG_MENU_PREFIX: string;
-	export const JOBS: string;
 	export const XDG_BACKEND: string;
 	export const NODE: string;
 	export const VSSCRIPT_PATH: string;
@@ -55,6 +55,7 @@ declare module '$env/static/private' {
 	export const XDG_DATA_HOME: string;
 	export const XDG_CONFIG_HOME: string;
 	export const MEMORY_PRESSURE_WRITE: string;
+	export const npm_config_local_prefix: string;
 	export const LC_MONETARY: string;
 	export const ELECTRON_OZONE_PLATFORM_HINT: string;
 	export const KITTY_PID: string;
@@ -67,7 +68,6 @@ declare module '$env/static/private' {
 	export const LOGNAME: string;
 	export const QT_QPA_PLATFORMTHEME: string;
 	export const XDG_SESSION_TYPE: string;
-	export const BUN_WHICH_IGNORE_CWD: string;
 	export const SYSTEMD_EXEC_PID: string;
 	export const _: string;
 	export const KITTY_PUBLIC_KEY: string;
@@ -78,6 +78,7 @@ declare module '$env/static/private' {
 	export const LANG: string;
 	export const _JAVA_AWT_WM_NONREPARENTING: string;
 	export const XDG_CURRENT_DESKTOP: string;
+	export const npm_package_version: string;
 	export const MEMORY_PRESSURE_WATCH: string;
 	export const WAYLAND_DISPLAY: string;
 	export const VIRTUAL_ENV_DISABLE_PROMPT: string;
@@ -85,14 +86,15 @@ declare module '$env/static/private' {
 	export const MANROFFOPT: string;
 	export const INVOCATION_ID: string;
 	export const MANAGERPID: string;
-	export const INIT_CWD: string;
 	export const UWSM_WAIT_VARNAMES: string;
 	export const QT_QPA_PLATFORM: string;
 	export const XDG_CACHE_HOME: string;
+	export const npm_lifecycle_script: string;
 	export const CODEX_PERMISSION_PROFILE: string;
 	export const TERMINFO: string;
 	export const TERM: string;
 	export const LC_IDENTIFICATION: string;
+	export const npm_package_name: string;
 	export const CODEX_THREAD_ID: string;
 	export const USER: string;
 	export const GIT_PAGER: string;
@@ -100,6 +102,7 @@ declare module '$env/static/private' {
 	export const MANPAGER: string;
 	export const NOTIFY_SOCKET: string;
 	export const DISPLAY: string;
+	export const npm_lifecycle_event: string;
 	export const SHLVL: string;
 	export const MOZ_ENABLE_WAYLAND: string;
 	export const PAGER: string;
@@ -116,6 +119,7 @@ declare module '$env/static/private' {
 	export const LC_CTYPE: string;
 	export const XDG_RUNTIME_DIR: string;
 	export const DEBUGINFOD_URLS: string;
+	export const npm_package_json: string;
 	export const LC_TIME: string;
 	export const BUN_INSTALL: string;
 	export const LC_ALL: string;
@@ -170,7 +174,8 @@ declare module '$env/static/private' {
  * The above values will be the same _even if_ different values for `ENVIRONMENT` or `PUBLIC_BASE_URL` are set at runtime, as they are statically replaced in your code with their build time values.
  */
 declare module '$env/static/public' {
-	
+	export const PUBLIC_SUPABASE_URL: string;
+	export const PUBLIC_SUPABASE_PUBLISHABLE_KEY: string;
 }
 
 /**
@@ -223,11 +228,11 @@ declare module '$env/dynamic/private' {
 		DATABASE_URL: string;
 		SESSION_PASSWORD: string;
 		SHELL: string;
+		npm_command: string;
 		COLORTERM: string;
 		HYPRLAND_CMD: string;
 		XDG_CONFIG_DIRS: string;
 		XDG_MENU_PREFIX: string;
-		JOBS: string;
 		XDG_BACKEND: string;
 		NODE: string;
 		VSSCRIPT_PATH: string;
@@ -237,6 +242,7 @@ declare module '$env/dynamic/private' {
 		XDG_DATA_HOME: string;
 		XDG_CONFIG_HOME: string;
 		MEMORY_PRESSURE_WRITE: string;
+		npm_config_local_prefix: string;
 		LC_MONETARY: string;
 		ELECTRON_OZONE_PLATFORM_HINT: string;
 		KITTY_PID: string;
@@ -249,7 +255,6 @@ declare module '$env/dynamic/private' {
 		LOGNAME: string;
 		QT_QPA_PLATFORMTHEME: string;
 		XDG_SESSION_TYPE: string;
-		BUN_WHICH_IGNORE_CWD: string;
 		SYSTEMD_EXEC_PID: string;
 		_: string;
 		KITTY_PUBLIC_KEY: string;
@@ -260,6 +265,7 @@ declare module '$env/dynamic/private' {
 		LANG: string;
 		_JAVA_AWT_WM_NONREPARENTING: string;
 		XDG_CURRENT_DESKTOP: string;
+		npm_package_version: string;
 		MEMORY_PRESSURE_WATCH: string;
 		WAYLAND_DISPLAY: string;
 		VIRTUAL_ENV_DISABLE_PROMPT: string;
@@ -267,14 +273,15 @@ declare module '$env/dynamic/private' {
 		MANROFFOPT: string;
 		INVOCATION_ID: string;
 		MANAGERPID: string;
-		INIT_CWD: string;
 		UWSM_WAIT_VARNAMES: string;
 		QT_QPA_PLATFORM: string;
 		XDG_CACHE_HOME: string;
+		npm_lifecycle_script: string;
 		CODEX_PERMISSION_PROFILE: string;
 		TERMINFO: string;
 		TERM: string;
 		LC_IDENTIFICATION: string;
+		npm_package_name: string;
 		CODEX_THREAD_ID: string;
 		USER: string;
 		GIT_PAGER: string;
@@ -282,6 +289,7 @@ declare module '$env/dynamic/private' {
 		MANPAGER: string;
 		NOTIFY_SOCKET: string;
 		DISPLAY: string;
+		npm_lifecycle_event: string;
 		SHLVL: string;
 		MOZ_ENABLE_WAYLAND: string;
 		PAGER: string;
@@ -298,6 +306,7 @@ declare module '$env/dynamic/private' {
 		LC_CTYPE: string;
 		XDG_RUNTIME_DIR: string;
 		DEBUGINFOD_URLS: string;
+		npm_package_json: string;
 		LC_TIME: string;
 		BUN_INSTALL: string;
 		LC_ALL: string;
@@ -371,6 +380,8 @@ declare module '$env/dynamic/private' {
  */
 declare module '$env/dynamic/public' {
 	export const env: {
+		PUBLIC_SUPABASE_URL: string;
+		PUBLIC_SUPABASE_PUBLISHABLE_KEY: string;
 		[key: `PUBLIC_${string}`]: string | undefined;
 	}
 }
