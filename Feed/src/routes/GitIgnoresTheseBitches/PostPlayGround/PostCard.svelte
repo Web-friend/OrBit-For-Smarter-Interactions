@@ -1,7 +1,13 @@
 <script lang="ts">
-	import type { UserPost } from '$lib/types/user-post';
+	type PostCardProps = {
+		id: number | string;
+		userId: number;
+		title: string;
+		content: string | null;
+		pending?: boolean;
+	};
 
-	let { id, userId, title, content }: UserPost = $props();
+	let { id, userId, title, content, pending = false }: PostCardProps = $props();
 </script>
 
 <article data-post-id={id} class="card preset-outlined-surface-300-700 bg-surface-50-950/70 p-6 shadow-xl backdrop-blur-md sm:p-8">
@@ -12,12 +18,19 @@
 				<path stroke-linecap="round" d="M5 20c.8-3.3 3.1-5 7-5s6.2 1.7 7 5" />
 			</svg>
 		</div>
-		<p class="font-semibold text-surface-50">User {userId}</p>
+		<div class="flex min-w-0 flex-1 items-center justify-between gap-3">
+			<p class="font-semibold text-surface-50">User {userId}</p>
+			{#if pending}
+				<span class="shrink-0 rounded-full border border-amber-300/20 bg-amber-300/10 px-2.5 py-1 text-xs text-amber-200">Waiting to publish</span>
+			{/if}
+		</div>
 	</header>
 
 	<div class="mt-6 space-y-3">
 		<h2 class="h3 text-surface-50">{title}</h2>
-		<p class="whitespace-pre-wrap text-sm leading-relaxed text-surface-200 sm:text-base">{content}</p>
+		{#if content}
+			<p class="whitespace-pre-wrap text-sm leading-relaxed text-surface-200 sm:text-base">{content}</p>
+		{/if}
 	</div>
 
 	<footer class="mt-6 flex flex-wrap items-center gap-3 border-t border-white/10 pt-4">

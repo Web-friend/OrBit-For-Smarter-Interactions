@@ -12,7 +12,7 @@ This builds the app and starts it with Composer. PostgreSQL projects get a local
 
 ## Run locally with Podman
 
-Start the PostgreSQL container:
+Start PostgreSQL and Valkey:
 
 ```bash
 podman compose up -d
@@ -21,18 +21,18 @@ podman compose up -d
 Run the app against it:
 
 ```bash
-DATABASE_URL="postgresql://feed:feed_dev_password@localhost:5433/feed" bun run dev
+DATABASE_URL="postgresql://feed:feed_dev_password@localhost:5433/feed" VALKEY_URL="redis://localhost:6379" bun run dev
 ```
 
-If you use a `.env` file instead, set its `DATABASE_URL` port to `5433` to match the host port in `compose.yaml`.
+If you use a `.env` file instead, set `DATABASE_URL` to port `5433` and `VALKEY_URL` to `redis://localhost:6379` to match the host ports in `compose.yaml`.
 
-Stop PostgreSQL when you're done:
+Stop the local services when you're done:
 
 ```bash
 podman compose down
 ```
 
-The database uses a persistent volume, so its data remains after stopping the container. The credentials in `compose.yaml` are for local development only.
+PostgreSQL and Valkey use persistent volumes, so their data remains after stopping the containers. The PostgreSQL credentials in `compose.yaml` are for local development only.
 
 ## Deploy
 

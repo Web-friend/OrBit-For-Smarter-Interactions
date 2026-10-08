@@ -17,3 +17,17 @@ export const load = async ({ locals: { supabase } }: Parameters<ServerLoad>[0]) 
 
   return { posts: posts ?? [] }
 }
+
+const createPost = async (supabase: any, post: UserPost) => {
+  const { data, error: dbError } = await supabase
+    .from('UserPosts32')
+    .insert(post)
+    .single()
+
+  if (dbError) {
+    console.error('Failed to create post:', dbError)
+    throw new Error('Could not create post')
+  }
+
+  return data
+}

@@ -8,6 +8,9 @@
 	"/GitIgnoresTheseBitches/PostPlayGround": [
 		"src/routes/GitIgnoresTheseBitches/PostPlayGround/+page.server.ts"
 	],
+	"/GitIgnoresTheseBitches/PostPlayGround/PostCardTemplate": [
+		"src/routes/GitIgnoresTheseBitches/PostPlayGround/PostCardTemplate/+page.server.ts"
+	],
 	"/log-in": [
 		"src/routes/log-in/+page.server.ts"
 	],
@@ -23,7 +26,9 @@
 	"/[id]": [
 		"src/routes/[id]/+page.server.ts"
 	],
-	"/[id]/UserProfile": [],
+	"/[id]/UserProfile": [
+		"src/routes/[id]/UserProfile/+page.server.ts"
+	],
 	"/[id]/UserProfile/components_Profile/Communities": [],
 	"/[id]/UserProfile/components_Profile/Friends": [],
 	"/[id]/UserProfile/components_Profile/Profile": [],

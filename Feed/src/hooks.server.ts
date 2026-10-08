@@ -3,9 +3,13 @@ import type { Handle } from '@sveltejs/kit';
 import { createClient } from '@supabase/supabase-js';
 import { PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_PUBLISHABLE_KEY } from '$env/static/public';
 import { getSessionOptions, type SessionData } from '$lib/server/session';
+import { valkey } from '$lib/server/valkey';
+import { startPostWriteBehind } from '$lib/server/post-write-behind';
 
 export const handle: Handle = async ({ event, resolve }) => {
 	event.locals.supabase = createClient(PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_PUBLISHABLE_KEY);
+	event.locals.valkey = valkey;
+	startPostWriteBehind(event.locals.valkey, event.locals.supabase);
 
 	const secureCookie = event.url.protocol === 'https:';
 	const cookieJar: CookieJar = {

@@ -1,15 +1,41 @@
+<script lang="ts">
+	import PostCard from '../../../../GitIgnoresTheseBitches/PostPlayGround/PostCard.svelte';
+	import type { PublicProfile } from '$lib/types/public-profile';
+
+	type ProfilePost = {
+		id: number | string;
+		userId: number;
+		title: string;
+		content: string | null;
+		pending: boolean;
+	};
+
+	let { profile, posts }: { profile: PublicProfile; posts: ProfilePost[] } = $props();
+</script>
+
 <div class="flex w-full flex-col gap-6 px-6 py-6 sm:px-10 sm:py-8">
 	<section aria-label="Profile summary" class="rounded-xl border border-white/10 bg-white/5 p-8 backdrop-blur-md sm:p-10">
 		<div class="flex flex-col items-center gap-16">
-			<div class="flex flex-col items-center gap-8 text-center">
-				<div role="img" aria-label="User avatar placeholder" class="grid size-16 shrink-0 place-items-center rounded-full border border-white/15 bg-white/10 text-xl font-semibold text-white">
-					U
-				</div>
-				<div class="flex flex-col gap-3">
-					<h1 class="h3">Username</h1>
-					<p class="text-sm text-surface-300">Filled Cups</p>
-					<p class="mb-12 text-sm text-surface-400">Badges</p>
-				</div>
+				<div class="flex flex-col items-center gap-8 text-center">
+					<div role="img" aria-label="User avatar placeholder" class="grid size-16 shrink-0 place-items-center rounded-full border border-white/15 bg-white/10 text-xl font-semibold text-white">
+						{(profile.username ?? profile.name ?? 'U').slice(0, 1).toUpperCase()}
+					</div>
+					<div class="flex flex-col gap-3">
+						<h1 class="h3">{profile.username ?? profile.name ?? 'User'}</h1>
+						<p class="text-sm text-surface-300">{profile.selectedPlan ?? profile.workspaceType ?? 'Member'}</p>
+						<section aria-label="Profile skills" class="mb-8 flex max-w-2xl flex-col items-center gap-3">
+							<h2 class="text-xs font-semibold uppercase tracking-wider text-surface-400">Skills</h2>
+							{#if profile.skills.length}
+								<ul class="flex flex-wrap justify-center gap-2">
+									{#each profile.skills as skill (skill)}
+										<li class="rounded-full border border-cyan-300/20 bg-cyan-300/10 px-3 py-1 text-xs text-cyan-100">{skill}</li>
+									{/each}
+								</ul>
+							{:else}
+								<p class="text-sm text-surface-400">No skills added yet.</p>
+							{/if}
+						</section>
+					</div>
 			</div>
 		</div>
             <ul aria-label="Profile statistics" class="flex w-full flex-wrap items-center gap-x-6 gap-y-5 text-center text-sm text-surface-200">
@@ -21,22 +47,19 @@
 			</ul>
 	</section>
 
-	<section aria-label="Profile activity" class="overflow-hidden rounded-xl border border-white/10 bg-white/5 p-4 backdrop-blur-md sm:p-6">
-		<div class="overflow-x-auto">
-			<table class="w-full min-w-[36rem] text-left text-sm">
-				<thead class="border-b border-white/10 text-white">
-					<tr>
-						<th scope="col" class="px-5 py-4 text-center font-semibold">Personal Posts</th>
-						<th scope="col" class="px-5 py-4 text-center font-semibold">Community Posts</th>
-						<th scope="col" class="px-5 py-4 text-center font-semibold">Courses</th>
-					</tr>
-				</thead>
-				<tbody>
-					<tr>
-						<td colspan="3" class="px-5 py-10 text-center text-surface-300">No courses yet</td>
-					</tr>
-				</tbody>
-			</table>
+	<section aria-labelledby="personal-posts-heading" class="flex flex-col gap-5 rounded-xl border border-white/10 bg-white/5 p-4 backdrop-blur-md sm:p-6">
+		<div class="flex items-center justify-between gap-4 border-b border-white/10 pb-4">
+			<h2 id="personal-posts-heading" class="h4">Personal Posts</h2>
+			<span class="text-xs text-surface-400">{posts.length} {posts.length === 1 ? 'post' : 'posts'}</span>
 		</div>
+		{#if posts.length}
+			<div class="flex flex-col gap-5">
+				{#each posts as post (post.id)}
+					<PostCard {...post} />
+				{/each}
+			</div>
+		{:else}
+			<p class="py-8 text-center text-sm text-surface-400">No personal posts yet.</p>
+		{/if}
 	</section>
 </div>
