@@ -9,6 +9,22 @@ var contract_default = {
 	target: "postgres",
 	profileHash: "3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2",
 	roots: {
+		"Community": {
+			"model": "Community",
+			"namespace": "public"
+		},
+		"CommunityMembership": {
+			"model": "CommunityMembership",
+			"namespace": "public"
+		},
+		"CommunityPost": {
+			"model": "CommunityPost",
+			"namespace": "public"
+		},
+		"FriendRequest": {
+			"model": "FriendRequest",
+			"namespace": "public"
+		},
 		"Post": {
 			"model": "Post",
 			"namespace": "public"
@@ -18,371 +34,1205 @@ var contract_default = {
 			"namespace": "public"
 		}
 	},
-	domain: { "namespaces": { "public": { "models": {
-		"Post": {
-			"fields": {
-				"authorId": {
-					"nullable": false,
-					"type": {
-						"codecId": "pg/int4@1",
-						"kind": "scalar"
+	domain: { "namespaces": { "public": {
+		"enum": { "CommunityRole": {
+			"codecId": "pg/text@1",
+			"members": [
+				{
+					"name": "member",
+					"value": "member"
+				},
+				{
+					"name": "moderator",
+					"value": "moderator"
+				},
+				{
+					"name": "admin",
+					"value": "admin"
+				},
+				{
+					"name": "owner",
+					"value": "owner"
+				}
+			]
+		} },
+		"models": {
+			"Community": {
+				"fields": {
+					"createdAt": {
+						"nullable": false,
+						"type": {
+							"codecId": "pg/timestamptz-string@1",
+							"kind": "scalar"
+						}
+					},
+					"creatorId": {
+						"nullable": false,
+						"type": {
+							"codecId": "pg/int4@1",
+							"kind": "scalar"
+						}
+					},
+					"description": {
+						"nullable": true,
+						"type": {
+							"codecId": "pg/text@1",
+							"kind": "scalar"
+						}
+					},
+					"id": {
+						"nullable": false,
+						"type": {
+							"codecId": "pg/int4@1",
+							"kind": "scalar"
+						}
+					},
+					"name": {
+						"nullable": false,
+						"type": {
+							"codecId": "pg/text@1",
+							"kind": "scalar"
+						}
+					},
+					"updatedAt": {
+						"nullable": false,
+						"type": {
+							"codecId": "pg/timestamptz-string@1",
+							"kind": "scalar"
+						}
 					}
 				},
-				"content": {
-					"nullable": true,
-					"type": {
-						"codecId": "pg/text@1",
-						"kind": "scalar"
+				"relations": {
+					"creator": {
+						"cardinality": "N:1",
+						"nullable": false,
+						"on": {
+							"localFields": ["creatorId"],
+							"targetFields": ["id"]
+						},
+						"to": {
+							"model": "User",
+							"namespace": "public"
+						}
+					},
+					"memberships": {
+						"cardinality": "1:N",
+						"on": {
+							"localFields": ["id"],
+							"targetFields": ["communityId"]
+						},
+						"to": {
+							"model": "CommunityMembership",
+							"namespace": "public"
+						}
+					},
+					"posts": {
+						"cardinality": "1:N",
+						"on": {
+							"localFields": ["id"],
+							"targetFields": ["communityId"]
+						},
+						"to": {
+							"model": "CommunityPost",
+							"namespace": "public"
+						}
 					}
 				},
-				"createdAt": {
-					"nullable": false,
-					"type": {
-						"codecId": "pg/timestamptz-string@1",
-						"kind": "scalar"
-					}
-				},
-				"id": {
-					"nullable": false,
-					"type": {
-						"codecId": "pg/int4@1",
-						"kind": "scalar"
-					}
-				},
-				"title": {
-					"nullable": false,
-					"type": {
-						"codecId": "pg/text@1",
-						"kind": "scalar"
-					}
-				},
-				"updatedAt": {
-					"nullable": false,
-					"type": {
-						"codecId": "pg/timestamptz-string@1",
-						"kind": "scalar"
-					}
+				"storage": {
+					"fields": {
+						"createdAt": { "column": "createdAt" },
+						"creatorId": { "column": "creatorId" },
+						"description": { "column": "description" },
+						"id": { "column": "id" },
+						"name": { "column": "name" },
+						"updatedAt": { "column": "updatedAt" }
+					},
+					"namespaceId": "public",
+					"table": "Community"
 				}
 			},
-			"relations": { "author": {
-				"cardinality": "N:1",
-				"nullable": false,
-				"on": {
-					"localFields": ["authorId"],
-					"targetFields": ["id"]
-				},
-				"to": {
-					"model": "User",
-					"namespace": "public"
-				}
-			} },
-			"storage": {
+			"CommunityMembership": {
 				"fields": {
-					"authorId": { "column": "authorId" },
-					"content": { "column": "content" },
-					"createdAt": { "column": "createdAt" },
-					"id": { "column": "id" },
-					"title": { "column": "title" },
-					"updatedAt": { "column": "updatedAt" }
-				},
-				"namespaceId": "public",
-				"table": "Post"
-			}
-		},
-		"User": {
-			"fields": {
-				"createdAt": {
-					"nullable": false,
-					"type": {
-						"codecId": "pg/timestamptz-string@1",
-						"kind": "scalar"
+					"communityId": {
+						"nullable": false,
+						"type": {
+							"codecId": "pg/int4@1",
+							"kind": "scalar"
+						}
+					},
+					"createdAt": {
+						"nullable": false,
+						"type": {
+							"codecId": "pg/timestamptz-string@1",
+							"kind": "scalar"
+						}
+					},
+					"id": {
+						"nullable": false,
+						"type": {
+							"codecId": "pg/int4@1",
+							"kind": "scalar"
+						}
+					},
+					"role": {
+						"nullable": false,
+						"type": {
+							"codecId": "pg/text@1",
+							"kind": "scalar"
+						},
+						"valueSet": {
+							"entityKind": "enum",
+							"entityName": "CommunityRole",
+							"namespaceId": "public",
+							"plane": "domain"
+						}
+					},
+					"updatedAt": {
+						"nullable": false,
+						"type": {
+							"codecId": "pg/timestamptz-string@1",
+							"kind": "scalar"
+						}
+					},
+					"userId": {
+						"nullable": false,
+						"type": {
+							"codecId": "pg/int4@1",
+							"kind": "scalar"
+						}
 					}
 				},
-				"description": {
-					"nullable": true,
-					"type": {
-						"codecId": "pg/text@1",
-						"kind": "scalar"
+				"relations": {
+					"community": {
+						"cardinality": "N:1",
+						"nullable": false,
+						"on": {
+							"localFields": ["communityId"],
+							"targetFields": ["id"]
+						},
+						"to": {
+							"model": "Community",
+							"namespace": "public"
+						}
+					},
+					"user": {
+						"cardinality": "N:1",
+						"nullable": false,
+						"on": {
+							"localFields": ["userId"],
+							"targetFields": ["id"]
+						},
+						"to": {
+							"model": "User",
+							"namespace": "public"
+						}
 					}
 				},
-				"email": {
-					"nullable": false,
-					"type": {
-						"codecId": "pg/text@1",
-						"kind": "scalar"
-					}
-				},
-				"id": {
-					"nullable": false,
-					"type": {
-						"codecId": "pg/int4@1",
-						"kind": "scalar"
-					}
-				},
-				"name": {
-					"nullable": true,
-					"type": {
-						"codecId": "pg/text@1",
-						"kind": "scalar"
-					}
-				},
-				"password": {
-					"nullable": true,
-					"type": {
-						"codecId": "pg/text@1",
-						"kind": "scalar"
-					}
-				},
-				"selectedPlan": {
-					"nullable": true,
-					"type": {
-						"codecId": "pg/text@1",
-						"kind": "scalar"
-					}
-				},
-				"skills": {
-					"many": true,
-					"nullable": false,
-					"type": {
-						"codecId": "pg/text@1",
-						"kind": "scalar"
-					}
-				},
-				"updatedAt": {
-					"nullable": false,
-					"type": {
-						"codecId": "pg/timestamptz-string@1",
-						"kind": "scalar"
-					}
-				},
-				"username": {
-					"nullable": true,
-					"type": {
-						"codecId": "pg/text@1",
-						"kind": "scalar"
-					}
-				},
-				"workspaceType": {
-					"nullable": true,
-					"type": {
-						"codecId": "pg/text@1",
-						"kind": "scalar"
-					}
+				"storage": {
+					"fields": {
+						"communityId": { "column": "communityId" },
+						"createdAt": { "column": "createdAt" },
+						"id": { "column": "id" },
+						"role": { "column": "role" },
+						"updatedAt": { "column": "updatedAt" },
+						"userId": { "column": "userId" }
+					},
+					"namespaceId": "public",
+					"table": "CommunityMembership"
 				}
 			},
-			"relations": { "posts": {
-				"cardinality": "1:N",
-				"on": {
-					"localFields": ["id"],
-					"targetFields": ["authorId"]
-				},
-				"to": {
-					"model": "Post",
-					"namespace": "public"
-				}
-			} },
-			"storage": {
+			"CommunityPost": {
 				"fields": {
-					"createdAt": { "column": "createdAt" },
-					"description": { "column": "description" },
-					"email": { "column": "email" },
-					"id": { "column": "id" },
-					"name": { "column": "name" },
-					"password": { "column": "password" },
-					"selectedPlan": { "column": "selectedPlan" },
-					"skills": { "column": "skills" },
-					"updatedAt": { "column": "updatedAt" },
-					"username": { "column": "username" },
-					"workspaceType": { "column": "workspaceType" }
+					"authorId": {
+						"nullable": false,
+						"type": {
+							"codecId": "pg/int4@1",
+							"kind": "scalar"
+						}
+					},
+					"communityId": {
+						"nullable": false,
+						"type": {
+							"codecId": "pg/int4@1",
+							"kind": "scalar"
+						}
+					},
+					"content": {
+						"nullable": true,
+						"type": {
+							"codecId": "pg/text@1",
+							"kind": "scalar"
+						}
+					},
+					"createdAt": {
+						"nullable": false,
+						"type": {
+							"codecId": "pg/timestamptz-string@1",
+							"kind": "scalar"
+						}
+					},
+					"id": {
+						"nullable": false,
+						"type": {
+							"codecId": "pg/int4@1",
+							"kind": "scalar"
+						}
+					},
+					"title": {
+						"nullable": false,
+						"type": {
+							"codecId": "pg/text@1",
+							"kind": "scalar"
+						}
+					},
+					"updatedAt": {
+						"nullable": false,
+						"type": {
+							"codecId": "pg/timestamptz-string@1",
+							"kind": "scalar"
+						}
+					}
 				},
-				"namespaceId": "public",
-				"table": "User"
+				"relations": {
+					"author": {
+						"cardinality": "N:1",
+						"nullable": false,
+						"on": {
+							"localFields": ["authorId"],
+							"targetFields": ["id"]
+						},
+						"to": {
+							"model": "User",
+							"namespace": "public"
+						}
+					},
+					"community": {
+						"cardinality": "N:1",
+						"nullable": false,
+						"on": {
+							"localFields": ["communityId"],
+							"targetFields": ["id"]
+						},
+						"to": {
+							"model": "Community",
+							"namespace": "public"
+						}
+					}
+				},
+				"storage": {
+					"fields": {
+						"authorId": { "column": "authorId" },
+						"communityId": { "column": "communityId" },
+						"content": { "column": "content" },
+						"createdAt": { "column": "createdAt" },
+						"id": { "column": "id" },
+						"title": { "column": "title" },
+						"updatedAt": { "column": "updatedAt" }
+					},
+					"namespaceId": "public",
+					"table": "CommunityPost"
+				}
+			},
+			"FriendRequest": {
+				"fields": {
+					"createdAt": {
+						"nullable": false,
+						"type": {
+							"codecId": "pg/timestamptz-string@1",
+							"kind": "scalar"
+						}
+					},
+					"id": {
+						"nullable": false,
+						"type": {
+							"codecId": "pg/int4@1",
+							"kind": "scalar"
+						}
+					},
+					"receiverId": {
+						"nullable": false,
+						"type": {
+							"codecId": "pg/int4@1",
+							"kind": "scalar"
+						}
+					},
+					"senderId": {
+						"nullable": false,
+						"type": {
+							"codecId": "pg/int4@1",
+							"kind": "scalar"
+						}
+					},
+					"status": {
+						"nullable": false,
+						"type": {
+							"codecId": "pg/text@1",
+							"kind": "scalar"
+						}
+					},
+					"updatedAt": {
+						"nullable": false,
+						"type": {
+							"codecId": "pg/timestamptz-string@1",
+							"kind": "scalar"
+						}
+					}
+				},
+				"relations": {
+					"receiver": {
+						"cardinality": "N:1",
+						"nullable": false,
+						"on": {
+							"localFields": ["receiverId"],
+							"targetFields": ["id"]
+						},
+						"to": {
+							"model": "User",
+							"namespace": "public"
+						}
+					},
+					"sender": {
+						"cardinality": "N:1",
+						"nullable": false,
+						"on": {
+							"localFields": ["senderId"],
+							"targetFields": ["id"]
+						},
+						"to": {
+							"model": "User",
+							"namespace": "public"
+						}
+					}
+				},
+				"storage": {
+					"fields": {
+						"createdAt": { "column": "createdAt" },
+						"id": { "column": "id" },
+						"receiverId": { "column": "receiverId" },
+						"senderId": { "column": "senderId" },
+						"status": { "column": "status" },
+						"updatedAt": { "column": "updatedAt" }
+					},
+					"namespaceId": "public",
+					"table": "FriendRequest"
+				}
+			},
+			"Post": {
+				"fields": {
+					"authorId": {
+						"nullable": false,
+						"type": {
+							"codecId": "pg/int4@1",
+							"kind": "scalar"
+						}
+					},
+					"content": {
+						"nullable": true,
+						"type": {
+							"codecId": "pg/text@1",
+							"kind": "scalar"
+						}
+					},
+					"createdAt": {
+						"nullable": false,
+						"type": {
+							"codecId": "pg/timestamptz-string@1",
+							"kind": "scalar"
+						}
+					},
+					"id": {
+						"nullable": false,
+						"type": {
+							"codecId": "pg/int4@1",
+							"kind": "scalar"
+						}
+					},
+					"title": {
+						"nullable": false,
+						"type": {
+							"codecId": "pg/text@1",
+							"kind": "scalar"
+						}
+					},
+					"updatedAt": {
+						"nullable": false,
+						"type": {
+							"codecId": "pg/timestamptz-string@1",
+							"kind": "scalar"
+						}
+					}
+				},
+				"relations": { "author": {
+					"cardinality": "N:1",
+					"nullable": false,
+					"on": {
+						"localFields": ["authorId"],
+						"targetFields": ["id"]
+					},
+					"to": {
+						"model": "User",
+						"namespace": "public"
+					}
+				} },
+				"storage": {
+					"fields": {
+						"authorId": { "column": "authorId" },
+						"content": { "column": "content" },
+						"createdAt": { "column": "createdAt" },
+						"id": { "column": "id" },
+						"title": { "column": "title" },
+						"updatedAt": { "column": "updatedAt" }
+					},
+					"namespaceId": "public",
+					"table": "Post"
+				}
+			},
+			"User": {
+				"fields": {
+					"createdAt": {
+						"nullable": false,
+						"type": {
+							"codecId": "pg/timestamptz-string@1",
+							"kind": "scalar"
+						}
+					},
+					"description": {
+						"nullable": true,
+						"type": {
+							"codecId": "pg/text@1",
+							"kind": "scalar"
+						}
+					},
+					"email": {
+						"nullable": false,
+						"type": {
+							"codecId": "pg/text@1",
+							"kind": "scalar"
+						}
+					},
+					"id": {
+						"nullable": false,
+						"type": {
+							"codecId": "pg/int4@1",
+							"kind": "scalar"
+						}
+					},
+					"name": {
+						"nullable": true,
+						"type": {
+							"codecId": "pg/text@1",
+							"kind": "scalar"
+						}
+					},
+					"password": {
+						"nullable": true,
+						"type": {
+							"codecId": "pg/text@1",
+							"kind": "scalar"
+						}
+					},
+					"selectedPlan": {
+						"nullable": true,
+						"type": {
+							"codecId": "pg/text@1",
+							"kind": "scalar"
+						}
+					},
+					"skills": {
+						"many": true,
+						"nullable": false,
+						"type": {
+							"codecId": "pg/text@1",
+							"kind": "scalar"
+						}
+					},
+					"updatedAt": {
+						"nullable": false,
+						"type": {
+							"codecId": "pg/timestamptz-string@1",
+							"kind": "scalar"
+						}
+					},
+					"username": {
+						"nullable": true,
+						"type": {
+							"codecId": "pg/text@1",
+							"kind": "scalar"
+						}
+					},
+					"workspaceType": {
+						"nullable": true,
+						"type": {
+							"codecId": "pg/text@1",
+							"kind": "scalar"
+						}
+					}
+				},
+				"relations": {
+					"authoredCommunityPosts": {
+						"cardinality": "1:N",
+						"on": {
+							"localFields": ["id"],
+							"targetFields": ["authorId"]
+						},
+						"to": {
+							"model": "CommunityPost",
+							"namespace": "public"
+						}
+					},
+					"communityMemberships": {
+						"cardinality": "1:N",
+						"on": {
+							"localFields": ["id"],
+							"targetFields": ["userId"]
+						},
+						"to": {
+							"model": "CommunityMembership",
+							"namespace": "public"
+						}
+					},
+					"createdCommunities": {
+						"cardinality": "1:N",
+						"on": {
+							"localFields": ["id"],
+							"targetFields": ["creatorId"]
+						},
+						"to": {
+							"model": "Community",
+							"namespace": "public"
+						}
+					},
+					"posts": {
+						"cardinality": "1:N",
+						"on": {
+							"localFields": ["id"],
+							"targetFields": ["authorId"]
+						},
+						"to": {
+							"model": "Post",
+							"namespace": "public"
+						}
+					},
+					"receivedFriendRequests": {
+						"cardinality": "1:N",
+						"on": {
+							"localFields": ["id"],
+							"targetFields": ["receiverId"]
+						},
+						"to": {
+							"model": "FriendRequest",
+							"namespace": "public"
+						}
+					},
+					"sentFriendRequests": {
+						"cardinality": "1:N",
+						"on": {
+							"localFields": ["id"],
+							"targetFields": ["senderId"]
+						},
+						"to": {
+							"model": "FriendRequest",
+							"namespace": "public"
+						}
+					}
+				},
+				"storage": {
+					"fields": {
+						"createdAt": { "column": "createdAt" },
+						"description": { "column": "description" },
+						"email": { "column": "email" },
+						"id": { "column": "id" },
+						"name": { "column": "name" },
+						"password": { "column": "password" },
+						"selectedPlan": { "column": "selectedPlan" },
+						"skills": { "column": "skills" },
+						"updatedAt": { "column": "updatedAt" },
+						"username": { "column": "username" },
+						"workspaceType": { "column": "workspaceType" }
+					},
+					"namespaceId": "public",
+					"table": "User"
+				}
 			}
 		}
-	} } } },
+	} } },
 	storage: {
 		"namespaces": { "public": {
-			"entries": { "table": {
-				"Post": {
-					"columns": {
-						"authorId": {
-							"codecId": "pg/int4@1",
-							"nativeType": "int4",
-							"nullable": false
-						},
-						"content": {
-							"codecId": "pg/text@1",
-							"nativeType": "text",
-							"nullable": true
-						},
-						"createdAt": {
-							"codecId": "pg/timestamptz-string@1",
-							"default": {
-								"expression": "now()",
-								"kind": "function"
+			"entries": {
+				"table": {
+					"Community": {
+						"columns": {
+							"createdAt": {
+								"codecId": "pg/timestamptz-string@1",
+								"default": {
+									"expression": "now()",
+									"kind": "function"
+								},
+								"nativeType": "timestamptz",
+								"nullable": false
 							},
-							"nativeType": "timestamptz",
-							"nullable": false
-						},
-						"id": {
-							"codecId": "pg/int4@1",
-							"default": {
-								"expression": "autoincrement()",
-								"kind": "function"
+							"creatorId": {
+								"codecId": "pg/int4@1",
+								"nativeType": "int4",
+								"nullable": false
 							},
-							"nativeType": "int4",
-							"nullable": false
+							"description": {
+								"codecId": "pg/text@1",
+								"nativeType": "text",
+								"nullable": true
+							},
+							"id": {
+								"codecId": "pg/int4@1",
+								"default": {
+									"expression": "autoincrement()",
+									"kind": "function"
+								},
+								"nativeType": "int4",
+								"nullable": false
+							},
+							"name": {
+								"codecId": "pg/text@1",
+								"nativeType": "text",
+								"nullable": false
+							},
+							"updatedAt": {
+								"codecId": "pg/timestamptz-string@1",
+								"nativeType": "timestamptz",
+								"nullable": false
+							}
 						},
-						"title": {
-							"codecId": "pg/text@1",
-							"nativeType": "text",
-							"nullable": false
-						},
-						"updatedAt": {
-							"codecId": "pg/timestamptz-string@1",
-							"nativeType": "timestamptz",
-							"nullable": false
-						}
+						"foreignKeys": [{
+							"source": {
+								"columns": ["creatorId"],
+								"namespaceId": "public",
+								"tableName": "Community"
+							},
+							"target": {
+								"columns": ["id"],
+								"namespaceId": "public",
+								"tableName": "User"
+							}
+						}],
+						"indexes": [{
+							"columns": ["creatorId"],
+							"name": "Community_creatorId_idx_3a77d800",
+							"prefix": "Community_creatorId_idx",
+							"unique": false
+						}],
+						"primaryKey": { "columns": ["id"] },
+						"uniques": []
 					},
-					"foreignKeys": [{
-						"source": {
+					"CommunityMembership": {
+						"checks": [{
+							"expression": "\"role\" IN ('member', 'moderator', 'admin', 'owner')",
+							"name": "CommunityMembership_role_check_f7cb8568",
+							"prefix": "CommunityMembership_role_check"
+						}],
+						"columns": {
+							"communityId": {
+								"codecId": "pg/int4@1",
+								"nativeType": "int4",
+								"nullable": false
+							},
+							"createdAt": {
+								"codecId": "pg/timestamptz-string@1",
+								"default": {
+									"expression": "now()",
+									"kind": "function"
+								},
+								"nativeType": "timestamptz",
+								"nullable": false
+							},
+							"id": {
+								"codecId": "pg/int4@1",
+								"default": {
+									"expression": "autoincrement()",
+									"kind": "function"
+								},
+								"nativeType": "int4",
+								"nullable": false
+							},
+							"role": {
+								"codecId": "pg/text@1",
+								"default": {
+									"kind": "literal",
+									"value": "member"
+								},
+								"nativeType": "text",
+								"nullable": false,
+								"valueSet": {
+									"entityKind": "valueSet",
+									"entityName": "CommunityRole",
+									"namespaceId": "public",
+									"plane": "storage"
+								}
+							},
+							"updatedAt": {
+								"codecId": "pg/timestamptz-string@1",
+								"nativeType": "timestamptz",
+								"nullable": false
+							},
+							"userId": {
+								"codecId": "pg/int4@1",
+								"nativeType": "int4",
+								"nullable": false
+							}
+						},
+						"foreignKeys": [{
+							"source": {
+								"columns": ["userId"],
+								"namespaceId": "public",
+								"tableName": "CommunityMembership"
+							},
+							"target": {
+								"columns": ["id"],
+								"namespaceId": "public",
+								"tableName": "User"
+							}
+						}, {
+							"source": {
+								"columns": ["communityId"],
+								"namespaceId": "public",
+								"tableName": "CommunityMembership"
+							},
+							"target": {
+								"columns": ["id"],
+								"namespaceId": "public",
+								"tableName": "Community"
+							}
+						}],
+						"indexes": [{
+							"columns": ["communityId"],
+							"name": "CommunityMembership_communityId_idx_e2c72225",
+							"prefix": "CommunityMembership_communityId_idx",
+							"unique": false
+						}, {
+							"columns": ["userId"],
+							"name": "CommunityMembership_userId_idx_a489d58a",
+							"prefix": "CommunityMembership_userId_idx",
+							"unique": false
+						}],
+						"primaryKey": { "columns": ["id"] },
+						"uniques": [{ "columns": ["userId", "communityId"] }]
+					},
+					"CommunityPost": {
+						"columns": {
+							"authorId": {
+								"codecId": "pg/int4@1",
+								"nativeType": "int4",
+								"nullable": false
+							},
+							"communityId": {
+								"codecId": "pg/int4@1",
+								"nativeType": "int4",
+								"nullable": false
+							},
+							"content": {
+								"codecId": "pg/text@1",
+								"nativeType": "text",
+								"nullable": true
+							},
+							"createdAt": {
+								"codecId": "pg/timestamptz-string@1",
+								"default": {
+									"expression": "now()",
+									"kind": "function"
+								},
+								"nativeType": "timestamptz",
+								"nullable": false
+							},
+							"id": {
+								"codecId": "pg/int4@1",
+								"default": {
+									"expression": "autoincrement()",
+									"kind": "function"
+								},
+								"nativeType": "int4",
+								"nullable": false
+							},
+							"title": {
+								"codecId": "pg/text@1",
+								"nativeType": "text",
+								"nullable": false
+							},
+							"updatedAt": {
+								"codecId": "pg/timestamptz-string@1",
+								"nativeType": "timestamptz",
+								"nullable": false
+							}
+						},
+						"foreignKeys": [{
+							"source": {
+								"columns": ["authorId"],
+								"namespaceId": "public",
+								"tableName": "CommunityPost"
+							},
+							"target": {
+								"columns": ["id"],
+								"namespaceId": "public",
+								"tableName": "User"
+							}
+						}, {
+							"source": {
+								"columns": ["communityId"],
+								"namespaceId": "public",
+								"tableName": "CommunityPost"
+							},
+							"target": {
+								"columns": ["id"],
+								"namespaceId": "public",
+								"tableName": "Community"
+							}
+						}],
+						"indexes": [{
 							"columns": ["authorId"],
-							"namespaceId": "public",
-							"tableName": "Post"
-						},
-						"target": {
-							"columns": ["id"],
-							"namespaceId": "public",
-							"tableName": "User"
-						}
-					}],
-					"indexes": [{
-						"columns": ["authorId"],
-						"name": "Post_authorId_idx_e47547ed",
-						"prefix": "Post_authorId_idx",
-						"unique": false
-					}],
-					"primaryKey": { "columns": ["id"] },
-					"uniques": []
-				},
-				"User": {
-					"checks": [{
-						"expression": "array_position(\"skills\", NULL) IS NULL",
-						"name": "User_skills_elem_not_null_79c19a4f",
-						"prefix": "User_skills_elem_not_null"
-					}],
-					"columns": {
-						"createdAt": {
-							"codecId": "pg/timestamptz-string@1",
-							"default": {
-								"expression": "now()",
-								"kind": "function"
-							},
-							"nativeType": "timestamptz",
-							"nullable": false
-						},
-						"description": {
-							"codecId": "pg/text@1",
-							"nativeType": "text",
-							"nullable": true
-						},
-						"email": {
-							"codecId": "pg/text@1",
-							"nativeType": "text",
-							"nullable": false
-						},
-						"id": {
-							"codecId": "pg/int4@1",
-							"default": {
-								"expression": "autoincrement()",
-								"kind": "function"
-							},
-							"nativeType": "int4",
-							"nullable": false
-						},
-						"name": {
-							"codecId": "pg/text@1",
-							"nativeType": "text",
-							"nullable": true
-						},
-						"password": {
-							"codecId": "pg/text@1",
-							"nativeType": "text",
-							"nullable": true
-						},
-						"selectedPlan": {
-							"codecId": "pg/text@1",
-							"nativeType": "text",
-							"nullable": true
-						},
-						"skills": {
-							"codecId": "pg/text@1",
-							"default": {
-								"kind": "literal",
-								"value": []
-							},
-							"many": true,
-							"nativeType": "text",
-							"nullable": false
-						},
-						"updatedAt": {
-							"codecId": "pg/timestamptz-string@1",
-							"nativeType": "timestamptz",
-							"nullable": false
-						},
-						"username": {
-							"codecId": "pg/text@1",
-							"nativeType": "text",
-							"nullable": true
-						},
-						"workspaceType": {
-							"codecId": "pg/text@1",
-							"nativeType": "text",
-							"nullable": true
-						}
+							"name": "CommunityPost_authorId_idx_e47547ed",
+							"prefix": "CommunityPost_authorId_idx",
+							"unique": false
+						}, {
+							"columns": ["communityId"],
+							"name": "CommunityPost_communityId_idx_e2c72225",
+							"prefix": "CommunityPost_communityId_idx",
+							"unique": false
+						}],
+						"primaryKey": { "columns": ["id"] },
+						"uniques": []
 					},
-					"foreignKeys": [],
-					"indexes": [],
-					"primaryKey": { "columns": ["id"] },
-					"uniques": [{ "columns": ["email"] }, { "columns": ["username"] }]
-				}
-			} },
+					"FriendRequest": {
+						"columns": {
+							"createdAt": {
+								"codecId": "pg/timestamptz-string@1",
+								"default": {
+									"expression": "now()",
+									"kind": "function"
+								},
+								"nativeType": "timestamptz",
+								"nullable": false
+							},
+							"id": {
+								"codecId": "pg/int4@1",
+								"default": {
+									"expression": "autoincrement()",
+									"kind": "function"
+								},
+								"nativeType": "int4",
+								"nullable": false
+							},
+							"receiverId": {
+								"codecId": "pg/int4@1",
+								"nativeType": "int4",
+								"nullable": false
+							},
+							"senderId": {
+								"codecId": "pg/int4@1",
+								"nativeType": "int4",
+								"nullable": false
+							},
+							"status": {
+								"codecId": "pg/text@1",
+								"default": {
+									"kind": "literal",
+									"value": "pending"
+								},
+								"nativeType": "text",
+								"nullable": false
+							},
+							"updatedAt": {
+								"codecId": "pg/timestamptz-string@1",
+								"nativeType": "timestamptz",
+								"nullable": false
+							}
+						},
+						"foreignKeys": [{
+							"source": {
+								"columns": ["senderId"],
+								"namespaceId": "public",
+								"tableName": "FriendRequest"
+							},
+							"target": {
+								"columns": ["id"],
+								"namespaceId": "public",
+								"tableName": "User"
+							}
+						}, {
+							"source": {
+								"columns": ["receiverId"],
+								"namespaceId": "public",
+								"tableName": "FriendRequest"
+							},
+							"target": {
+								"columns": ["id"],
+								"namespaceId": "public",
+								"tableName": "User"
+							}
+						}],
+						"indexes": [{
+							"columns": ["receiverId"],
+							"name": "FriendRequest_receiverId_idx_fe124f44",
+							"prefix": "FriendRequest_receiverId_idx",
+							"unique": false
+						}, {
+							"columns": ["senderId"],
+							"name": "FriendRequest_senderId_idx_4689c490",
+							"prefix": "FriendRequest_senderId_idx",
+							"unique": false
+						}],
+						"primaryKey": { "columns": ["id"] },
+						"uniques": []
+					},
+					"Post": {
+						"columns": {
+							"authorId": {
+								"codecId": "pg/int4@1",
+								"nativeType": "int4",
+								"nullable": false
+							},
+							"content": {
+								"codecId": "pg/text@1",
+								"nativeType": "text",
+								"nullable": true
+							},
+							"createdAt": {
+								"codecId": "pg/timestamptz-string@1",
+								"default": {
+									"expression": "now()",
+									"kind": "function"
+								},
+								"nativeType": "timestamptz",
+								"nullable": false
+							},
+							"id": {
+								"codecId": "pg/int4@1",
+								"default": {
+									"expression": "autoincrement()",
+									"kind": "function"
+								},
+								"nativeType": "int4",
+								"nullable": false
+							},
+							"title": {
+								"codecId": "pg/text@1",
+								"nativeType": "text",
+								"nullable": false
+							},
+							"updatedAt": {
+								"codecId": "pg/timestamptz-string@1",
+								"nativeType": "timestamptz",
+								"nullable": false
+							}
+						},
+						"foreignKeys": [{
+							"source": {
+								"columns": ["authorId"],
+								"namespaceId": "public",
+								"tableName": "Post"
+							},
+							"target": {
+								"columns": ["id"],
+								"namespaceId": "public",
+								"tableName": "User"
+							}
+						}],
+						"indexes": [{
+							"columns": ["authorId"],
+							"name": "Post_authorId_idx_e47547ed",
+							"prefix": "Post_authorId_idx",
+							"unique": false
+						}],
+						"primaryKey": { "columns": ["id"] },
+						"uniques": []
+					},
+					"User": {
+						"checks": [{
+							"expression": "array_position(\"skills\", NULL) IS NULL",
+							"name": "User_skills_elem_not_null_79c19a4f",
+							"prefix": "User_skills_elem_not_null"
+						}],
+						"columns": {
+							"createdAt": {
+								"codecId": "pg/timestamptz-string@1",
+								"default": {
+									"expression": "now()",
+									"kind": "function"
+								},
+								"nativeType": "timestamptz",
+								"nullable": false
+							},
+							"description": {
+								"codecId": "pg/text@1",
+								"nativeType": "text",
+								"nullable": true
+							},
+							"email": {
+								"codecId": "pg/text@1",
+								"nativeType": "text",
+								"nullable": false
+							},
+							"id": {
+								"codecId": "pg/int4@1",
+								"default": {
+									"expression": "autoincrement()",
+									"kind": "function"
+								},
+								"nativeType": "int4",
+								"nullable": false
+							},
+							"name": {
+								"codecId": "pg/text@1",
+								"nativeType": "text",
+								"nullable": true
+							},
+							"password": {
+								"codecId": "pg/text@1",
+								"nativeType": "text",
+								"nullable": true
+							},
+							"selectedPlan": {
+								"codecId": "pg/text@1",
+								"nativeType": "text",
+								"nullable": true
+							},
+							"skills": {
+								"codecId": "pg/text@1",
+								"default": {
+									"kind": "literal",
+									"value": []
+								},
+								"many": true,
+								"nativeType": "text",
+								"nullable": false
+							},
+							"updatedAt": {
+								"codecId": "pg/timestamptz-string@1",
+								"nativeType": "timestamptz",
+								"nullable": false
+							},
+							"username": {
+								"codecId": "pg/text@1",
+								"nativeType": "text",
+								"nullable": true
+							},
+							"workspaceType": {
+								"codecId": "pg/text@1",
+								"nativeType": "text",
+								"nullable": true
+							}
+						},
+						"foreignKeys": [],
+						"indexes": [],
+						"primaryKey": { "columns": ["id"] },
+						"uniques": [{ "columns": ["email"] }, { "columns": ["username"] }]
+					}
+				},
+				"valueSet": { "CommunityRole": {
+					"kind": "valueSet",
+					"values": [
+						"member",
+						"moderator",
+						"admin",
+						"owner"
+					]
+				} }
+			},
 			"id": "public",
 			"kind": "postgres-schema"
 		} },
-		"storageHash": "01c21bffef1f8cb1b5c982032224b05bc5e62506a6f05c5461e4aa5706641acb"
+		"storageHash": "9a3bd8237e5806fdcea08015925b0c151611308f2f72023f19df8db7a7b52bd8"
 	},
 	execution: {
-		"executionHash": "796fa270d853489edb1c3e0d332d596412292127a259b856b495a498c752882a",
-		"mutations": { "defaults": [{
-			"onCreate": {
-				"id": "timestampNow",
-				"kind": "generator"
+		"executionHash": "d51a6190dc02288ec768951993621be01a8d066f8a854f9e9f96080d1e6729d4",
+		"mutations": { "defaults": [
+			{
+				"onCreate": {
+					"id": "timestampNow",
+					"kind": "generator"
+				},
+				"onUpdate": {
+					"id": "timestampNow",
+					"kind": "generator"
+				},
+				"ref": {
+					"column": "updatedAt",
+					"namespace": "public",
+					"table": "Community"
+				}
 			},
-			"onUpdate": {
-				"id": "timestampNow",
-				"kind": "generator"
+			{
+				"onCreate": {
+					"id": "timestampNow",
+					"kind": "generator"
+				},
+				"onUpdate": {
+					"id": "timestampNow",
+					"kind": "generator"
+				},
+				"ref": {
+					"column": "updatedAt",
+					"namespace": "public",
+					"table": "CommunityMembership"
+				}
 			},
-			"ref": {
-				"column": "updatedAt",
-				"namespace": "public",
-				"table": "Post"
+			{
+				"onCreate": {
+					"id": "timestampNow",
+					"kind": "generator"
+				},
+				"onUpdate": {
+					"id": "timestampNow",
+					"kind": "generator"
+				},
+				"ref": {
+					"column": "updatedAt",
+					"namespace": "public",
+					"table": "CommunityPost"
+				}
+			},
+			{
+				"onCreate": {
+					"id": "timestampNow",
+					"kind": "generator"
+				},
+				"onUpdate": {
+					"id": "timestampNow",
+					"kind": "generator"
+				},
+				"ref": {
+					"column": "updatedAt",
+					"namespace": "public",
+					"table": "FriendRequest"
+				}
+			},
+			{
+				"onCreate": {
+					"id": "timestampNow",
+					"kind": "generator"
+				},
+				"onUpdate": {
+					"id": "timestampNow",
+					"kind": "generator"
+				},
+				"ref": {
+					"column": "updatedAt",
+					"namespace": "public",
+					"table": "Post"
+				}
+			},
+			{
+				"onCreate": {
+					"id": "timestampNow",
+					"kind": "generator"
+				},
+				"onUpdate": {
+					"id": "timestampNow",
+					"kind": "generator"
+				},
+				"ref": {
+					"column": "updatedAt",
+					"namespace": "public",
+					"table": "User"
+				}
 			}
-		}, {
-			"onCreate": {
-				"id": "timestampNow",
-				"kind": "generator"
-			},
-			"onUpdate": {
-				"id": "timestampNow",
-				"kind": "generator"
-			},
-			"ref": {
-				"column": "updatedAt",
-				"namespace": "public",
-				"table": "User"
-			}
-		}] }
+		] }
 	},
 	capabilities: {
 		"postgres": {

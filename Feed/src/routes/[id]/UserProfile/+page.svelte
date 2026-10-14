@@ -7,7 +7,7 @@
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
-	let activeContent = $state<'profile' | 'settings'>('settings');
+	let activeContent = $state<'profile' | 'settings'>('profile');
 	let createPostOpen = $state(false);
 
 	async function handlePostPublished() {

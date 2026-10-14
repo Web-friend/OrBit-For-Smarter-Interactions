@@ -1,7 +1,9 @@
 <script lang="ts">
+	import AddButton from '$lib/components/AddButton.svelte';
+
 	let menuOpen = $state(false);
 
-	type Props = { data: { isGuest: boolean } };
+	type Props = { data: { isGuest: boolean; userId?: string | null } };
 	let { data }: Props = $props();
 </script>
 
@@ -94,8 +96,10 @@
 				></span>
 			</button>
 
-			<button
-				type="button"
+			<AddButton />
+
+			<a
+				href={data.userId ? `/${data.userId}/UserProfile` : '/Auth'}
 				aria-label="User profile"
 				class="flex size-10 items-center justify-center overflow-hidden rounded-xl border border-violet-300/30 bg-gradient-to-br from-violet-400/20 to-cyan-300/10 text-violet-100 shadow-[0_0_16px_rgba(167,139,250,0.12)] transition hover:border-violet-200/60 hover:shadow-[0_0_22px_rgba(167,139,250,0.25)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300"
 			>
@@ -108,7 +112,7 @@
 						stroke-linecap="round"
 					/>
 				</svg>
-			</button>
+			</a>
 
 			<div class="relative">
 				<button

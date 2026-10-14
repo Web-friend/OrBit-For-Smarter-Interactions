@@ -23,7 +23,9 @@ export const nodes = [
 	() => import('./nodes/11'),
 	() => import('./nodes/12'),
 	() => import('./nodes/13'),
-	() => import('./nodes/14')
+	() => import('./nodes/14'),
+	() => import('./nodes/15'),
+	() => import('./nodes/16')
 ];
 
 export const server_loads = [];
@@ -31,13 +33,15 @@ export const server_loads = [];
 export const dictionary = {
 		"/": [~2],
 		"/Auth": [~4],
-		"/GitIgnoresTheseBitches/PostPlayGround": [~11],
-		"/GitIgnoresTheseBitches/PostPlayGround/PostCardTemplate": [~12],
+		"/GitIgnoresTheseBitches/PostPlayGround": [~13],
+		"/GitIgnoresTheseBitches/PostPlayGround/PostCardTemplate": [~14],
+		"/add-post": [~12],
 		"/log-in": [~3],
-		"/sign-in": [~14],
-		"/sign-up": [~13],
+		"/sign-in": [~16],
+		"/sign-up": [~15],
 		"/[id]": [~5],
 		"/[id]/UserProfile": [~6],
+		"/[id]/UserProfile/components_Profile/Add-Button": [~11],
 		"/[id]/UserProfile/components_Profile/Communities": [7],
 		"/[id]/UserProfile/components_Profile/Friends": [9],
 		"/[id]/UserProfile/components_Profile/Profile": [10],

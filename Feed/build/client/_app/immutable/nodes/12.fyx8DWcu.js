@@ -1,0 +1,1 @@
+import{A as e,M as t}from"../chunks/BDmCLBm4.js";import"../chunks/xihTtKlq.js";import"../chunks/DdpkjHgL.js";var n=t(`<main class="mx-auto max-w-xl px-4 py-16 text-slate-200"><h1 class="text-2xl font-semibold">Add a post</h1> <p class="mt-2 text-sm text-slate-400">Use the post composer to share something new.</p></main>`);function r(t){var r=n();e(t,r)}export{r as component};

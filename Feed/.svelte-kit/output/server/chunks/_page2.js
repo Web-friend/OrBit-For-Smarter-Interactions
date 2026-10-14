@@ -1,4 +1,5 @@
 import { S as escape_html, i as ensure_array_like, l as spread_props } from "./server.js";
+import { t as AddButton } from "./AddButton.js";
 import { t as PostCard } from "./PostCard.js";
 //#region src/routes/[id]/UserProfile/components_Profile/Profile/+page.svelte
 function _page($$renderer, $$props) {
@@ -14,7 +15,9 @@ function _page($$renderer, $$props) {
 			}
 			$$renderer.push(`<!--]--></ul>`);
 		} else $$renderer.push(`<!--[-1--><p class="text-sm text-surface-400">No skills added yet.</p>`);
-		$$renderer.push(`<!--]--></section></div></div></div> <ul aria-label="Profile statistics" class="flex w-full flex-wrap items-center gap-x-6 gap-y-5 text-center text-sm text-surface-200"><li class="min-w-32 flex-1">Friends</li> <li class="min-w-32 flex-1">Followers</li> <li class="min-w-32 flex-1">Following</li> <li class="min-w-32 flex-1">Communities</li> <li class="min-w-32 flex-1">Own Communities</li></ul></section> <section aria-labelledby="personal-posts-heading" class="flex flex-col gap-5 rounded-xl border border-white/10 bg-white/5 p-4 backdrop-blur-md sm:p-6"><div class="flex items-center justify-between gap-4 border-b border-white/10 pb-4"><h2 id="personal-posts-heading" class="h4">Personal Posts</h2> <span class="text-xs text-surface-400">${escape_html(posts.length)} ${escape_html(posts.length === 1 ? "post" : "posts")}</span></div> `);
+		$$renderer.push(`<!--]--></section></div></div></div> <ul aria-label="Profile statistics" class="flex w-full flex-wrap items-center gap-x-6 gap-y-5 text-center text-sm text-surface-200"><li class="min-w-32 flex-1">Friends</li> <li class="min-w-32 flex-1">Followers</li> <li class="min-w-32 flex-1">Following</li> <li class="min-w-32 flex-1">Communities</li> <li class="min-w-32 flex-1">Own Communities</li></ul> <div class="mt-6 flex justify-end">`);
+		AddButton($$renderer, {});
+		$$renderer.push(`<!----></div></section> <section aria-labelledby="personal-posts-heading" class="flex flex-col gap-5 rounded-xl border border-white/10 bg-white/5 p-4 backdrop-blur-md sm:p-6"><div class="flex items-center justify-between gap-4 border-b border-white/10 pb-4"><h2 id="personal-posts-heading" class="h4">Personal Posts</h2> <span class="text-xs text-surface-400">${escape_html(posts.length)} ${escape_html(posts.length === 1 ? "post" : "posts")}</span></div> `);
 		if (posts.length) {
 			$$renderer.push(`<!--[0--><div class="flex flex-col gap-5"><!--[-->`);
 			const each_array_1 = ensure_array_like(posts);

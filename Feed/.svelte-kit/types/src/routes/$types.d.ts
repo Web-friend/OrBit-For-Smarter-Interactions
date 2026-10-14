@@ -12,7 +12,7 @@ type OptionalUnion<U extends Record<string, any>, A extends keyof U = U extends 
 export type Snapshot<T = any> = Kit.Snapshot<T>;
 type PageServerParentData = EnsureDefined<LayoutServerData>;
 type PageParentData = EnsureDefined<LayoutData>;
-type LayoutRouteId = RouteId | "/" | "/log-in" | "/Auth" | "/[id]" | "/[id]/UserProfile" | "/[id]/UserProfile/components_Profile/Communities" | "/[id]/UserProfile/components_Profile/Requests" | "/[id]/UserProfile/components_Profile/Friends" | "/[id]/UserProfile/components_Profile/Profile" | "/GitIgnoresTheseBitches/PostPlayGround" | "/GitIgnoresTheseBitches/PostPlayGround/PostCardTemplate" | "/sign-up" | "/sign-in" | null
+type LayoutRouteId = RouteId | "/" | "/log-in" | "/Auth" | "/[id]" | "/[id]/UserProfile" | "/[id]/UserProfile/components_Profile/Communities" | "/[id]/UserProfile/components_Profile/Requests" | "/[id]/UserProfile/components_Profile/Friends" | "/[id]/UserProfile/components_Profile/Profile" | "/[id]/UserProfile/components_Profile/Add-Button" | "/add-post" | "/GitIgnoresTheseBitches/PostPlayGround" | "/GitIgnoresTheseBitches/PostPlayGround/PostCardTemplate" | "/sign-up" | "/sign-in" | null
 type LayoutParams = RouteParams & { id?: string | undefined }
 type LayoutParentData = EnsureDefined<{}>;
 

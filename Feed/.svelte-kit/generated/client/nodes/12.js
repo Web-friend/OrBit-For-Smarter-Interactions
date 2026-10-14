@@ -1,1 +1,1 @@
-export { default as component } from "../../../../src/routes/GitIgnoresTheseBitches/PostPlayGround/PostCardTemplate/+page.svelte";
+export { default as component } from "../../../../src/routes/add-post/+page.svelte";

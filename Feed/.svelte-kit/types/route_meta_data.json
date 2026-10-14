@@ -11,6 +11,9 @@
 	"/GitIgnoresTheseBitches/PostPlayGround/PostCardTemplate": [
 		"src/routes/GitIgnoresTheseBitches/PostPlayGround/PostCardTemplate/+page.server.ts"
 	],
+	"/add-post": [
+		"src/routes/add-post/+page.server.ts"
+	],
 	"/log-in": [
 		"src/routes/log-in/+page.server.ts"
 	],
@@ -28,6 +31,9 @@
 	],
 	"/[id]/UserProfile": [
 		"src/routes/[id]/UserProfile/+page.server.ts"
+	],
+	"/[id]/UserProfile/components_Profile/Add-Button": [
+		"src/routes/[id]/UserProfile/components_Profile/Add-Button/+page.server.ts"
 	],
 	"/[id]/UserProfile/components_Profile/Communities": [],
 	"/[id]/UserProfile/components_Profile/Friends": [],

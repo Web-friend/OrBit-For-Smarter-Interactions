@@ -58,8 +58,8 @@ declare module '$env/static/private' {
 	export const npm_config_local_prefix: string;
 	export const LC_MONETARY: string;
 	export const ELECTRON_OZONE_PLATFORM_HINT: string;
-	export const KITTY_PID: string;
 	export const HL_INITIAL_WORKSPACE_TOKEN: string;
+	export const KITTY_PID: string;
 	export const XCURSOR_SIZE: string;
 	export const XDG_SEAT: string;
 	export const PWD: string;
@@ -87,9 +87,9 @@ declare module '$env/static/private' {
 	export const QT_QPA_PLATFORM: string;
 	export const XDG_CACHE_HOME: string;
 	export const npm_lifecycle_script: string;
-	export const TERMINFO: string;
-	export const LC_IDENTIFICATION: string;
 	export const TERM: string;
+	export const LC_IDENTIFICATION: string;
+	export const TERMINFO: string;
 	export const npm_package_name: string;
 	export const USER: string;
 	export const HYPRLAND_INSTANCE_SIGNATURE: string;
@@ -234,8 +234,8 @@ declare module '$env/dynamic/private' {
 		npm_config_local_prefix: string;
 		LC_MONETARY: string;
 		ELECTRON_OZONE_PLATFORM_HINT: string;
-		KITTY_PID: string;
 		HL_INITIAL_WORKSPACE_TOKEN: string;
+		KITTY_PID: string;
 		XCURSOR_SIZE: string;
 		XDG_SEAT: string;
 		PWD: string;
@@ -263,9 +263,9 @@ declare module '$env/dynamic/private' {
 		QT_QPA_PLATFORM: string;
 		XDG_CACHE_HOME: string;
 		npm_lifecycle_script: string;
-		TERMINFO: string;
-		LC_IDENTIFICATION: string;
 		TERM: string;
+		LC_IDENTIFICATION: string;
+		TERMINFO: string;
 		npm_package_name: string;
 		USER: string;
 		HYPRLAND_INSTANCE_SIGNATURE: string;

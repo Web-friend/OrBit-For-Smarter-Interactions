@@ -10,11 +10,22 @@
       "_internal2.js"
     ]
   },
+  "_AddButton.js": {
+    "file": "chunks/AddButton.js",
+    "name": "AddButton",
+    "imports": [
+      "_server.js",
+      "_client.js",
+      "_forms.js",
+      "_PostComposer.js"
+    ]
+  },
   "_Header.js": {
     "file": "chunks/Header.js",
     "name": "Header",
     "imports": [
-      "_server.js"
+      "_server.js",
+      "_AddButton.js"
     ]
   },
   "_PostCard.js": {
@@ -51,6 +62,7 @@
     "name": "_page",
     "imports": [
       "_server.js",
+      "_AddButton.js",
       "_PostCard.js"
     ]
   },
@@ -201,7 +213,7 @@
       "_server.js"
     ],
     "css": [
-      "_app/immutable/assets/_layout.DyafBVa0.css"
+      "_app/immutable/assets/_layout.DL77Iy2x.css"
     ]
   },
   "src/routes/+page.server.ts": {
@@ -316,6 +328,28 @@
       "__page2.js"
     ]
   },
+  "src/routes/[id]/UserProfile/components_Profile/Add-Button/+page.server.ts": {
+    "file": "entries/pages/_id_/UserProfile/components_Profile/Add-Button/_page.server.ts.js",
+    "name": "entries/pages/_id_/UserProfile/components_Profile/Add-Button/_page.server.ts",
+    "src": "src/routes/[id]/UserProfile/components_Profile/Add-Button/+page.server.ts",
+    "isEntry": true,
+    "imports": [
+      "_post-write-behind.js"
+    ]
+  },
+  "src/routes/[id]/UserProfile/components_Profile/Add-Button/+page.svelte": {
+    "file": "entries/pages/_id_/UserProfile/components_Profile/Add-Button/_page.svelte.js",
+    "name": "entries/pages/_id_/UserProfile/components_Profile/Add-Button/_page.svelte",
+    "src": "src/routes/[id]/UserProfile/components_Profile/Add-Button/+page.svelte",
+    "isEntry": true,
+    "imports": [
+      "_server.js",
+      "_client.js",
+      "_forms.js",
+      "_PostComposer.js",
+      "_AddButton.js"
+    ]
+  },
   "src/routes/[id]/UserProfile/components_Profile/Communities/+page.svelte": {
     "file": "entries/pages/_id_/UserProfile/components_Profile/Communities/_page.svelte.js",
     "name": "entries/pages/_id_/UserProfile/components_Profile/Communities/_page.svelte",
@@ -350,6 +384,24 @@
     "isEntry": true,
     "imports": [
       "_index-server.js",
+      "_server.js"
+    ]
+  },
+  "src/routes/add-post/+page.server.ts": {
+    "file": "entries/pages/add-post/_page.server.ts.js",
+    "name": "entries/pages/add-post/_page.server.ts",
+    "src": "src/routes/add-post/+page.server.ts",
+    "isEntry": true,
+    "imports": [
+      "_post-write-behind.js"
+    ]
+  },
+  "src/routes/add-post/+page.svelte": {
+    "file": "entries/pages/add-post/_page.svelte.js",
+    "name": "entries/pages/add-post/_page.svelte",
+    "src": "src/routes/add-post/+page.svelte",
+    "isEntry": true,
+    "imports": [
       "_server.js"
     ]
   },

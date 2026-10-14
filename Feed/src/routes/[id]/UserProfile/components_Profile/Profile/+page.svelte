@@ -1,4 +1,5 @@
 <script lang="ts">
+	import AddButton from '$lib/components/AddButton.svelte';
 	import PostCard from '../../../../GitIgnoresTheseBitches/PostPlayGround/PostCard.svelte';
 	import type { PublicProfile } from '$lib/types/public-profile';
 
@@ -45,6 +46,9 @@
 				<li class="min-w-32 flex-1">Communities</li>
 				<li class="min-w-32 flex-1">Own Communities</li>
 			</ul>
+			<div class="mt-6 flex justify-end">
+				<AddButton />
+			</div>
 	</section>
 
 	<section aria-labelledby="personal-posts-heading" class="flex flex-col gap-5 rounded-xl border border-white/10 bg-white/5 p-4 backdrop-blur-md sm:p-6">
