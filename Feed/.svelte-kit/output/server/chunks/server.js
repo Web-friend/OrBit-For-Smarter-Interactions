@@ -39,6 +39,48 @@ function deferred() {
 		reject
 	};
 }
+/**
+* @template V
+* @param {V} value
+* @param {V | (() => V)} fallback
+* @param {boolean} [lazy]
+* @returns {V}
+*/
+function fallback(value, fallback, lazy = false) {
+	return value === void 0 ? lazy ? fallback() : fallback : value;
+}
+/**
+* When encountering a situation like `let [a, b, c] = $derived(blah())`,
+* we need to stash an intermediate value that `a`, `b`, and `c` derive
+* from, in case it's an iterable
+* @template T
+* @param {ArrayLike<T> | Iterable<T>} value
+* @param {number} [n]
+* @returns {Array<T>}
+*/
+function to_array(value, n) {
+	if (Array.isArray(value)) return value;
+	if (n === void 0 || !(Symbol.iterator in value)) return Array.from(value);
+	/** @type {T[]} */
+	const array = [];
+	for (const element of value) {
+		array.push(element);
+		if (array.length === n) break;
+	}
+	return array;
+}
+/**
+* @param {Record<string | symbol, unknown>} obj
+* @param {Array<string | symbol>} keys
+* @returns {Record<string | symbol, unknown>}
+*/
+function exclude_from_object(obj, keys) {
+	/** @type {Record<string | symbol, unknown>} */
+	var result = {};
+	for (var key in obj) if (!keys.includes(key)) result[key] = obj[key];
+	for (var symbol of Object.getOwnPropertySymbols(obj)) if (Object.propertyIsEnumerable.call(obj, symbol) && !keys.includes(symbol)) result[symbol] = obj[symbol];
+	return result;
+}
 //#endregion
 //#region node_modules/svelte/src/internal/client/reactivity/equality.js
 /** @import { Equals } from '#client' */
@@ -3744,6 +3786,25 @@ function attributes(attrs, css_hash, classes, styles, flags = 0) {
 	return attr_str;
 }
 /**
+* @param {Record<string, unknown>[]} props
+* @returns {Record<string, unknown>}
+*/
+function spread_props(props) {
+	/** @type {Record<string, unknown>} */
+	const merged_props = {};
+	let key;
+	for (let i = 0; i < props.length; i++) {
+		const obj = props[i];
+		if (obj == null) continue;
+		for (key of Object.keys(obj)) {
+			const desc = Object.getOwnPropertyDescriptor(obj, key);
+			if (desc) Object.defineProperty(merged_props, key, desc);
+			else merged_props[key] = obj[key];
+		}
+	}
+	return merged_props;
+}
+/**
 * @param {any} value
 * @param {string | undefined} [hash]
 * @param {Record<string, boolean>} [directives]
@@ -3751,6 +3812,20 @@ function attributes(attrs, css_hash, classes, styles, flags = 0) {
 function attr_class(value, hash, directives) {
 	var result = to_class(value, hash, directives);
 	return result ? ` class="${escape_html(result, true)}"` : "";
+}
+/**
+* @param {Renderer} renderer
+* @param {Record<string, any>} $$props
+* @param {string} name
+* @param {Record<string, unknown>} slot_props
+* @param {null | (() => void)} fallback_fn
+* @returns {void}
+*/
+function slot(renderer, $$props, name, slot_props, fallback_fn) {
+	var slot_fn = $$props.$$slots?.[name];
+	if (slot_fn === true) slot_fn = $$props[name === "default" ? "children" : name];
+	if (slot_fn !== void 0) slot_fn(renderer, slot_props);
+	else fallback_fn?.();
 }
 /** @param {any} array_like_or_iterator */
 function ensure_array_like(array_like_or_iterator) {
@@ -3769,6 +3844,16 @@ function once(get_value) {
 	};
 }
 /**
+* Create an unique ID
+* @param {Renderer} renderer
+* @returns {string}
+*/
+function props_id(renderer) {
+	const uid = renderer.global.uid();
+	renderer.push("<!--$" + uid + "-->");
+	return uid;
+}
+/**
 * @template T
 * @param {()=>T} fn
 * @returns {(new_value?: T) => (T | void)}
@@ -3784,4 +3869,4 @@ function derived(fn) {
 	};
 }
 //#endregion
-export { push$1 as $, effect_tracking as A, increment as B, set_active_effect as C, noop as Ct, branch as D, block as E, clear_text_content as F, Batch as G, mutable_source as H, create_text as I, defer_effect as J, current_batch as K, get_first_child as L, pause_effect as M, render_effect as N, component_root as O, invoke_error_boundary as P, pop$1 as Q, get_next_sibling as R, get as S, define_property as St, untrack as T, set as U, internal_set as V, source as W, component_context as X, queue_micro_task as Y, mark_as_component as Z, attr as _, EFFECT_PRESERVED as _t, render as a, experimental_async_required as at, active_effect as b, safe_not_equal as bt, createContext as c, hydrating as ct, hasContext as d, set_hydrating as dt, set_component_context as et, setContext as f, skip_nodes as ft, lifecycle_function_unavailable as g, HYDRATION_ERROR as gt, hydratable_serialization_failed as h, svelte_boundary_reset_noop as ht, head as i, svelte_boundary_reset_onerror as it, move_effect as j, destroy_effect as k, getAllContexts as l, next as lt, hydratable_clobbering as m, lifecycle_double_unmount as mt, derived as n, async_mode_flag as nt, get_user_code_location as o, hydrate_next as ot, ssr_context as p, hydration_mismatch as pt, flushSync as q, ensure_array_like as r, hydration_failed as rt, get_render_context as s, hydrate_node as st, attr_class as t, tag as tt, getContext as u, set_hydrate_node as ut, escape_html as v, EFFECT_TRANSPARENT as vt, set_active_reaction as w, run as wt, active_reaction as x, array_from as xt, is_passive_event as y, LEGACY_PROPS as yt, init_operations as z };
+export { queue_micro_task as $, block as A, run as At, create_text as B, is_passive_event as C, LEGACY_PROPS as Ct, set_active_effect as D, exclude_from_object as Dt, get as E, define_property as Et, move_effect as F, internal_set as G, get_next_sibling as H, pause_effect as I, source as J, mutable_source as K, render_effect as L, component_root as M, destroy_effect as N, set_active_reaction as O, fallback as Ot, effect_tracking as P, defer_effect as Q, invoke_error_boundary as R, escape_html as S, EFFECT_TRANSPARENT as St, active_reaction as T, array_from as Tt, init_operations as U, get_first_child as V, increment as W, current_batch as X, Batch as Y, flushSync as Z, ssr_context as _, hydration_mismatch as _t, head as a, tag as at, lifecycle_function_unavailable as b, HYDRATION_ERROR as bt, slot as c, svelte_boundary_reset_onerror as ct, get_render_context as d, hydrate_node as dt, component_context as et, createContext as f, hydrating as ft, setContext as g, skip_nodes as gt, hasContext as h, set_hydrating as ht, ensure_array_like as i, set_component_context as it, branch as j, to_array as jt, untrack as k, noop as kt, spread_props as l, experimental_async_required as lt, getContext as m, set_hydrate_node as mt, attributes as n, pop$1 as nt, props_id as o, async_mode_flag as ot, getAllContexts as p, next as pt, set as q, derived as r, push$1 as rt, render as s, hydration_failed as st, attr_class as t, mark_as_component as tt, get_user_code_location as u, hydrate_next as ut, hydratable_clobbering as v, lifecycle_double_unmount as vt, active_effect as w, safe_not_equal as wt, attr as x, EFFECT_PRESERVED as xt, hydratable_serialization_failed as y, svelte_boundary_reset_noop as yt, clear_text_content as z };

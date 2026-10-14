@@ -7,5 +7,5 @@ export const load = ({ locals }: Parameters<PageServerLoad>[0]) => {
 		throw redirect(303, `/${locals.session.userId}`);
 	}
 
-	return {};
+	return { isGuest: true };
 };

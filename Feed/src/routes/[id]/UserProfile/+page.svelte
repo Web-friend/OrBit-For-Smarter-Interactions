@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { invalidateAll } from '$app/navigation';
+	import PostComposer from '$lib/components/PostComposer.svelte';
 	import Profile from './components_Profile/Profile/+page.svelte';
 	import Settings from './components_Profile/Settings.svelte';
 	import SideCard from './components_Profile/SideCard.svelte';
@@ -6,6 +8,12 @@
 
 	let { data }: PageProps = $props();
 	let activeContent = $state<'profile' | 'settings'>('settings');
+	let createPostOpen = $state(false);
+
+	async function handlePostPublished() {
+		createPostOpen = false;
+		await invalidateAll();
+	}
 
 	const navButtonClass =
 		'btn btn-lg w-full justify-start gap-3 !border px-5 py-4 backdrop-blur-md transition duration-200 ease-out hover:-translate-y-0.5 hover:!bg-white/5 hover:shadow-lg active:translate-y-0';
@@ -52,6 +60,13 @@
 	</aside>
 
 	<SideCard>
+		{#if data.canCreatePost}
+			<div class="flex justify-end">
+				<button type="button" class="btn bg-blue-500 text-white hover:bg-blue-600" onclick={() => (createPostOpen = true)}>
+					Create post
+				</button>
+			</div>
+		{/if}
 		{#if activeContent === 'profile'}
 			<Profile profile={data.profile} posts={data.posts} />
 		{:else}
@@ -59,3 +74,11 @@
 		{/if}
 	</SideCard>
 </div>
+
+{#if createPostOpen}
+	<div class="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-slate-950/70 p-4 backdrop-blur-sm">
+		<div class="w-full max-w-2xl" role="dialog" aria-modal="true" aria-labelledby="create-post-title" tabindex="-1">
+			<PostComposer action="?/publish" onPublished={handlePostPublished} onCancel={() => (createPostOpen = false)} />
+		</div>
+	</div>
+{/if}

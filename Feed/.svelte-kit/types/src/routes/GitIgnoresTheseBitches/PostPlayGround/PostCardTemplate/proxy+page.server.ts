@@ -18,6 +18,10 @@ export const actions = {
       return fail(400, { success: false, message: 'Please provide a title for the post.' });
     }
 
+    if (title.split(/\s+/).length < 5) {
+      return fail(400, { success: false, message: 'The title must contain at least five words.' });
+    }
+
     try {
       const queuedPost = await queuePostForPublish(locals.valkey, { userId, title, content });
       return { success: true, queued: true, ...queuedPost };

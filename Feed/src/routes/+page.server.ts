@@ -6,5 +6,5 @@ export const load: PageServerLoad = ({ locals }) => {
 		throw redirect(303, `/${locals.session.userId}`);
 	}
 
-	return {};
+	return { isGuest: true };
 };

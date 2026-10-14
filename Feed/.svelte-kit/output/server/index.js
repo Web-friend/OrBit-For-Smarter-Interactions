@@ -1,9 +1,10 @@
-import { a as set_manifest, c as set_private_env, i as read_implementation, l as set_public_env, n as options, o as set_read_implementation, s as public_env, t as get_hooks } from "./chunks/internal.js";
-import { _ as noop, a as split_remote_key, f as get_status, g as text_encoder, h as get_relative_path, i as parse_remote_arg, m as base64_encode, n as TRAILING_SLASH_PARAM, o as stringify, p as normalize_error, r as create_remote_key, t as INVALIDATED_PARAM, v as once } from "./chunks/shared.js";
-import { a as assets, c as reset, i as app_dir, o as base, s as override } from "./chunks/internal2.js";
+import { _ as text_encoder, a as split_remote_key, f as get_status, g as get_relative_path, h as base64_encode, i as parse_remote_arg, n as TRAILING_SLASH_PARAM, o as stringify, p as normalize_error, r as create_remote_key, t as INVALIDATED_PARAM, v as noop, y as once } from "./chunks/shared.js";
+import { a as app_dir, c as override, l as reset, o as assets, s as base } from "./chunks/internal.js";
 import { D as PAGE_METHODS, T as ENDPOINT_METHODS, _ as negotiate, a as get_global_name, b as deserialize_binary_form, c as handle_fatal_error, d as redirect_response, f as serialize_uses, g as is_form_content_type, h as get_set_cookies, i as format_server_error, l as has_prerendered_path, m as escape_html, o as get_node_type, p as static_error_page, r as create_replacer, s as handle_error_and_jsonify, t as clarify_devalue_error, u as method_not_allowed } from "./chunks/utils.js";
-import { c as readable, d as decode_pathname, f as disable_search, h as resolve, i as validate_page_server_exports, l as writable, m as normalize_path, n as validate_layout_server_exports, o as find_route, p as make_trackable, r as validate_page_exports, s as hash, t as validate_layout_exports } from "./chunks/exports.js";
+import { i as set_public_env, n as public_env, r as set_private_env } from "./chunks/shared-server.js";
+import { C as strip_resolution_suffix, S as strip_data_suffix, _ as noop_span, b as has_data_suffix, c as readable, f as decode_pathname, g as resolve, h as normalize_path, i as validate_page_server_exports, l as writable, m as make_trackable, n as validate_layout_server_exports, o as find_route, p as disable_search, r as validate_page_exports, s as hash, t as validate_layout_exports, v as add_data_suffix, w as compact, x as has_resolution_suffix, y as add_resolution_suffix } from "./chunks/exports.js";
 import "./chunks/env.js";
+import { a as set_read_implementation, i as set_manifest, n as options, r as read_implementation, t as get_hooks } from "./chunks/internal2.js";
 import { error, isRedirect, json, text } from "@sveltejs/kit";
 import { ActionFailure, HttpError, Redirect, SvelteKitError } from "@sveltejs/kit/internal";
 import { merge_tracing, with_request_store } from "@sveltejs/kit/internal/server";
@@ -111,109 +112,6 @@ function is_endpoint_request(event) {
 	const accept = event.request.headers.get("accept") ?? "*/*";
 	return negotiate(accept, ["*", "text/html"]) !== "text/html";
 }
-//#endregion
-//#region node_modules/@sveltejs/kit/src/utils/array.js
-/**
-* Removes nullish values from an array.
-*
-* @template T
-* @param {Array<T>} arr
-*/
-function compact(arr) {
-	return arr.filter(
-		/** @returns {val is NonNullable<T>} */
-		(val) => val != null
-	);
-}
-//#endregion
-//#region node_modules/@sveltejs/kit/src/runtime/pathname.js
-var DATA_SUFFIX = "/__data.json";
-var HTML_DATA_SUFFIX = ".html__data.json";
-/** @param {string} pathname */
-function has_data_suffix(pathname) {
-	return pathname.endsWith(DATA_SUFFIX) || pathname.endsWith(HTML_DATA_SUFFIX);
-}
-/** @param {string} pathname */
-function add_data_suffix(pathname) {
-	if (pathname.endsWith(".html")) return pathname.replace(/\.html$/, HTML_DATA_SUFFIX);
-	return pathname.replace(/\/$/, "") + DATA_SUFFIX;
-}
-/** @param {string} pathname */
-function strip_data_suffix(pathname) {
-	if (pathname.endsWith(HTML_DATA_SUFFIX)) return pathname.slice(0, -16) + ".html";
-	return pathname.slice(0, -12);
-}
-var ROUTE_SUFFIX = "/__route.js";
-/**
-* @param {string} pathname
-* @returns {boolean}
-*/
-function has_resolution_suffix(pathname) {
-	return pathname.endsWith(ROUTE_SUFFIX);
-}
-/**
-* Convert a regular URL to a route to send to SvelteKit's server-side route resolution endpoint
-* @param {string} pathname
-* @returns {string}
-*/
-function add_resolution_suffix(pathname) {
-	return pathname.replace(/\/$/, "") + ROUTE_SUFFIX;
-}
-/**
-* @param {string} pathname
-* @returns {string}
-*/
-function strip_resolution_suffix(pathname) {
-	return pathname.slice(0, -11);
-}
-//#endregion
-//#region node_modules/@sveltejs/kit/src/runtime/telemetry/noop.js
-/**
-* @type {Span}
-*/
-var noop_span = {
-	spanContext() {
-		return noop_span_context;
-	},
-	setAttribute() {
-		return this;
-	},
-	setAttributes() {
-		return this;
-	},
-	addEvent() {
-		return this;
-	},
-	setStatus() {
-		return this;
-	},
-	updateName() {
-		return this;
-	},
-	end() {
-		return this;
-	},
-	isRecording() {
-		return false;
-	},
-	recordException() {
-		return this;
-	},
-	addLink() {
-		return this;
-	},
-	addLinks() {
-		return this;
-	}
-};
-/**
-* @type {SpanContext}
-*/
-var noop_span_context = {
-	traceId: "",
-	spanId: "",
-	traceFlags: 0
-};
 //#endregion
 //#region node_modules/@sveltejs/kit/src/runtime/telemetry/record_span.js
 /** @import { RecordSpan } from 'types' */

@@ -1,0 +1,1 @@
+export { default as component } from "../../../../src/routes/[id]/UserProfile/components_Profile/Communities/+page.svelte";

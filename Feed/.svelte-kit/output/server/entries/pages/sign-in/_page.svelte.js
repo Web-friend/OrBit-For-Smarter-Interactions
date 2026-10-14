@@ -1,10 +1,13 @@
-import { _ as attr, i as head, n as derived, r as ensure_array_like, t as attr_class, v as escape_html } from "../../../chunks/server.js";
-import { t as page } from "../../../chunks/state.js";
+import { S as escape_html, a as head, i as ensure_array_like, r as derived, t as attr_class, x as attr } from "../../../chunks/server.js";
+import "../../../chunks/forms.js";
 //#region src/routes/sign-in/+page.svelte
 function _page($$renderer, $$props) {
 	$$renderer.component(($$renderer) => {
+		let { form } = $$props;
 		let step = 0;
-		let username = page.url.searchParams.get("username")?.trim() ?? "";
+		let email = "";
+		let username = "";
+		let password = "";
 		let workspaceType = "";
 		let termsAccepted = false;
 		let description = "";
@@ -16,7 +19,8 @@ function _page($$renderer, $$props) {
 			$$renderer.push(`<meta name="description" content="Personalize your Orbit account in a few quick steps."/>`);
 		});
 		$$renderer.push(`<main class="relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-10 text-white sm:px-8"><div aria-hidden="true" class="pointer-events-none absolute -left-40 top-10 size-[28rem] rounded-full bg-cyan-400/[0.07] blur-[110px]"></div> <div aria-hidden="true" class="pointer-events-none absolute -right-40 bottom-0 size-[30rem] rounded-full bg-violet-500/[0.08] blur-[120px]"></div> <section aria-labelledby="setup-title" class="relative z-10 w-full max-w-2xl rounded-[2rem] border border-white/10 bg-slate-950/80 p-6 shadow-[0_0_50px_rgba(34,211,238,0.08),0_30px_100px_rgba(2,6,23,0.65)] backdrop-blur-2xl sm:p-10"><a href="/" class="mb-8 inline-flex items-center gap-2 text-sm text-slate-400 transition hover:text-cyan-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-300"><svg viewBox="0 0 24 24" fill="none" class="size-4" aria-hidden="true"><path d="m15 18-6-6 6-6M9 12h11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg> Back to feed</a> `);
-		{
+		if (form?.success) $$renderer.push(`<!--[0--><div class="py-10 text-center"><div class="mx-auto flex size-14 items-center justify-center rounded-2xl border border-emerald-300/25 bg-emerald-400/10 text-emerald-200 shadow-[0_0_24px_rgba(52,211,153,0.15)]" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" class="size-7"><path d="m5 12.5 4.5 4L19 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg></div> <p class="mt-6 text-xs font-semibold uppercase tracking-[0.25em] text-emerald-300">Setup complete</p> <h1 id="setup-title" class="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">You’re all set, ${escape_html(form.username ?? username)}!</h1> <p class="mx-auto mt-3 max-w-md text-sm leading-6 text-slate-400">Your account details and preferences have been saved.</p> <a href="/" class="mt-8 inline-flex h-12 items-center justify-center rounded-xl bg-cyan-300 px-6 text-sm font-bold text-slate-950 shadow-[0_0_24px_rgba(34,211,238,0.18)] transition hover:bg-cyan-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200">Return to Orbit</a></div>`);
+		else {
 			$$renderer.push(`<!--[-1--><div class="mb-8 flex items-start justify-between gap-5"><div><p class="text-xs font-semibold uppercase tracking-[0.25em] text-cyan-300">`);
 			$$renderer.push(`<!--[0-->Account setup`);
 			$$renderer.push(`<!--]--></p> <h1 id="setup-title" class="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">`);
@@ -36,7 +40,10 @@ function _page($$renderer, $$props) {
 				$$renderer.push(`<div${attr_class(`h-1.5 flex-1 rounded-full transition-colors ${index <= step ? "bg-cyan-300 shadow-[0_0_12px_rgba(34,211,238,0.45)]" : "bg-white/10"}`)}></div>`);
 			}
 			$$renderer.push(`<!--]--> <span class="text-xs text-slate-500">${escape_html(1)} of 3</span></div> `);
-			$$renderer.push(`<!--[0--><form class="space-y-5"><label class="block text-sm font-medium text-slate-200">Username <input type="text" name="username"${attr("value", username)} placeholder="Choose a username" required="" class="mt-2 h-12 w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 text-white outline-none transition placeholder:text-slate-600 focus:border-cyan-300/60 focus:ring-4 focus:ring-cyan-300/10"/></label> <label class="block text-sm font-medium text-slate-200">What brings you here? `);
+			if (form?.message) $$renderer.push(`<!--[0--><p class="mb-5 rounded-xl border border-rose-300/20 bg-rose-400/10 p-4 text-sm text-rose-200" role="alert">${escape_html(form.message)}</p>`);
+			else $$renderer.push("<!--[-1-->");
+			$$renderer.push(`<!--]--> `);
+			$$renderer.push(`<!--[0--><form class="space-y-5"><label class="block text-sm font-medium text-slate-200">Username <input type="text" name="username"${attr("value", username)} placeholder="Choose a username" maxlength="64" required="" class="mt-2 h-12 w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 text-white outline-none transition placeholder:text-slate-600 focus:border-cyan-300/60 focus:ring-4 focus:ring-cyan-300/10"/></label> <label class="block text-sm font-medium text-slate-200">Email <input type="email" name="email"${attr("value", email)} placeholder="you@example.com" autocomplete="email" maxlength="254" required="" class="mt-2 h-12 w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 text-white outline-none transition placeholder:text-slate-600 focus:border-cyan-300/60 focus:ring-4 focus:ring-cyan-300/10"/></label> <label class="block text-sm font-medium text-slate-200">Password <input type="password" name="password"${attr("value", password)} placeholder="Choose a password" minlength="12" required="" class="mt-2 h-12 w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 text-white outline-none transition placeholder:text-slate-600 focus:border-cyan-300/60 focus:ring-4 focus:ring-cyan-300/10"/></label> <label class="block text-sm font-medium text-slate-200">What brings you here? `);
 			$$renderer.select({
 				name: "workspaceType",
 				value: workspaceType,

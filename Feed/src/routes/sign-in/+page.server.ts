@@ -32,6 +32,7 @@ export const actions: Actions = {
 		}
 		if (skills.length === 0 || wordCount < 100) {
 			return fail(400, { success: false, message: 'Select at least one skill and write at least 100 words about yourself.' });
+
 		}
 		if (!['Basic', 'Elegant Member', 'Master Member'].includes(selectedPlan)) {
 			return fail(400, { success: false, message: 'Choose a valid membership plan.' });
