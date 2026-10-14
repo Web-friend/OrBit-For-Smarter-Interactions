@@ -1,0 +1,767 @@
+[
+  {
+    "id": "table.Community",
+    "label": "Create table \"Community\"",
+    "summary": "Creates table \"Community\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Community"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Community\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Community\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Community\"",
+        "sql": "CREATE TABLE \"public\".\"Community\" (\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"creatorId\" int4 NOT NULL,\n  \"description\" text,\n  \"id\" SERIAL NOT NULL,\n  \"name\" text NOT NULL,\n  \"updatedAt\" timestamptz NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Community\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Community\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.CommunityMembership",
+    "label": "Create table \"CommunityMembership\"",
+    "summary": "Creates table \"CommunityMembership\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "CommunityMembership"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"CommunityMembership\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CommunityMembership\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"CommunityMembership\"",
+        "sql": "CREATE TABLE \"public\".\"CommunityMembership\" (\n  \"communityId\" int4 NOT NULL,\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"role\" text DEFAULT 'member' NOT NULL,\n  \"updatedAt\" timestamptz NOT NULL,\n  \"userId\" int4 NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"CommunityMembership_role_check_f7cb8568\" CHECK (\"role\" IN ('member', 'moderator', 'admin', 'owner'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"CommunityMembership\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CommunityMembership\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.CommunityPost",
+    "label": "Create table \"CommunityPost\"",
+    "summary": "Creates table \"CommunityPost\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "CommunityPost"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"CommunityPost\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CommunityPost\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"CommunityPost\"",
+        "sql": "CREATE TABLE \"public\".\"CommunityPost\" (\n  \"authorId\" int4 NOT NULL,\n  \"communityId\" int4 NOT NULL,\n  \"content\" text,\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"title\" text NOT NULL,\n  \"updatedAt\" timestamptz NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"CommunityPost\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CommunityPost\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.FriendRequest",
+    "label": "Create table \"FriendRequest\"",
+    "summary": "Creates table \"FriendRequest\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "FriendRequest"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"FriendRequest\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"FriendRequest\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"FriendRequest\"",
+        "sql": "CREATE TABLE \"public\".\"FriendRequest\" (\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"receiverId\" int4 NOT NULL,\n  \"senderId\" int4 NOT NULL,\n  \"status\" text DEFAULT 'pending' NOT NULL,\n  \"updatedAt\" timestamptz NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"FriendRequest\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"FriendRequest\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.CommunityMembership.CommunityMembership_userId_communityId_key",
+    "label": "Add unique constraint on \"CommunityMembership\" (userId, communityId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "CommunityMembership_userId_communityId_key",
+        "table": "CommunityMembership"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"CommunityMembership_userId_communityId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CommunityMembership_userId_communityId_key",
+          "public",
+          "\"public\".\"CommunityMembership\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"CommunityMembership_userId_communityId_key\"",
+        "sql": "ALTER TABLE \"public\".\"CommunityMembership\" ADD CONSTRAINT \"CommunityMembership_userId_communityId_key\" UNIQUE (\"userId\", \"communityId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"CommunityMembership_userId_communityId_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CommunityMembership_userId_communityId_key",
+          "public",
+          "\"public\".\"CommunityMembership\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Community.Community_creatorId_idx_3a77d800",
+    "label": "Create index \"Community_creatorId_idx_3a77d800\" on \"Community\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Community_creatorId_idx_3a77d800",
+        "table": "Community"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Community_creatorId_idx_3a77d800\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Community_creatorId_idx_3a77d800\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Community_creatorId_idx_3a77d800\"",
+        "sql": "CREATE INDEX \"Community_creatorId_idx_3a77d800\" ON \"public\".\"Community\" (\"creatorId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Community_creatorId_idx_3a77d800\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Community_creatorId_idx_3a77d800\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.CommunityMembership.CommunityMembership_communityId_idx_e2c72225",
+    "label": "Create index \"CommunityMembership_communityId_idx_e2c72225\" on \"CommunityMembership\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "CommunityMembership_communityId_idx_e2c72225",
+        "table": "CommunityMembership"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"CommunityMembership_communityId_idx_e2c72225\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CommunityMembership_communityId_idx_e2c72225\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"CommunityMembership_communityId_idx_e2c72225\"",
+        "sql": "CREATE INDEX \"CommunityMembership_communityId_idx_e2c72225\" ON \"public\".\"CommunityMembership\" (\"communityId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"CommunityMembership_communityId_idx_e2c72225\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CommunityMembership_communityId_idx_e2c72225\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.CommunityMembership.CommunityMembership_userId_idx_a489d58a",
+    "label": "Create index \"CommunityMembership_userId_idx_a489d58a\" on \"CommunityMembership\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "CommunityMembership_userId_idx_a489d58a",
+        "table": "CommunityMembership"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"CommunityMembership_userId_idx_a489d58a\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CommunityMembership_userId_idx_a489d58a\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"CommunityMembership_userId_idx_a489d58a\"",
+        "sql": "CREATE INDEX \"CommunityMembership_userId_idx_a489d58a\" ON \"public\".\"CommunityMembership\" (\"userId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"CommunityMembership_userId_idx_a489d58a\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CommunityMembership_userId_idx_a489d58a\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.CommunityPost.CommunityPost_authorId_idx_e47547ed",
+    "label": "Create index \"CommunityPost_authorId_idx_e47547ed\" on \"CommunityPost\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "CommunityPost_authorId_idx_e47547ed",
+        "table": "CommunityPost"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"CommunityPost_authorId_idx_e47547ed\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CommunityPost_authorId_idx_e47547ed\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"CommunityPost_authorId_idx_e47547ed\"",
+        "sql": "CREATE INDEX \"CommunityPost_authorId_idx_e47547ed\" ON \"public\".\"CommunityPost\" (\"authorId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"CommunityPost_authorId_idx_e47547ed\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CommunityPost_authorId_idx_e47547ed\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.CommunityPost.CommunityPost_communityId_idx_e2c72225",
+    "label": "Create index \"CommunityPost_communityId_idx_e2c72225\" on \"CommunityPost\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "CommunityPost_communityId_idx_e2c72225",
+        "table": "CommunityPost"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"CommunityPost_communityId_idx_e2c72225\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CommunityPost_communityId_idx_e2c72225\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"CommunityPost_communityId_idx_e2c72225\"",
+        "sql": "CREATE INDEX \"CommunityPost_communityId_idx_e2c72225\" ON \"public\".\"CommunityPost\" (\"communityId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"CommunityPost_communityId_idx_e2c72225\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CommunityPost_communityId_idx_e2c72225\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.FriendRequest.FriendRequest_receiverId_idx_fe124f44",
+    "label": "Create index \"FriendRequest_receiverId_idx_fe124f44\" on \"FriendRequest\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "FriendRequest_receiverId_idx_fe124f44",
+        "table": "FriendRequest"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"FriendRequest_receiverId_idx_fe124f44\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"FriendRequest_receiverId_idx_fe124f44\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"FriendRequest_receiverId_idx_fe124f44\"",
+        "sql": "CREATE INDEX \"FriendRequest_receiverId_idx_fe124f44\" ON \"public\".\"FriendRequest\" (\"receiverId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"FriendRequest_receiverId_idx_fe124f44\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"FriendRequest_receiverId_idx_fe124f44\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.FriendRequest.FriendRequest_senderId_idx_4689c490",
+    "label": "Create index \"FriendRequest_senderId_idx_4689c490\" on \"FriendRequest\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "FriendRequest_senderId_idx_4689c490",
+        "table": "FriendRequest"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"FriendRequest_senderId_idx_4689c490\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"FriendRequest_senderId_idx_4689c490\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"FriendRequest_senderId_idx_4689c490\"",
+        "sql": "CREATE INDEX \"FriendRequest_senderId_idx_4689c490\" ON \"public\".\"FriendRequest\" (\"senderId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"FriendRequest_senderId_idx_4689c490\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"FriendRequest_senderId_idx_4689c490\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Community.Community_creatorId_fkey",
+    "label": "Add foreign key \"Community_creatorId_fkey\" on \"Community\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Community_creatorId_fkey",
+        "table": "Community"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Community_creatorId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Community_creatorId_fkey",
+          "public",
+          "\"public\".\"Community\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Community_creatorId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Community\"\nADD CONSTRAINT \"Community_creatorId_fkey\"\nFOREIGN KEY (\"creatorId\")\nREFERENCES \"public\".\"User\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Community_creatorId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Community_creatorId_fkey",
+          "public",
+          "\"public\".\"Community\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.CommunityMembership.CommunityMembership_userId_fkey",
+    "label": "Add foreign key \"CommunityMembership_userId_fkey\" on \"CommunityMembership\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "CommunityMembership_userId_fkey",
+        "table": "CommunityMembership"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"CommunityMembership_userId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CommunityMembership_userId_fkey",
+          "public",
+          "\"public\".\"CommunityMembership\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"CommunityMembership_userId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"CommunityMembership\"\nADD CONSTRAINT \"CommunityMembership_userId_fkey\"\nFOREIGN KEY (\"userId\")\nREFERENCES \"public\".\"User\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"CommunityMembership_userId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CommunityMembership_userId_fkey",
+          "public",
+          "\"public\".\"CommunityMembership\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.CommunityMembership.CommunityMembership_communityId_fkey",
+    "label": "Add foreign key \"CommunityMembership_communityId_fkey\" on \"CommunityMembership\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "CommunityMembership_communityId_fkey",
+        "table": "CommunityMembership"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"CommunityMembership_communityId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CommunityMembership_communityId_fkey",
+          "public",
+          "\"public\".\"CommunityMembership\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"CommunityMembership_communityId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"CommunityMembership\"\nADD CONSTRAINT \"CommunityMembership_communityId_fkey\"\nFOREIGN KEY (\"communityId\")\nREFERENCES \"public\".\"Community\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"CommunityMembership_communityId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CommunityMembership_communityId_fkey",
+          "public",
+          "\"public\".\"CommunityMembership\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.CommunityPost.CommunityPost_authorId_fkey",
+    "label": "Add foreign key \"CommunityPost_authorId_fkey\" on \"CommunityPost\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "CommunityPost_authorId_fkey",
+        "table": "CommunityPost"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"CommunityPost_authorId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CommunityPost_authorId_fkey",
+          "public",
+          "\"public\".\"CommunityPost\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"CommunityPost_authorId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"CommunityPost\"\nADD CONSTRAINT \"CommunityPost_authorId_fkey\"\nFOREIGN KEY (\"authorId\")\nREFERENCES \"public\".\"User\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"CommunityPost_authorId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CommunityPost_authorId_fkey",
+          "public",
+          "\"public\".\"CommunityPost\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.CommunityPost.CommunityPost_communityId_fkey",
+    "label": "Add foreign key \"CommunityPost_communityId_fkey\" on \"CommunityPost\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "CommunityPost_communityId_fkey",
+        "table": "CommunityPost"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"CommunityPost_communityId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CommunityPost_communityId_fkey",
+          "public",
+          "\"public\".\"CommunityPost\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"CommunityPost_communityId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"CommunityPost\"\nADD CONSTRAINT \"CommunityPost_communityId_fkey\"\nFOREIGN KEY (\"communityId\")\nREFERENCES \"public\".\"Community\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"CommunityPost_communityId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CommunityPost_communityId_fkey",
+          "public",
+          "\"public\".\"CommunityPost\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.FriendRequest.FriendRequest_senderId_fkey",
+    "label": "Add foreign key \"FriendRequest_senderId_fkey\" on \"FriendRequest\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "FriendRequest_senderId_fkey",
+        "table": "FriendRequest"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"FriendRequest_senderId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "FriendRequest_senderId_fkey",
+          "public",
+          "\"public\".\"FriendRequest\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"FriendRequest_senderId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"FriendRequest\"\nADD CONSTRAINT \"FriendRequest_senderId_fkey\"\nFOREIGN KEY (\"senderId\")\nREFERENCES \"public\".\"User\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"FriendRequest_senderId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "FriendRequest_senderId_fkey",
+          "public",
+          "\"public\".\"FriendRequest\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.FriendRequest.FriendRequest_receiverId_fkey",
+    "label": "Add foreign key \"FriendRequest_receiverId_fkey\" on \"FriendRequest\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "FriendRequest_receiverId_fkey",
+        "table": "FriendRequest"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"FriendRequest_receiverId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "FriendRequest_receiverId_fkey",
+          "public",
+          "\"public\".\"FriendRequest\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"FriendRequest_receiverId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"FriendRequest\"\nADD CONSTRAINT \"FriendRequest_receiverId_fkey\"\nFOREIGN KEY (\"receiverId\")\nREFERENCES \"public\".\"User\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"FriendRequest_receiverId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "FriendRequest_receiverId_fkey",
+          "public",
+          "\"public\".\"FriendRequest\""
+        ]
+      }
+    ]
+  }
+]
