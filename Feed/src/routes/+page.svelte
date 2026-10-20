@@ -1,9 +1,11 @@
 <script lang="ts">
 	import Header from './Header.svelte';
+	import PostCarousel from '$lib/components/PostCarousel.svelte';
+	import CommunityCarousel from '$lib/components/CommunityCarousel.svelte';
+	import PostFeed from '$lib/components/PostFeed.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
-	const emptyCards = Array.from({ length: 6 });
 </script>
 
 <svelte:head>
@@ -24,17 +26,15 @@
 			<span class="mb-1 hidden text-xs tracking-wide text-slate-500 sm:block">FOR YOU</span>
 		</div>
 
-		<div role="region" aria-label="Recommended posts carousel" class="flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain pb-4">
-			{#each emptyCards as _}
-				<div aria-hidden="true" class="h-52 w-[78vw] max-w-[19rem] shrink-0 snap-start rounded-2xl border border-cyan-200/10 bg-gradient-to-br from-cyan-300/[0.035] via-slate-900/50 to-slate-950/80 shadow-[0_0_26px_rgba(34,211,238,0.045),0_16px_34px_rgba(2,6,23,0.3)] transition duration-300 hover:border-cyan-200/25 hover:shadow-[0_0_30px_rgba(34,211,238,0.09),0_16px_34px_rgba(2,6,23,0.4)] sm:h-56 sm:w-[calc((100%-2rem)/3)]"></div>
-			{/each}
-		</div>
+		<PostCarousel posts={data.carouselPosts} />
 	</section>
 
 	<section aria-labelledby="recommended-communities-heading" class="space-y-5">
 		<div class="flex items-end justify-between gap-4">
 			<div class="space-y-2">
-				<p class="text-[11px] font-medium uppercase tracking-[0.24em] text-violet-300/70">Find your people</p>
+				<p class="text-[11px] font-medium uppercase tracking-[0.24em] text-violet-300/70">
+					Find your people
+				</p>
 				<h2 id="recommended-communities-heading" class="text-2xl font-semibold tracking-tight text-slate-100 sm:text-3xl">
 					Recommended communities
 				</h2>
@@ -42,10 +42,22 @@
 			<span class="mb-1 hidden text-xs tracking-wide text-slate-500 sm:block">DISCOVER</span>
 		</div>
 
-		<div role="region" aria-label="Recommended communities carousel" class="flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain pb-4">
-			{#each emptyCards as _}
-				<div aria-hidden="true" class="h-52 w-[78vw] max-w-[19rem] shrink-0 snap-start rounded-2xl border border-violet-200/10 bg-gradient-to-br from-violet-300/[0.035] via-slate-900/50 to-slate-950/80 shadow-[0_0_26px_rgba(167,139,250,0.045),0_16px_34px_rgba(2,6,23,0.3)] transition duration-300 hover:border-violet-200/25 hover:shadow-[0_0_30px_rgba(167,139,250,0.09),0_16px_34px_rgba(2,6,23,0.4)] sm:h-56 sm:w-[calc((100%-2rem)/3)]"></div>
-			{/each}
+		<CommunityCarousel communities={data.communities} />
+	</section>
+
+	<section aria-labelledby="latest-posts-heading" class="space-y-5">
+		<div class="flex items-end justify-between gap-4">
+			<div class="space-y-2">
+				<p class="text-[11px] font-medium uppercase tracking-[0.24em] text-cyan-300/70">
+					Latest
+				</p>
+				<h2 id="latest-posts-heading" class="text-2xl font-semibold tracking-tight text-slate-100 sm:text-3xl">
+					Latest posts
+				</h2>
+			</div>
+			<span class="mb-1 hidden text-xs tracking-wide text-slate-500 sm:block">EVERYONE</span>
 		</div>
+
+		<PostFeed posts={data.posts} hasMore={data.hasMorePosts} />
 	</section>
 </main>

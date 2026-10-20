@@ -1,8 +1,11 @@
 import { and, or } from '@prisma/orm-postgres/orm-client';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { connectDatabase, db } from '$lib/server/db';
 import type {
 	CommunitySummary,
 	FriendRequestSummary,
+	FeedPost,
+	PostPage,
 	ProfileStats,
 	SocialUser
 } from '$lib/types/social';
@@ -122,7 +125,16 @@ export async function getFriendRequests(userId: number): Promise<FriendRequestSu
 		.all();
 
 	const summaries: FriendRequestSummary[] = [];
+	const seen = new Set<number>();
+
 	for (const request of requests) {
+		// The contract does not put a unique constraint on the (sender, receiver)
+		// pair, so the same person can appear twice if a request was somehow
+		// duplicated. Only the newest request per person is kept.
+		const counterpartId = request.senderId === userId ? request.receiverId : request.senderId;
+		if (seen.has(counterpartId)) continue;
+		seen.add(counterpartId);
+
 		if (request.senderId === userId) {
 			if (request.receiver) {
 				summaries.push({
@@ -197,7 +209,10 @@ export async function getOwnedCommunities(userId: number): Promise<CommunitySumm
 }
 
 /** Every community on the platform, with the member count and the viewer's role. */
-export async function getAllCommunities(viewerId: number | null): Promise<CommunitySummary[]> {
+export async function getAllCommunities(
+	viewerId: number | null,
+	limit?: number
+): Promise<CommunitySummary[]> {
 	await connectDatabase();
 
 	const communities = await db.orm.public.Community.select('id', 'name', 'description', 'creatorId')
@@ -205,8 +220,10 @@ export async function getAllCommunities(viewerId: number | null): Promise<Commun
 		.orderBy((c) => c.createdAt.desc())
 		.all();
 
+	const limited = limit ? communities.slice(0, limit) : communities;
+
 	if (viewerId === null) {
-		return communities.map((community) => ({
+		return limited.map((community) => ({
 			id: community.id,
 			name: community.name,
 			description: community.description,
@@ -219,7 +236,7 @@ export async function getAllCommunities(viewerId: number | null): Promise<Commun
 	const memberships = await db.orm.public.CommunityMembership.where((m) => m.userId.eq(viewerId)).all();
 	const roleByCommunity = new Map(memberships.map((m) => [m.communityId, String(m.role)]));
 
-	return communities.map((community) => ({
+	return limited.map((community) => ({
 		id: community.id,
 		name: community.name,
 		description: community.description,
@@ -238,3 +255,108 @@ export async function getMembershipIds(userId: number): Promise<number[]> {
 }
 
 export { ACCEPTED, PENDING, REJECTED };
+
+/* -------------------------------------------------------------------------
+ * Posts
+ *
+ * Posts live in Supabase rather than in the user database. The write-behind
+ * queue publishes them there after a delay, and the table is a flat list of
+ * `id, userId, title, content` with no timestamps and no foreign key.
+ *
+ * Two consequences shape the code below:
+ *
+ *  - Ordering falls back to the id, which is the only monotonic column the
+ *    table has.
+ *  - A post can point at an author that no longer exists. The author is
+ *    joined in from the user database, and a post with no matching account
+ *    simply has no author name.
+ * ---------------------------------------------------------------------- */
+
+export const DEFAULT_POST_PAGE_SIZE = 20;
+export const MAX_POST_PAGE_SIZE = 50;
+
+/** The name to show for an account, falling back through the fields we have. */
+export function displayNameFor(user: {
+	name: string | null;
+	username: string | null;
+	id: number;
+}): string {
+	return user.name ?? user.username ?? `User ${user.id}`;
+}
+
+/**
+ * Loads a page of posts, newest first, with the author joined in.
+ *
+ * The Supabase client is passed in rather than created here, because the
+ * application already builds one per request in the hooks and hands it to
+ * the load functions through `event.locals`.
+ */
+export async function loadPosts(
+	supabase: SupabaseClient,
+	options: { limit?: number; offset?: number } = {}
+): Promise<PostPage> {
+	const limit = Math.min(Math.max(1, options.limit ?? DEFAULT_POST_PAGE_SIZE), MAX_POST_PAGE_SIZE);
+	const offset = Math.max(0, options.offset ?? 0);
+
+	// One extra row is fetched so the caller can be told whether more exist
+	// without paying for a second count query.
+	const { data, error } = await supabase
+		.from('UserPosts32')
+		.select('id,userId,title,content')
+		.order('id', { ascending: false })
+		.range(offset, offset + limit);
+
+	if (error) {
+		throw new Error(`Could not load posts: ${error.message}`);
+	}
+
+	const rows = (data ?? []) as {
+		id: number;
+		userId: number;
+		title: string;
+		content: string | null;
+	}[];
+
+	const hasMore = rows.length > limit;
+	const page = hasMore ? rows.slice(0, limit) : rows;
+
+	const authors = await loadPostAuthors(page.map((row) => row.userId));
+
+	return {
+		posts: page.map((row) => ({
+			id: row.id,
+			userId: row.userId,
+			title: row.title,
+			content: row.content,
+			authorName: authors.get(row.userId)?.name ?? null,
+			authorUsername: authors.get(row.userId)?.username ?? null
+		})),
+		hasMore
+	};
+}
+
+/**
+ * Looks up the accounts behind a set of posts.
+ *
+ * A single query covers every author on the page, so the cost does not grow
+ * with the number of posts.
+ */
+async function loadPostAuthors(
+	userIds: number[]
+): Promise<Map<number, { name: string | null; username: string | null }>> {
+	const authors = new Map<number, { name: string | null; username: string | null }>();
+	const unique = [...new Set(userIds)];
+	if (!unique.length) return authors;
+
+	await connectDatabase();
+
+	const users = await db.orm.public.User.where((user) => user.id.in(unique))
+		.select('id', 'name', 'username')
+		.all();
+
+	for (const user of users) {
+		authors.set(user.id, { name: user.name, username: user.username });
+	}
+
+	return authors;
+}

@@ -1,5 +1,6 @@
 import { n as db, t as connectDatabase } from "../../../chunks/db.js";
 import { t as hashPassword } from "../../../chunks/password.js";
+import { t as MAX_DESCRIPTION_LENGTH } from "../../../chunks/limits.js";
 import { fail, redirect } from "@sveltejs/kit";
 //#region src/routes/sign-in/+page.server.ts
 var load = ({ locals }) => {
@@ -33,6 +34,18 @@ var actions = { register: async ({ request, locals }) => {
 		success: false,
 		message: "Select at least one skill and write at least 100 words about yourself."
 	});
+	if (description.length > 2e3) return fail(400, {
+		success: false,
+		message: `Your bio must be ${MAX_DESCRIPTION_LENGTH} characters or fewer.`
+	});
+	if (username.length > 64) return fail(400, {
+		success: false,
+		message: `Your username must be 64 characters or fewer.`
+	});
+	if (workspaceType.length > 64) return fail(400, {
+		success: false,
+		message: "That workspace type is too long."
+	});
 	if (![
 		"Basic",
 		"Elegant Member",
@@ -40,6 +53,14 @@ var actions = { register: async ({ request, locals }) => {
 	].includes(selectedPlan)) return fail(400, {
 		success: false,
 		message: "Choose a valid membership plan."
+	});
+	if (email.length > 254) return fail(400, {
+		success: false,
+		message: "That email address is too long."
+	});
+	if (skills.some((skill) => skill.length > 64)) return fail(400, {
+		success: false,
+		message: "That skill is too long."
 	});
 	await connectDatabase();
 	const runtimeDb = db;

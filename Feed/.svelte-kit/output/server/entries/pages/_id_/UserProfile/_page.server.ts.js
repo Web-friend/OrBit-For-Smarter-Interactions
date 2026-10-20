@@ -1,149 +1,147 @@
 import { n as db, t as connectDatabase } from "../../../../chunks/db.js";
+import { a as getFollowers, c as getFriends, d as getProfileStats, f as getUserCommunities, i as getAllCommunities, l as getMembershipIds, n as PENDING$1, o as getFollowing, p as isFollowing, r as REJECTED, s as getFriendRequests, t as ACCEPTED$1, u as getOwnedCommunities } from "../../../../chunks/social.js";
 import { t as getCachedProfile } from "../../../../chunks/profile-cache.js";
 import { t as queuePostForPublish } from "../../../../chunks/post-write-behind.js";
 import { error, fail, redirect } from "@sveltejs/kit";
 import { and, or } from "@prisma/orm-postgres/orm-client";
-//#region src/lib/server/social.ts
-var ACCEPTED = "accepted";
 var PENDING = "pending";
-var REJECTED = "rejected";
-var userFields = [
-	"id",
-	"username",
-	"name"
-];
-function toSocialUser(row) {
-	const user = row;
-	return {
-		id: user.id,
-		username: user.username,
-		name: user.name
-	};
+var ACCEPTED = "accepted";
+/**
+* Escapes the LIKE wildcards so a query is matched literally. A user
+* searching for "100%" should find people whose name contains "100%", not
+* every name. Postgres treats backslash as the default escape character.
+*/
+function escapeLikePattern(query) {
+	return query.replace(/[\\%_]/g, "\\$&");
 }
 /**
-* Counts for the profile summary row. Every count is a `count()` aggregate, so
-* an empty set reads as `0` rather than `null`.
+* Resolves the viewer's relation to each of the given user ids.
+*
+* The returned map is keyed by the *other* person's id. Users with no
+* relation are absent from the map, which the callers read as `none`.
 */
-async function getProfileStats(userId) {
+async function resolveFriendRelations(viewerId, userIds) {
+	const relations = /* @__PURE__ */ new Map();
+	if (!userIds.length) return relations;
 	await connectDatabase();
-	const [friends, followerTotals, followingTotals, membershipTotals, ownedTotals] = await Promise.all([
-		getFriends(userId),
-		db.orm.public.Follow.where((f) => f.followingId.eq(userId)).aggregate((a) => ({ total: a.count() })),
-		db.orm.public.Follow.where((f) => f.followerId.eq(userId)).aggregate((a) => ({ total: a.count() })),
-		db.orm.public.CommunityMembership.where((m) => m.userId.eq(userId)).aggregate((a) => ({ total: a.count() })),
-		db.orm.public.Community.where((c) => c.creatorId.eq(userId)).aggregate((a) => ({ total: a.count() }))
-	]);
-	return {
-		friends: friends.length,
-		followers: followerTotals.total,
-		following: followingTotals.total,
-		communities: membershipTotals.total,
-		ownCommunities: ownedTotals.total
-	};
-}
-/** Users sharing an accepted friend request with `userId`, in either direction. */
-async function getFriends(userId) {
-	await connectDatabase();
-	const requests = await db.orm.public.FriendRequest.where((fr) => and(fr.status.eq(ACCEPTED), or(fr.senderId.eq(userId), fr.receiverId.eq(userId)))).include("sender", (sender) => sender.select(...userFields)).include("receiver", (receiver) => receiver.select(...userFields)).orderBy((fr) => fr.createdAt.desc()).all();
-	const friends = /* @__PURE__ */ new Map();
+	const requests = await db.orm.public.FriendRequest.where((fr) => and(fr.status.in([PENDING, ACCEPTED]), or(fr.senderId.eq(viewerId), fr.receiverId.eq(viewerId)))).all();
 	for (const request of requests) {
-		const other = request.senderId === userId ? request.receiver : request.sender;
-		if (other) friends.set(other.id, toSocialUser(other));
-	}
-	return [...friends.values()];
-}
-/** Users `userId` follows. */
-async function getFollowing(userId) {
-	await connectDatabase();
-	return (await db.orm.public.Follow.where((f) => f.followerId.eq(userId)).include("following", (user) => user.select(...userFields)).orderBy((f) => f.createdAt.desc()).all()).flatMap((follow) => follow.following ? [toSocialUser(follow.following)] : []);
-}
-/** Users who follow `userId`. */
-async function getFollowers(userId) {
-	await connectDatabase();
-	return (await db.orm.public.Follow.where((f) => f.followingId.eq(userId)).include("follower", (user) => user.select(...userFields)).orderBy((f) => f.createdAt.desc()).all()).flatMap((follow) => follow.follower ? [toSocialUser(follow.follower)] : []);
-}
-/** True when `viewerId` follows `targetId`. */
-async function isFollowing(viewerId, targetId) {
-	await connectDatabase();
-	return await db.orm.public.Follow.where((f) => and(f.followerId.eq(viewerId), f.followingId.eq(targetId))).first() !== null;
-}
-/** Pending friend requests split by direction, newest first. */
-async function getFriendRequests(userId) {
-	await connectDatabase();
-	const requests = await db.orm.public.FriendRequest.where((fr) => and(fr.status.eq(PENDING), or(fr.senderId.eq(userId), fr.receiverId.eq(userId)))).include("sender", (sender) => sender.select(...userFields)).include("receiver", (receiver) => receiver.select(...userFields)).orderBy((fr) => fr.createdAt.desc()).all();
-	const summaries = [];
-	for (const request of requests) {
-		if (request.senderId === userId) {
-			if (request.receiver) summaries.push({
-				id: request.id,
-				user: toSocialUser(request.receiver),
-				direction: "outgoing"
+		const otherId = request.senderId === viewerId ? request.receiverId : request.senderId;
+		if (!userIds.includes(otherId)) continue;
+		if (request.status === ACCEPTED) {
+			relations.set(otherId, {
+				relation: "friends",
+				requestId: request.id
 			});
 			continue;
 		}
-		if (request.sender) summaries.push({
-			id: request.id,
-			user: toSocialUser(request.sender),
-			direction: "incoming"
+		if (relations.has(otherId)) continue;
+		relations.set(otherId, {
+			relation: request.senderId === viewerId ? "request-sent" : "request-received",
+			requestId: request.id
 		});
 	}
-	return summaries;
+	return relations;
 }
-/** Communities the user belongs to, including the role they hold. */
-async function getUserCommunities(userId) {
+/**
+* Searches the platform for people by name or username.
+*
+* The viewer is never in their own results. Email is deliberately not
+* searched: matching on it would turn the search box into an account
+* enumeration oracle.
+*/
+async function searchUsers(viewerId, query, limit = 20) {
+	const trimmed = query.trim();
+	if (!trimmed) return [];
 	await connectDatabase();
-	return (await db.orm.public.CommunityMembership.where((m) => m.userId.eq(userId)).include("community", (community) => community.select("id", "name", "description", "creatorId").include("memberships", (members) => members.count())).orderBy((m) => m.createdAt.desc()).all()).flatMap((membership) => {
-		const community = membership.community;
-		if (!community) return [];
-		return [{
-			id: community.id,
-			name: community.name,
-			description: community.description,
-			role: String(membership.role),
-			memberCount: community.memberships,
-			creatorId: community.creatorId
-		}];
+	const pattern = `%${escapeLikePattern(trimmed)}%`;
+	const take = Math.min(Math.max(1, limit), 50);
+	const users = await db.orm.public.User.where((u) => and(u.id.neq(viewerId), or(u.name.ilike(pattern), u.username.ilike(pattern)))).select("id", "username", "name", "description").orderBy((u) => u.name.asc()).limit(take).all();
+	const relations = await resolveFriendRelations(viewerId, users.map((user) => user.id));
+	return users.map((user) => {
+		const entry = relations.get(user.id);
+		return {
+			id: user.id,
+			username: user.username,
+			name: user.name,
+			description: user.description,
+			relation: entry?.relation ?? "none",
+			requestId: entry?.requestId ?? null
+		};
 	});
 }
-/** Communities the user created, with their membership count. */
-async function getOwnedCommunities(userId) {
+/**
+* Sends a friend request from the viewer to the target.
+*
+* Refuses when the two are already friends, when the viewer already has a
+* pending request out, or when the target has sent the viewer one — in that
+* last case the request should be accepted rather than duplicated.
+*/
+async function addFriend(viewerId, targetId) {
+	if (viewerId === targetId) return {
+		ok: false,
+		status: 400,
+		message: "You cannot add yourself as a friend."
+	};
 	await connectDatabase();
-	return (await db.orm.public.Community.where((c) => c.creatorId.eq(userId)).select("id", "name", "description", "creatorId").include("memberships", (members) => members.count()).orderBy((c) => c.createdAt.desc()).all()).map((community) => ({
-		id: community.id,
-		name: community.name,
-		description: community.description,
-		role: "owner",
-		memberCount: community.memberships,
-		creatorId: community.creatorId
-	}));
+	if (!await db.orm.public.User.where({ id: targetId }).first()) return {
+		ok: false,
+		status: 404,
+		message: "That account no longer exists."
+	};
+	const relation = (await resolveFriendRelations(viewerId, [targetId])).get(targetId)?.relation ?? "none";
+	if (relation === "friends") return {
+		ok: false,
+		status: 400,
+		message: "You are already friends."
+	};
+	if (relation === "request-sent") return {
+		ok: false,
+		status: 400,
+		message: "You already sent them a friend request."
+	};
+	if (relation === "request-received") return {
+		ok: false,
+		status: 400,
+		message: "They already sent you a friend request. Accept it instead."
+	};
+	try {
+		await db.orm.public.FriendRequest.create({
+			senderId: viewerId,
+			receiverId: targetId,
+			status: PENDING
+		});
+	} catch (cause) {
+		console.error("Failed to create friend request:", cause);
+		return {
+			ok: false,
+			status: 500,
+			message: "Could not send the friend request."
+		};
+	}
+	return { ok: true };
 }
-/** Every community on the platform, with the member count and the viewer's role. */
-async function getAllCommunities(viewerId) {
+/**
+* Removes the friend relationship between the viewer and the target.
+*
+* Every row between the two is deleted, whether it is an accepted friendship
+* or a pending request in either direction, so the pair is left clean.
+*/
+async function removeFriend(viewerId, targetId) {
+	if (viewerId === targetId) return {
+		ok: false,
+		status: 400,
+		message: "You cannot do that to yourself."
+	};
 	await connectDatabase();
-	const communities = await db.orm.public.Community.select("id", "name", "description", "creatorId").include("memberships", (members) => members.count()).orderBy((c) => c.createdAt.desc()).all();
-	if (viewerId === null) return communities.map((community) => ({
-		id: community.id,
-		name: community.name,
-		description: community.description,
-		role: "none",
-		memberCount: community.memberships,
-		creatorId: community.creatorId
-	}));
-	const memberships = await db.orm.public.CommunityMembership.where((m) => m.userId.eq(viewerId)).all();
-	const roleByCommunity = new Map(memberships.map((m) => [m.communityId, String(m.role)]));
-	return communities.map((community) => ({
-		id: community.id,
-		name: community.name,
-		description: community.description,
-		role: roleByCommunity.get(community.id) ?? "none",
-		memberCount: community.memberships,
-		creatorId: community.creatorId
-	}));
-}
-/** Community ids the user is a member of. */
-async function getMembershipIds(userId) {
-	await connectDatabase();
-	return (await db.orm.public.CommunityMembership.where((m) => m.userId.eq(userId)).all()).map((membership) => membership.communityId);
+	const requests = await db.orm.public.FriendRequest.where((fr) => or(and(fr.senderId.eq(viewerId), fr.receiverId.eq(targetId)), and(fr.senderId.eq(targetId), fr.receiverId.eq(viewerId)))).all();
+	if (!requests.length) return {
+		ok: false,
+		status: 404,
+		message: "There is nothing to remove."
+	};
+	for (const request of requests) await db.orm.public.FriendRequest.where({ id: request.id }).delete();
+	return { ok: true };
 }
 //#endregion
 //#region src/routes/[id]/UserProfile/+page.server.ts
@@ -165,6 +163,35 @@ function requireViewer(locals) {
 		message: "Sign in to continue."
 	});
 	return viewerId;
+}
+/** Re-runs the people search so a caller gets results reflecting the change it just made. */
+async function refreshedResults(viewerId, query) {
+	const trimmed = query.trim();
+	if (!trimmed) return [];
+	try {
+		return await searchUsers(viewerId, trimmed);
+	} catch (cause) {
+		console.error("Failed to refresh the people search:", cause);
+		return [];
+	}
+}
+/**
+* The viewer check for the people-search actions.
+*
+* The plain `requireViewer` failure carries a different payload shape, which
+* would leave the browser without the `results` key it needs to render the
+* message. This re-wraps it in the shared people payload so a signed-out
+* visitor sees why the search did nothing.
+*/
+function requirePeopleViewer(locals, query) {
+	const viewer = requireViewer(locals);
+	if (typeof viewer === "number") return viewer;
+	return fail(viewer.status, {
+		success: false,
+		message: viewer.data.message,
+		query,
+		results: []
+	});
 }
 var load = async ({ params, url, locals }) => {
 	const profileId = Number(params.id);
@@ -226,6 +253,106 @@ var load = async ({ params, url, locals }) => {
 	};
 };
 var actions = {
+	searchUsers: async ({ request, locals }) => {
+		const formData = await request.formData();
+		const query = String(formData.get("query") ?? "").trim();
+		const viewerId = requirePeopleViewer(locals, query);
+		if (typeof viewerId !== "number") return viewerId;
+		if (!query) return {
+			success: true,
+			message: "",
+			query: "",
+			results: []
+		};
+		if (query.length > 64) return fail(400, {
+			success: false,
+			message: `That search is too long. Keep it under 64 characters.`,
+			query,
+			results: []
+		});
+		try {
+			return {
+				success: true,
+				message: "",
+				query,
+				results: await searchUsers(viewerId, query)
+			};
+		} catch (cause) {
+			console.error("People search failed:", cause);
+			return fail(500, {
+				success: false,
+				message: "The search could not be completed.",
+				query,
+				results: []
+			});
+		}
+	},
+	addFriend: async ({ request, locals }) => {
+		const formData = await request.formData();
+		const targetId = Number(formData.get("userId"));
+		const query = String(formData.get("query") ?? "").trim();
+		const viewerId = requirePeopleViewer(locals, query);
+		if (typeof viewerId !== "number") return viewerId;
+		if (!Number.isInteger(targetId)) {
+			const invalid = {
+				success: false,
+				message: "That account is not valid.",
+				query,
+				results: await refreshedResults(viewerId, query)
+			};
+			return fail(400, invalid);
+		}
+		const result = await addFriend(viewerId, targetId);
+		const results = await refreshedResults(viewerId, query);
+		if (!result.ok) {
+			const refused = {
+				success: false,
+				message: result.message,
+				query,
+				results
+			};
+			return fail(result.status, refused);
+		}
+		return {
+			success: true,
+			message: "Friend request sent.",
+			query,
+			results
+		};
+	},
+	removeFriend: async ({ request, locals }) => {
+		const formData = await request.formData();
+		const targetId = Number(formData.get("userId"));
+		const query = String(formData.get("query") ?? "").trim();
+		const viewerId = requirePeopleViewer(locals, query);
+		if (typeof viewerId !== "number") return viewerId;
+		if (!Number.isInteger(targetId)) {
+			const invalid = {
+				success: false,
+				message: "That account is not valid.",
+				query,
+				results: await refreshedResults(viewerId, query)
+			};
+			return fail(400, invalid);
+		}
+		const result = await removeFriend(viewerId, targetId);
+		const results = await refreshedResults(viewerId, query);
+		if (!result.ok) {
+			const refused = {
+				success: false,
+				message: result.message,
+				query,
+				results
+			};
+			return fail(result.status, refused);
+		}
+		return {
+			success: true,
+			message: "Friend removed.",
+			query,
+			results
+		};
+	},
 	publish: async ({ request, params, locals }) => {
 		const userId = locals.session.userId;
 		if (!userId) return fail(401, {
@@ -267,45 +394,69 @@ var actions = {
 		}
 	},
 	acceptRequest: async ({ request, locals }) => {
-		const viewerId = requireViewer(locals);
-		if (typeof viewerId !== "number") return viewerId;
 		const formData = await request.formData();
 		const requestId = Number(formData.get("requestId"));
-		if (!Number.isInteger(requestId)) return fail(400, {
-			success: false,
-			message: "That friend request is not valid."
-		});
+		const query = String(formData.get("query") ?? "").trim();
+		const viewerId = requirePeopleViewer(locals, query);
+		if (typeof viewerId !== "number") return viewerId;
+		if (!Number.isInteger(requestId)) {
+			const invalid = {
+				success: false,
+				message: "That friend request is not valid.",
+				query,
+				results: await refreshedResults(viewerId, query)
+			};
+			return fail(400, invalid);
+		}
 		await connectDatabase();
-		const updated = await db.orm.public.FriendRequest.where((fr) => and(fr.id.eq(requestId), fr.receiverId.eq(viewerId), fr.status.eq(PENDING))).update({ status: ACCEPTED });
+		const updated = await db.orm.public.FriendRequest.where((fr) => and(fr.id.eq(requestId), fr.receiverId.eq(viewerId), fr.status.eq(PENDING$1))).update({ status: ACCEPTED$1 });
+		const results = await refreshedResults(viewerId, query);
 		if (!updated || Array.isArray(updated) && updated.length === 0) return fail(404, {
 			success: false,
-			message: "That friend request is no longer pending."
+			message: "That friend request is no longer pending.",
+			query,
+			results
 		});
 		return {
 			success: true,
+			message: "Friend request accepted.",
 			requestId,
-			status: ACCEPTED
+			status: ACCEPTED$1,
+			query,
+			results
 		};
 	},
 	declineRequest: async ({ request, locals }) => {
-		const viewerId = requireViewer(locals);
-		if (typeof viewerId !== "number") return viewerId;
 		const formData = await request.formData();
 		const requestId = Number(formData.get("requestId"));
-		if (!Number.isInteger(requestId)) return fail(400, {
-			success: false,
-			message: "That friend request is not valid."
-		});
+		const query = String(formData.get("query") ?? "").trim();
+		const viewerId = requirePeopleViewer(locals, query);
+		if (typeof viewerId !== "number") return viewerId;
+		if (!Number.isInteger(requestId)) {
+			const invalid = {
+				success: false,
+				message: "That friend request is not valid.",
+				query,
+				results: await refreshedResults(viewerId, query)
+			};
+			return fail(400, invalid);
+		}
 		await connectDatabase();
-		const updated = await db.orm.public.FriendRequest.where((fr) => and(fr.id.eq(requestId), fr.receiverId.eq(viewerId), fr.status.eq(PENDING))).update({ status: REJECTED });
+		const updated = await db.orm.public.FriendRequest.where((fr) => and(fr.id.eq(requestId), fr.receiverId.eq(viewerId), fr.status.eq(PENDING$1))).update({ status: REJECTED });
+		const results = await refreshedResults(viewerId, query);
 		if (!updated || Array.isArray(updated) && updated.length === 0) return fail(404, {
 			success: false,
-			message: "That friend request is no longer pending."
+			message: "That friend request is no longer pending.",
+			query,
+			results
 		});
 		return {
 			success: true,
+			message: "Friend request declined.",
 			requestId,
-			status: REJECTED
+			status: REJECTED,
+			query,
+			results
 		};
 	},
 	follow: async ({ request, locals }) => {

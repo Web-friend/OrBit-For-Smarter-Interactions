@@ -72,7 +72,34 @@ Finished the `/[id]/UserProfile` page. The nav, the Friends panel, the Communiti
 - Pointed the header menu's Friends, Communities and Settings entries at the matching profile panels. They previously linked to routes that did not exist.
 - Deleted `src/routes/[id]/UserProfile/components_Profile/Add-Button/`. It was an accidental route that exposed a component directory as a URL and duplicated the profile page's own publish action.
 - Added `scripts/seed-social.ts` and a `seed:social` package script that populate a development social graph (communities, memberships, friend requests and follows) without duplicating existing rows.
+
+### People search and friend actions
+
+- Added `src/lib/server/LoadFriends.ts` as the friend domain module. It owns the people search, the resolution of how the viewer stands in relation to each result, and the add and remove mutations. The module documents the central rule it is built on: a friendship is not a separate table, it is a `FriendRequest` row whose status is `accepted`.
+- Added `searchUsers` to the module. It matches a case-insensitive substring against `name` and `username` with `ILIKE`, excluding the viewer. The `LIKE` wildcards in a query are escaped so a search for `100%` matches that text rather than everything. Email is deliberately not searched, because matching on it would turn the search box into an account enumeration oracle. Results are capped at twenty, with a hard ceiling of fifty.
+- Added `resolveFriendRelations` to the module. It reads the viewer's `FriendRequest` rows once and resolves each other person to one of four states: `none`, `friends`, `request-sent` or `request-received`. An accepted request outranks a stale pending one, and the result carries the id of the request row so that accepting or declining does not have to guess it from the user id.
+- Added `addFriend` and `removeFriend` to the module. Adding refuses when the two are already friends, when a request is already out, or when the other person has sent a request, since that request should be accepted rather than duplicated. Removing deletes every row between the two, whether it is an accepted friendship or a pending request, so the pair is left clean.
+- Added the `FriendRelation` and `UserSearchResult` types to `src/lib/types/social.ts`.
+- Added the `searchUsers`, `addFriend` and `removeFriend` server actions to the profile page, and extended `acceptRequest` and `declineRequest` to carry a refreshed result set. All five return the same payload shape, so a failure still hands back the results it was based on and the browser can keep showing them alongside the error.
+- Rewrote the Friends panel so the search runs on the server through a form action with `use:enhance`, and added a separate Search results section below the connection tabs. The tabs keep listing the viewer's connections; the search finds people from the whole platform and shows the relationship-appropriate control for each one.
+- Added `src/lib/components/FriendOrNeutralCard.svelte` as the shared row for a person, used by both the connection lists and the search results. It renders the chat and remove controls for a friend, the add control for a neutral person, and the cancel, accept or decline control for the two pending states. The chat control is a disabled placeholder, because no messaging feature exists yet.
+- Removed the client-side filter that previously narrowed the connection tabs in the browser. The search now runs on the server and covers the whole platform, so the browser-side filter was redundant.
+- De-duplicated `getFriendRequests` by counterpart. The contract places no unique constraint on the `FriendRequest` pair, so a duplicated request would otherwise list the same person twice.
+- Deleted `src/routes/[id]/UserProfile/components_Profile/Friends/+page.server.ts`. It registered the component directory as the live route `/[id]/UserProfile/components_Profile/Friends`, and the actions it would have held could not have been reached by the panel, which is rendered inside the parent profile route.
 - Fixed the completion heading in `src/routes/sign-in/+page.svelte`. It read `form.username`, but the register action only ever returns a `message`, so the expression was a type error and always fell through to the local state. The heading now reads the local `username` state directly.
+
+### Posts on the main page
+
+- Added `loadPosts` to `src/lib/server/social.ts`. It reads a page of posts from Supabase, newest first, and joins the author in from the user database. The Supabase client is passed in as an argument rather than created inside the module, because the application already builds one per request in the hooks and hands it to the load functions through `event.locals`.
+- The module documents the two consequences of posts living in Supabase rather than in the user database. The table has no timestamp column, so ordering falls back to the id, which is the only monotonic column it has. And it has no foreign key, so a post can point at an account that no longer exists; the author is joined in separately and a post with no matching account simply has no author name.
+- The function fetches one row more than the page size so it can report whether more posts exist without paying for a second count query. It reads every author on the page in a single query, so the cost does not grow with the number of posts.
+- Added the `FeedPost` and `PostPage` types to `src/lib/types/social.ts`.
+- Added `src/lib/components/FeedPostCard.svelte`, the card used by the feed and the carousel. It shows the author's name and handle, links to their profile, and falls back to `User {id}` when the account is gone.
+- Added `src/lib/components/PostCarousel.svelte` and `src/lib/components/CommunityCarousel.svelte`, the horizontal carousels, each with an empty state for when there is nothing to show.
+- Added `src/lib/components/PostFeed.svelte`, the vertical feed. Pages after the first are held in component state, so loading more appends to the list rather than restarting it, and the button disappears once the posts run out.
+- Added the `loadMorePosts` action to both the root route and the profile route. The offset comes from a hidden field, and a negative or non-numeric offset is rejected.
+- Replaced the six blank placeholder cards in the "Recommended posts" and "Recommended communities" carousels with real content on both the feed route and the root guest route, and added a "Latest posts" feed below them.
+- The root guest route and the feed route shared an identical block of placeholder markup. Both now render the same three shared components, so the two pages can no longer drift apart.
 
 ## Verification
 
@@ -119,13 +146,25 @@ Finished the `/[id]/UserProfile` page. The nav, the Friends panel, the Communiti
 - `migrations/app/20261020T1419_add_follow_model/` (new)
 - `migrations/snapshots/7612c7f7f85ea7d5de421a88cc9a967754b5c1b2dfe2eea620afe0709dfea324/` (new)
 - `src/lib/server/social.ts` (new)
+- `src/lib/server/LoadFriends.ts` (new)
 - `src/lib/types/social.ts` (new)
+- `src/lib/limits.ts` (new)
+- `src/lib/components/FriendOrNeutralCard.svelte` (new)
+- `src/lib/components/FeedPostCard.svelte` (new)
+- `src/lib/components/PostCarousel.svelte` (new)
+- `src/lib/components/CommunityCarousel.svelte` (new)
+- `src/lib/components/PostFeed.svelte` (new)
 - `src/lib/components/AddButton.svelte`
 - `src/routes/Header.svelte`
+- `src/routes/[id]/+page.server.ts`
+- `src/routes/[id]/+page.svelte`
+- `src/routes/+page.server.ts`
+- `src/routes/+page.svelte`
 - `src/routes/[id]/UserProfile/+page.server.ts`
 - `src/routes/[id]/UserProfile/+page.svelte`
 - `src/routes/[id]/UserProfile/components_Profile/Profile/+page.svelte`
 - `src/routes/[id]/UserProfile/components_Profile/Friends/+page.svelte`
+- `src/routes/[id]/UserProfile/components_Profile/Friends/+page.server.ts` (deleted)
 - `src/routes/[id]/UserProfile/components_Profile/Communities/+page.svelte`
 - `src/routes/[id]/UserProfile/components_Profile/Requests/+page.svelte`
 - `src/routes/[id]/UserProfile/components_Profile/Requests/RequestCard/card.svelte`

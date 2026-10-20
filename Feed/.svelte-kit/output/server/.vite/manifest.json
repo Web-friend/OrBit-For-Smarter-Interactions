@@ -20,14 +20,6 @@
       "_PostComposer.js"
     ]
   },
-  "_Header.js": {
-    "file": "chunks/Header.js",
-    "name": "Header",
-    "imports": [
-      "_server.js",
-      "_AddButton.js"
-    ]
-  },
   "_PostCard.js": {
     "file": "chunks/PostCard.js",
     "name": "PostCard",
@@ -41,6 +33,15 @@
     "imports": [
       "_server.js",
       "_forms.js"
+    ]
+  },
+  "_PostFeed.js": {
+    "file": "chunks/PostFeed.js",
+    "name": "PostFeed",
+    "imports": [
+      "_server.js",
+      "_forms.js",
+      "_AddButton.js"
     ]
   },
   "__page.Dt-a_q9W.css": {
@@ -70,7 +71,8 @@
     "file": "chunks/_page3.js",
     "name": "_page",
     "imports": [
-      "_server.js"
+      "_server.js",
+      "_forms.js"
     ]
   },
   "__page4.js": {
@@ -137,6 +139,10 @@
     "file": "chunks/internal2.js",
     "name": "internal"
   },
+  "_limits.js": {
+    "file": "chunks/limits.js",
+    "name": "limits"
+  },
   "_password.js": {
     "file": "chunks/password.js",
     "name": "password"
@@ -163,6 +169,13 @@
   "_shared.js": {
     "file": "chunks/shared.js",
     "name": "shared"
+  },
+  "_social.js": {
+    "file": "chunks/social.js",
+    "name": "social",
+    "imports": [
+      "_db.js"
+    ]
   },
   "_utils.js": {
     "file": "chunks/utils.js",
@@ -227,14 +240,17 @@
       "_server.js"
     ],
     "css": [
-      "_app/immutable/assets/_layout.6A5PjMGF.css"
+      "_app/immutable/assets/_layout.Bz-KDbBe.css"
     ]
   },
   "src/routes/+page.server.ts": {
     "file": "entries/pages/_page.server.ts.js",
     "name": "entries/pages/_page.server.ts",
     "src": "src/routes/+page.server.ts",
-    "isEntry": true
+    "isEntry": true,
+    "imports": [
+      "_social.js"
+    ]
   },
   "src/routes/+page.svelte": {
     "file": "entries/pages/_page.svelte.js",
@@ -243,7 +259,7 @@
     "isEntry": true,
     "imports": [
       "_server.js",
-      "_Header.js"
+      "_PostFeed.js"
     ]
   },
   "src/routes/Auth/+page.server.ts": {
@@ -306,6 +322,7 @@
     "src": "src/routes/[id]/+page.server.ts",
     "isEntry": true,
     "imports": [
+      "_social.js",
       "_profile-cache.js"
     ]
   },
@@ -316,7 +333,7 @@
     "isEntry": true,
     "imports": [
       "_server.js",
-      "_Header.js"
+      "_PostFeed.js"
     ]
   },
   "src/routes/[id]/UserProfile/+page.server.ts": {
@@ -326,6 +343,7 @@
     "isEntry": true,
     "imports": [
       "_db.js",
+      "_social.js",
       "_profile-cache.js",
       "_post-write-behind.js"
     ]
@@ -336,6 +354,7 @@
     "src": "src/routes/[id]/UserProfile/+page.svelte",
     "isEntry": true,
     "imports": [
+      "_internal.js",
       "_server.js",
       "_forms.js",
       "_AddButton.js",
@@ -418,7 +437,8 @@
     "isEntry": true,
     "imports": [
       "_db.js",
-      "_password.js"
+      "_password.js",
+      "_limits.js"
     ]
   },
   "src/routes/sign-in/+page.svelte": {

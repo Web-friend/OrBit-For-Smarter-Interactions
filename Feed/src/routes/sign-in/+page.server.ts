@@ -2,6 +2,13 @@ import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { connectDatabase, db } from '$lib/server/db';
 import { hashPassword } from '$lib/server/password';
+import {
+	MAX_DESCRIPTION_LENGTH,
+	MAX_EMAIL_LENGTH,
+	MAX_SKILL_LENGTH,
+	MAX_USERNAME_LENGTH,
+	MAX_WORKSPACE_TYPE_LENGTH
+} from '$lib/limits';
 
 export const load: PageServerLoad = ({ locals }) => {
 	if (locals.session.userId) throw redirect(303, `/${locals.session.userId}`);
@@ -34,8 +41,32 @@ export const actions: Actions = {
 			return fail(400, { success: false, message: 'Select at least one skill and write at least 100 words about yourself.' });
 
 		}
+		if (description.length > MAX_DESCRIPTION_LENGTH) {
+			return fail(400, {
+				success: false,
+				message: `Your bio must be ${MAX_DESCRIPTION_LENGTH} characters or fewer.`
+			});
+		}
+		if (username.length > MAX_USERNAME_LENGTH) {
+			return fail(400, {
+				success: false,
+				message: `Your username must be ${MAX_USERNAME_LENGTH} characters or fewer.`
+			});
+		}
+		if (workspaceType.length > MAX_WORKSPACE_TYPE_LENGTH) {
+			return fail(400, {
+				success: false,
+				message: 'That workspace type is too long.'
+			});
+		}
 		if (!['Basic', 'Elegant Member', 'Master Member'].includes(selectedPlan)) {
 			return fail(400, { success: false, message: 'Choose a valid membership plan.' });
+		}
+		if (email.length > MAX_EMAIL_LENGTH) {
+			return fail(400, { success: false, message: 'That email address is too long.' });
+		}
+		if (skills.some((skill) => skill.length > MAX_SKILL_LENGTH)) {
+			return fail(400, { success: false, message: 'That skill is too long.' });
 		}
 
 		await connectDatabase();

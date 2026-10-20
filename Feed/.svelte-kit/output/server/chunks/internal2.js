@@ -24,7 +24,7 @@ function set_assets(path) {
 }
 //#endregion
 //#region node_modules/@sveltejs/kit/src/runtime/app/env/internal.js
-var version = "1792507678364";
+var version = "1792532249850";
 var prerendering = false;
 function set_building() {}
 function set_prerendering() {

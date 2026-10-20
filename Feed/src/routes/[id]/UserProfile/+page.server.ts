@@ -6,6 +6,13 @@ import type { UserPost } from '$lib/types/user-post';
 import { queuePostForPublish } from '$lib/server/post-write-behind';
 import { connectDatabase, db } from '$lib/server/db';
 import {
+	MAX_SEARCH_QUERY_LENGTH,
+	addFriend,
+	removeFriend,
+	searchUsers
+} from '$lib/server/LoadFriends';
+import type { UserSearchResult } from '$lib/types/social';
+import {
 	ACCEPTED,
 	PENDING,
 	REJECTED,
@@ -38,12 +45,63 @@ function resolveTab(value: string | null): ProfileTab {
 
 type ViewerFailure = ActionFailure<{ success: false; message: string }>;
 
+/**
+ * The payload every people-search action returns.
+ *
+ * The results ride along with the action rather than being read from the
+ * database on the next load, so an add or a remove can hand back a refreshed
+ * list with the new relationship state already applied. Every action in this
+ * family uses the same shape, which keeps the union the browser sees simple.
+ */
+type PeopleActionResult = {
+	success: boolean;
+	message: string;
+	query: string;
+	results: UserSearchResult[];
+};
+
 function requireViewer(locals: App.Locals): number | ViewerFailure {
 	const viewerId = Number(locals.session.userId);
 	if (!Number.isInteger(viewerId)) {
 		return fail(401, { success: false, message: 'Sign in to continue.' });
 	}
 	return viewerId;
+}
+
+/** Re-runs the people search so a caller gets results reflecting the change it just made. */
+async function refreshedResults(viewerId: number, query: string): Promise<UserSearchResult[]> {
+	const trimmed = query.trim();
+	if (!trimmed) return [];
+
+	try {
+		return await searchUsers(viewerId, trimmed);
+	} catch (cause) {
+		console.error('Failed to refresh the people search:', cause);
+		return [];
+	}
+}
+
+/**
+ * The viewer check for the people-search actions.
+ *
+ * The plain `requireViewer` failure carries a different payload shape, which
+ * would leave the browser without the `results` key it needs to render the
+ * message. This re-wraps it in the shared people payload so a signed-out
+ * visitor sees why the search did nothing.
+ */
+function requirePeopleViewer(
+	locals: App.Locals,
+	query: string
+): number | ActionFailure<PeopleActionResult> {
+	const viewer = requireViewer(locals);
+	if (typeof viewer === 'number') return viewer;
+
+	return fail(viewer.status, {
+		success: false,
+		message: viewer.data.message,
+		query,
+		results: []
+	});
 }
 
 export const load: PageServerLoad = async ({ params, url, locals }) => {
@@ -129,6 +187,131 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
 };
 
 export const actions: Actions = {
+	searchUsers: async ({ request, locals }) => {
+		const formData = await request.formData();
+		const query = String(formData.get('query') ?? '').trim();
+
+		const viewerId = requirePeopleViewer(locals, query);
+		if (typeof viewerId !== 'number') return viewerId;
+
+		if (!query) {
+			const empty: PeopleActionResult = {
+				success: true,
+				message: '',
+				query: '',
+				results: []
+			};
+			return empty;
+		}
+
+		if (query.length > MAX_SEARCH_QUERY_LENGTH) {
+			const tooLong: PeopleActionResult = {
+				success: false,
+				message: `That search is too long. Keep it under ${MAX_SEARCH_QUERY_LENGTH} characters.`,
+				query,
+				results: []
+			};
+			return fail(400, tooLong);
+		}
+
+		try {
+			const results = await searchUsers(viewerId, query);
+			return {
+				success: true,
+				message: '',
+				query,
+				results
+			} satisfies PeopleActionResult;
+		} catch (cause) {
+			console.error('People search failed:', cause);
+			const failed: PeopleActionResult = {
+				success: false,
+				message: 'The search could not be completed.',
+				query,
+				results: []
+			};
+			return fail(500, failed);
+		}
+	},
+
+	addFriend: async ({ request, locals }) => {
+		const formData = await request.formData();
+		const targetId = Number(formData.get('userId'));
+		const query = String(formData.get('query') ?? '').trim();
+
+		const viewerId = requirePeopleViewer(locals, query);
+		if (typeof viewerId !== 'number') return viewerId;
+
+		if (!Number.isInteger(targetId)) {
+			const invalid: PeopleActionResult = {
+				success: false,
+				message: 'That account is not valid.',
+				query,
+				results: await refreshedResults(viewerId, query)
+			};
+			return fail(400, invalid);
+		}
+
+		const result = await addFriend(viewerId, targetId);
+		const results = await refreshedResults(viewerId, query);
+
+		if (!result.ok) {
+			const refused: PeopleActionResult = {
+				success: false,
+				message: result.message,
+				query,
+				results
+			};
+			return fail(result.status, refused);
+		}
+
+		return {
+			success: true,
+			message: 'Friend request sent.',
+			query,
+			results
+		} satisfies PeopleActionResult;
+	},
+
+	removeFriend: async ({ request, locals }) => {
+		const formData = await request.formData();
+		const targetId = Number(formData.get('userId'));
+		const query = String(formData.get('query') ?? '').trim();
+
+		const viewerId = requirePeopleViewer(locals, query);
+		if (typeof viewerId !== 'number') return viewerId;
+
+		if (!Number.isInteger(targetId)) {
+			const invalid: PeopleActionResult = {
+				success: false,
+				message: 'That account is not valid.',
+				query,
+				results: await refreshedResults(viewerId, query)
+			};
+			return fail(400, invalid);
+		}
+
+		const result = await removeFriend(viewerId, targetId);
+		const results = await refreshedResults(viewerId, query);
+
+		if (!result.ok) {
+			const refused: PeopleActionResult = {
+				success: false,
+				message: result.message,
+				query,
+				results
+			};
+			return fail(result.status, refused);
+		}
+
+		return {
+			success: true,
+			message: 'Friend removed.',
+			query,
+			results
+		} satisfies PeopleActionResult;
+	},
+
 	publish: async ({ request, params, locals }) => {
 		const userId = locals.session.userId;
 		if (!userId) return fail(401, { success: false, message: 'Sign in to publish a post.' });
@@ -156,13 +339,21 @@ export const actions: Actions = {
 	},
 
 	acceptRequest: async ({ request, locals }) => {
-		const viewerId = requireViewer(locals);
-		if (typeof viewerId !== 'number') return viewerId;
-
 		const formData = await request.formData();
 		const requestId = Number(formData.get('requestId'));
+		const query = String(formData.get('query') ?? '').trim();
+
+		const viewerId = requirePeopleViewer(locals, query);
+		if (typeof viewerId !== 'number') return viewerId;
+
 		if (!Number.isInteger(requestId)) {
-			return fail(400, { success: false, message: 'That friend request is not valid.' });
+			const invalid: PeopleActionResult = {
+				success: false,
+				message: 'That friend request is not valid.',
+				query,
+				results: await refreshedResults(viewerId, query)
+			};
+			return fail(400, invalid);
 		}
 
 		await connectDatabase();
@@ -170,21 +361,44 @@ export const actions: Actions = {
 			and(fr.id.eq(requestId), fr.receiverId.eq(viewerId), fr.status.eq(PENDING))
 		).update({ status: ACCEPTED });
 
+		const results = await refreshedResults(viewerId, query);
+
 		if (!updated || (Array.isArray(updated) && updated.length === 0)) {
-			return fail(404, { success: false, message: 'That friend request is no longer pending.' });
+			const gone: PeopleActionResult = {
+				success: false,
+				message: 'That friend request is no longer pending.',
+				query,
+				results
+			};
+			return fail(404, gone);
 		}
 
-		return { success: true, requestId, status: ACCEPTED };
+		return {
+			success: true,
+			message: 'Friend request accepted.',
+			requestId,
+			status: ACCEPTED,
+			query,
+			results
+		};
 	},
 
 	declineRequest: async ({ request, locals }) => {
-		const viewerId = requireViewer(locals);
-		if (typeof viewerId !== 'number') return viewerId;
-
 		const formData = await request.formData();
 		const requestId = Number(formData.get('requestId'));
+		const query = String(formData.get('query') ?? '').trim();
+
+		const viewerId = requirePeopleViewer(locals, query);
+		if (typeof viewerId !== 'number') return viewerId;
+
 		if (!Number.isInteger(requestId)) {
-			return fail(400, { success: false, message: 'That friend request is not valid.' });
+			const invalid: PeopleActionResult = {
+				success: false,
+				message: 'That friend request is not valid.',
+				query,
+				results: await refreshedResults(viewerId, query)
+			};
+			return fail(400, invalid);
 		}
 
 		await connectDatabase();
@@ -192,11 +406,26 @@ export const actions: Actions = {
 			and(fr.id.eq(requestId), fr.receiverId.eq(viewerId), fr.status.eq(PENDING))
 		).update({ status: REJECTED });
 
+		const results = await refreshedResults(viewerId, query);
+
 		if (!updated || (Array.isArray(updated) && updated.length === 0)) {
-			return fail(404, { success: false, message: 'That friend request is no longer pending.' });
+			const gone: PeopleActionResult = {
+				success: false,
+				message: 'That friend request is no longer pending.',
+				query,
+				results
+			};
+			return fail(404, gone);
 		}
 
-		return { success: true, requestId, status: REJECTED };
+		return {
+			success: true,
+			message: 'Friend request declined.',
+			requestId,
+			status: REJECTED,
+			query,
+			results
+		};
 	},
 
 	follow: async ({ request, locals }) => {

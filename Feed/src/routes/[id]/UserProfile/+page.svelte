@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { replaceState } from '$app/navigation';
+	import { untrack } from 'svelte';
 	import AddButton from '$lib/components/AddButton.svelte';
 	import Profile from './components_Profile/Profile/+page.svelte';
 	import Settings from './components_Profile/Settings.svelte';
@@ -9,17 +10,53 @@
 	import Requests from './components_Profile/Requests/+page.svelte';
 	import CommunityComposer from './components_Profile/CommunityComposer.svelte';
 	import CommunityPostComposer from './components_Profile/CommunityPostComposer.svelte';
+	import type { UserSearchResult } from '$lib/types/social';
 	import type { PageProps } from './$types';
 
-	let { data }: PageProps = $props();
+	let { data, form }: PageProps = $props();
 
 	type Section = 'profile' | 'friends' | 'communities' | 'requests' | 'settings';
 
-	let activeContent = $state<Section>(data.tab);
+	// The panel to show. Seeded from the server so the right panel is rendered on
+	// the first request, then kept in step with the tab the visitor picked.
+	let activeContent = $state<Section>(untrack(() => data.tab));
 	let createCommunityOpen = $state(false);
 	let createCommunityPostOpen = $state(false);
 
+	// A plain variable, not reactive state: it only records which profile the
+	// panel was last synced for.
+	let syncedProfileId: number | null = null;
+
+	// The people search is a server action, so its outcome arrives in `form`
+	// rather than in the page data. Only the actions that carry a result set
+	// are considered here.
+	const peopleAction = $derived(
+		form && 'results' in form
+			? (form as {
+					results: UserSearchResult[];
+					query: string;
+					message: string;
+					success: boolean;
+				})
+			: undefined
+	);
+	const searchResults = $derived(peopleAction?.results);
+	const searchQuery = $derived(peopleAction?.query ?? '');
+	const peopleMessage = $derived(peopleAction?.message ?? '');
+	const peopleSucceeded = $derived(peopleAction?.success ?? false);
+
 	const isOwner = $derived(data.viewerId !== null && data.viewerId === data.profile.id);
+
+	// Visiting a different profile re-seeds the panel from that profile's own
+	// tab. Re-running the load for the same profile leaves the visitor's
+	// choice alone, so an action that invalidates the data does not throw them
+	// back to the first tab.
+	$effect(() => {
+		if (syncedProfileId !== data.profile.id) {
+			syncedProfileId = data.profile.id;
+			activeContent = data.tab;
+		}
+	});
 
 	const navButtonClass =
 		'btn btn-lg w-full justify-start gap-3 !border px-5 py-4 backdrop-blur-md transition duration-200 ease-out hover:-translate-y-0.5 hover:!bg-white/5 hover:shadow-lg active:translate-y-0';
@@ -125,6 +162,10 @@
 				friends={data.friends}
 				followers={data.followers}
 				following={data.following}
+				{searchResults}
+				{searchQuery}
+				{peopleMessage}
+				{peopleSucceeded}
 			/>
 		{:else if activeContent === 'communities'}
 			<Communities

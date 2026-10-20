@@ -5,6 +5,7 @@ import { t as PostCard } from "./PostCard.js";
 function _page($$renderer, $$props) {
 	$$renderer.component(($$renderer) => {
 		let { profile, posts, stats, profileId, isOwner, viewerFollowsProfile, canFollow } = $$props;
+		let bioExpanded = false;
 		const statItems = derived(() => [
 			{
 				label: "Friends",
@@ -28,8 +29,12 @@ function _page($$renderer, $$props) {
 			}
 		]);
 		$$renderer.push(`<div class="flex w-full flex-col gap-6 px-6 py-6 sm:px-10 sm:py-8"><section aria-label="Profile summary" class="rounded-xl border border-white/10 bg-white/5 p-8 backdrop-blur-md sm:p-10"><div class="flex flex-col items-center gap-16"><div class="flex flex-col items-center gap-8 text-center"><div role="img" aria-label="User avatar placeholder" class="grid size-16 shrink-0 place-items-center rounded-full border border-white/15 bg-white/10 text-xl font-semibold text-white">${escape_html((profile.username ?? profile.name ?? "U").slice(0, 1).toUpperCase())}</div> <div class="flex flex-col gap-3"><h1 class="h3">${escape_html(profile.username ?? profile.name ?? "User")}</h1> <p class="text-sm text-surface-300">${escape_html(profile.selectedPlan ?? profile.workspaceType ?? "Member")}</p> `);
-		if (profile.description) $$renderer.push(`<!--[0--><p class="max-w-2xl text-sm text-surface-300">${escape_html(profile.description)}</p>`);
-		else $$renderer.push("<!--[-1-->");
+		if (profile.description) {
+			$$renderer.push(`<!--[0--><div class="flex max-w-2xl flex-col items-center gap-2"><p${attr_class(`text-sm whitespace-pre-wrap text-surface-300 line-clamp-4`)}>${escape_html(profile.description)}</p> `);
+			if (profile.description.length > 240) $$renderer.push(`<!--[0--><button type="button" class="text-xs font-medium text-cyan-300 transition hover:text-cyan-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"${attr("aria-expanded", bioExpanded)}>${escape_html("Read more")}</button>`);
+			else $$renderer.push("<!--[-1-->");
+			$$renderer.push(`<!--]--></div>`);
+		} else $$renderer.push("<!--[-1-->");
 		$$renderer.push(`<!--]--> <section aria-label="Profile skills" class="mb-8 flex max-w-2xl flex-col items-center gap-3"><h2 class="text-xs font-semibold uppercase tracking-wider text-surface-400">Skills</h2> `);
 		if (profile.skills.length) {
 			$$renderer.push(`<!--[0--><ul class="flex flex-wrap justify-center gap-2"><!--[-->`);

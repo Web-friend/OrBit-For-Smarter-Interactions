@@ -10,7 +10,7 @@ return {
 	assets: new Set(["robots.txt"]),
 	mimeTypes: {".txt":"text/plain"},
 	_: {
-		client: {start:"_app/immutable/entry/start.DwkvMvfb.js",app:"_app/immutable/entry/app.DsC_qORs.js",imports:["_app/immutable/entry/start.DwkvMvfb.js","_app/immutable/chunks/DAA4o7hg.js","_app/immutable/chunks/D4s2Q_uZ.js","_app/immutable/entry/app.DsC_qORs.js","_app/immutable/chunks/D4s2Q_uZ.js","_app/immutable/chunks/xihTtKlq.js"],stylesheets:[],fonts:[],uses_env_dynamic_public:false},
+		client: {start:"_app/immutable/entry/start.DzzpHEZg.js",app:"_app/immutable/entry/app.XNqD_CGG.js",imports:["_app/immutable/entry/start.DzzpHEZg.js","_app/immutable/chunks/BnoAqLcA.js","_app/immutable/chunks/D4s2Q_uZ.js","_app/immutable/entry/app.XNqD_CGG.js","_app/immutable/chunks/D4s2Q_uZ.js","_app/immutable/chunks/xihTtKlq.js"],stylesheets:[],fonts:[],uses_env_dynamic_public:false},
 		nodes: [
 			__memo(() => import('./nodes/0.js')),
 			__memo(() => import('./nodes/1.js')),

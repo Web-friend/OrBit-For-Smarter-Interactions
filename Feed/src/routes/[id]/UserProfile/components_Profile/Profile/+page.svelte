@@ -33,6 +33,8 @@
 		canFollow
 	}: Props = $props();
 
+	let bioExpanded = $state(false);
+
 	const statItems = $derived([
 		{ label: 'Friends', value: stats.friends },
 		{ label: 'Followers', value: stats.followers },
@@ -53,7 +55,25 @@
 						<h1 class="h3">{profile.username ?? profile.name ?? 'User'}</h1>
 						<p class="text-sm text-surface-300">{profile.selectedPlan ?? profile.workspaceType ?? 'Member'}</p>
 						{#if profile.description}
-							<p class="max-w-2xl text-sm text-surface-300">{profile.description}</p>
+							<div class="flex max-w-2xl flex-col items-center gap-2">
+								<p
+									class="text-sm whitespace-pre-wrap text-surface-300 {bioExpanded
+										? ''
+										: 'line-clamp-4'}"
+								>
+									{profile.description}
+								</p>
+								{#if profile.description.length > 240}
+									<button
+										type="button"
+										class="text-xs font-medium text-cyan-300 transition hover:text-cyan-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
+										aria-expanded={bioExpanded}
+										onclick={() => (bioExpanded = !bioExpanded)}
+									>
+										{bioExpanded ? 'Show less' : 'Read more'}
+									</button>
+								{/if}
+							</div>
 						{/if}
 						<section aria-label="Profile skills" class="mb-8 flex max-w-2xl flex-col items-center gap-3">
 							<h2 class="text-xs font-semibold uppercase tracking-wider text-surface-400">Skills</h2>

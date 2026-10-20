@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import type { PageProps } from './$types';
+	import { MAX_DESCRIPTION_LENGTH, MAX_EMAIL_LENGTH, MAX_USERNAME_LENGTH } from '$lib/limits';
 
 	let { form }: PageProps = $props();
 
@@ -212,7 +213,7 @@
 							name="username"
 							bind:value={username}
 							placeholder="Choose a username"
-							maxlength="64"
+							maxlength={MAX_USERNAME_LENGTH}
 							required
 							class="mt-2 h-12 w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 text-white outline-none transition placeholder:text-slate-600 focus:border-cyan-300/60 focus:ring-4 focus:ring-cyan-300/10"
 						/>
@@ -225,7 +226,7 @@
 							bind:value={email}
 							placeholder="you@example.com"
 							autocomplete="email"
-							maxlength="254"
+							maxlength={MAX_EMAIL_LENGTH}
 							required
 							class="mt-2 h-12 w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 text-white outline-none transition placeholder:text-slate-600 focus:border-cyan-300/60 focus:ring-4 focus:ring-cyan-300/10"
 						/>
@@ -318,10 +319,13 @@
 						<textarea
 							bind:value={description}
 							rows="5"
+							maxlength={MAX_DESCRIPTION_LENGTH}
 							placeholder="Tell us about your experience, interests, and the kind of work you enjoy..."
 							class="mt-2 w-full resize-y rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-white outline-none transition placeholder:text-slate-600 focus:border-cyan-300/60 focus:ring-4 focus:ring-cyan-300/10"
 						></textarea>
-						<span class="mt-2 block text-xs text-slate-500">{wordCount} / 100 words minimum</span>
+						<span class="mt-2 block text-xs text-slate-500">
+							{wordCount} / 100 words minimum &middot; {description.length} / {MAX_DESCRIPTION_LENGTH} characters
+						</span>
 					</label>
 					{#if skillsSubmitted && wordCount < 100}
 						<p class="-mt-5 text-sm text-rose-300" role="alert">

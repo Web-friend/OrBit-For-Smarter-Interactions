@@ -1,4 +1,5 @@
-import { b as clsx, n as derived, o as slot, r as ensure_array_like, t as attr_class, x as escape_html, y as attr } from "../../../../chunks/server.js";
+import "../../../../chunks/internal.js";
+import { Dt as run, b as clsx, n as derived, o as slot, r as ensure_array_like, t as attr_class, x as escape_html, y as attr } from "../../../../chunks/server.js";
 import "../../../../chunks/forms.js";
 import { t as AddButton } from "../../../../chunks/AddButton.js";
 import { t as _page$1 } from "../../../../chunks/_page2.js";
@@ -54,10 +55,15 @@ function CommunityPostComposer($$renderer, $$props) {
 //#region src/routes/[id]/UserProfile/+page.svelte
 function _page($$renderer, $$props) {
 	$$renderer.component(($$renderer) => {
-		let { data } = $$props;
-		let activeContent = data.tab;
+		let { data, form } = $$props;
+		let activeContent = run(() => data.tab);
 		let createCommunityOpen = false;
 		let createCommunityPostOpen = false;
+		const peopleAction = derived(() => form && "results" in form ? form : void 0);
+		const searchResults = derived(() => peopleAction()?.results);
+		const searchQuery = derived(() => peopleAction()?.query ?? "");
+		const peopleMessage = derived(() => peopleAction()?.message ?? "");
+		const peopleSucceeded = derived(() => peopleAction()?.success ?? false);
 		const isOwner = derived(() => data.viewerId !== null && data.viewerId === data.profile.id);
 		const navButtonClass = "btn btn-lg w-full justify-start gap-3 !border px-5 py-4 backdrop-blur-md transition duration-200 ease-out hover:-translate-y-0.5 hover:!bg-white/5 hover:shadow-lg active:translate-y-0";
 		function navClass(section) {
@@ -95,7 +101,11 @@ function _page($$renderer, $$props) {
 					_page$2($$renderer, {
 						friends: data.friends,
 						followers: data.followers,
-						following: data.following
+						following: data.following,
+						searchResults: searchResults(),
+						searchQuery: searchQuery(),
+						peopleMessage: peopleMessage(),
+						peopleSucceeded: peopleSucceeded()
 					});
 				} else if (activeContent === "communities") {
 					$$renderer.push("<!--[2-->");

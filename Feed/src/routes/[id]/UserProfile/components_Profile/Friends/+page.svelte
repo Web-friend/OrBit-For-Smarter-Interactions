@@ -1,17 +1,36 @@
 <script lang="ts">
-	import type { SocialUser } from '$lib/types/social';
+	import { enhance } from '$app/forms';
+	import FriendOrNeutralCard from '$lib/components/FriendOrNeutralCard.svelte';
+	import type { SocialUser, UserSearchResult } from '$lib/types/social';
 
 	type Props = {
 		friends: SocialUser[];
 		followers: SocialUser[];
 		following: SocialUser[];
+		/** Results of the last people search, or undefined when none has run. */
+		searchResults?: UserSearchResult[];
+		/** The query that produced `searchResults`. */
+		searchQuery?: string;
+		/** A message from the last people-search action, if it failed. */
+		peopleMessage?: string;
+		/** Whether that message describes a success rather than a failure. */
+		peopleSucceeded?: boolean;
 	};
 
-	let { friends, followers, following }: Props = $props();
+	let {
+		friends,
+		followers,
+		following,
+		searchResults,
+		searchQuery = '',
+		peopleMessage = '',
+		peopleSucceeded = false
+	}: Props = $props();
 
 	type Tab = 'friends' | 'followers' | 'following';
 
 	let activeTab = $state<Tab>('friends');
+	let searchInput = $state('');
 
 	const tabs: { id: Tab; label: string; count: number }[] = $derived([
 		{ id: 'friends', label: 'Friends', count: friends.length },
@@ -22,12 +41,35 @@
 	const people = $derived(
 		activeTab === 'friends' ? friends : activeTab === 'followers' ? followers : following
 	);
+
+	/** True once a search has been run, even if it matched nobody. */
+	const hasSearched = $derived(searchResults !== undefined);
 </script>
 
 <div class="flex flex-col gap-6 px-6 py-6 sm:px-10 sm:py-8">
 	<section aria-labelledby="connections-heading" class="flex flex-col gap-5 rounded-xl border border-white/10 bg-white/5 p-4 backdrop-blur-md sm:p-6">
 		<div class="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
 			<h2 id="connections-heading" class="h4">Connections</h2>
+			<form
+				method="POST"
+				action="?/searchUsers"
+				class="flex gap-2"
+				use:enhance={() => async ({ update }) => {
+					await update();
+				}}
+			>
+				<label class="sr-only" for="people-search">Search people</label>
+				<input
+					id="people-search"
+					name="query"
+					type="search"
+					placeholder="Search people"
+					maxlength="64"
+					class="w-56 min-w-0 rounded-md border border-white/20 bg-white/5 px-3 py-2 text-sm text-white placeholder:text-surface-400"
+					bind:value={searchInput}
+				/>
+				<button type="submit" class="btn btn-sm preset-filled-primary-500">Search</button>
+			</form>
 		</div>
 
 		<div role="tablist" aria-label="Connection lists" class="flex flex-wrap gap-2">
@@ -49,28 +91,13 @@
 		{#if people.length}
 			<ul class="flex flex-col gap-3">
 				{#each people as person (person.id)}
-					<li>
-						<a
-							href={`/${person.id}/UserProfile`}
-							class="flex items-center gap-3 rounded-lg border border-white/10 bg-white/5 p-4 backdrop-blur-sm transition hover:bg-white/10"
-						>
-							<span
-								role="img"
-								aria-label={`${person.name ?? person.username ?? 'User'} avatar`}
-								class="grid size-10 shrink-0 place-items-center rounded-full border border-white/15 bg-white/10 text-sm font-semibold text-white"
-							>
-								{(person.name ?? person.username ?? 'U').slice(0, 1).toUpperCase()}
-							</span>
-							<span class="flex min-w-0 flex-col">
-								<span class="truncate text-sm font-medium text-white">
-									{person.name ?? person.username ?? `User ${person.id}`}
-								</span>
-								<span class="truncate text-xs text-surface-400">
-									{person.username ? `@${person.username}` : `User ${person.id}`}
-								</span>
-							</span>
-						</a>
-					</li>
+					<FriendOrNeutralCard
+						id={person.id}
+						name={person.name}
+						username={person.username}
+						relation={activeTab === 'friends' ? 'friends' : null}
+						{searchQuery}
+					/>
 				{/each}
 			</ul>
 		{:else}
@@ -83,4 +110,47 @@
 			</p>
 		{/if}
 	</section>
+
+	{#if hasSearched}
+		<section aria-labelledby="search-results-heading" class="flex flex-col gap-5 rounded-xl border border-white/10 bg-white/5 p-4 backdrop-blur-md sm:p-6">
+			<div class="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
+				<h2 id="search-results-heading" class="h4">
+					Search results {#if searchQuery}<span class="text-sm font-normal text-surface-400">for “{searchQuery}”</span>{/if}
+				</h2>
+				<span class="text-xs text-surface-400">
+					{searchResults?.length ?? 0} {searchResults?.length === 1 ? 'person' : 'people'}
+				</span>
+			</div>
+
+			{#if peopleMessage}
+				<p
+					role="status"
+					class="rounded-xl border p-3 text-sm {peopleSucceeded
+						? 'border-emerald-300/20 bg-emerald-400/10 text-emerald-200'
+						: 'border-rose-300/20 bg-rose-400/10 text-rose-200'}"
+				>
+					{peopleMessage}
+				</p>
+			{/if}
+
+			{#if searchResults?.length}
+				<ul class="flex flex-col gap-3">
+					{#each searchResults as person (person.id)}
+						<FriendOrNeutralCard
+							id={person.id}
+							name={person.name}
+							username={person.username}
+							relation={person.relation}
+							requestId={person.requestId}
+							{searchQuery}
+						/>
+					{/each}
+				</ul>
+			{:else}
+				<p class="py-8 text-center text-sm text-surface-400">
+					Nobody matches “{searchQuery}”.
+				</p>
+			{/if}
+		</section>
+	{/if}
 </div>
