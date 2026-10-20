@@ -23,6 +23,7 @@
     "migration:status": "prisma migration status",
     "prepare": "svelte-kit sync || echo ''",
     "preview": "vite preview",
+    "seed:social": "bun run scripts/seed-social.ts",
     "skills:sync": "prisma skills sync || exit 0",
     "postinstall": "prisma skills sync || exit 0"
   },

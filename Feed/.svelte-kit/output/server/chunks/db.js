@@ -21,6 +21,10 @@ var contract_default = {
 			"model": "CommunityPost",
 			"namespace": "public"
 		},
+		"Follow": {
+			"model": "Follow",
+			"namespace": "public"
+		},
 		"FriendRequest": {
 			"model": "FriendRequest",
 			"namespace": "public"
@@ -333,6 +337,82 @@ var contract_default = {
 					"table": "CommunityPost"
 				}
 			},
+			"Follow": {
+				"fields": {
+					"createdAt": {
+						"nullable": false,
+						"type": {
+							"codecId": "pg/timestamptz-string@1",
+							"kind": "scalar"
+						}
+					},
+					"followerId": {
+						"nullable": false,
+						"type": {
+							"codecId": "pg/int4@1",
+							"kind": "scalar"
+						}
+					},
+					"followingId": {
+						"nullable": false,
+						"type": {
+							"codecId": "pg/int4@1",
+							"kind": "scalar"
+						}
+					},
+					"id": {
+						"nullable": false,
+						"type": {
+							"codecId": "pg/int4@1",
+							"kind": "scalar"
+						}
+					},
+					"updatedAt": {
+						"nullable": false,
+						"type": {
+							"codecId": "pg/timestamptz-string@1",
+							"kind": "scalar"
+						}
+					}
+				},
+				"relations": {
+					"follower": {
+						"cardinality": "N:1",
+						"nullable": false,
+						"on": {
+							"localFields": ["followerId"],
+							"targetFields": ["id"]
+						},
+						"to": {
+							"model": "User",
+							"namespace": "public"
+						}
+					},
+					"following": {
+						"cardinality": "N:1",
+						"nullable": false,
+						"on": {
+							"localFields": ["followingId"],
+							"targetFields": ["id"]
+						},
+						"to": {
+							"model": "User",
+							"namespace": "public"
+						}
+					}
+				},
+				"storage": {
+					"fields": {
+						"createdAt": { "column": "createdAt" },
+						"followerId": { "column": "followerId" },
+						"followingId": { "column": "followingId" },
+						"id": { "column": "id" },
+						"updatedAt": { "column": "updatedAt" }
+					},
+					"namespaceId": "public",
+					"table": "Follow"
+				}
+			},
 			"FriendRequest": {
 				"fields": {
 					"createdAt": {
@@ -599,6 +679,28 @@ var contract_default = {
 						},
 						"to": {
 							"model": "Community",
+							"namespace": "public"
+						}
+					},
+					"followers": {
+						"cardinality": "1:N",
+						"on": {
+							"localFields": ["id"],
+							"targetFields": ["followerId"]
+						},
+						"to": {
+							"model": "Follow",
+							"namespace": "public"
+						}
+					},
+					"following": {
+						"cardinality": "1:N",
+						"on": {
+							"localFields": ["id"],
+							"targetFields": ["followingId"]
+						},
+						"to": {
+							"model": "Follow",
 							"namespace": "public"
 						}
 					},
@@ -898,6 +1000,79 @@ var contract_default = {
 						"primaryKey": { "columns": ["id"] },
 						"uniques": []
 					},
+					"Follow": {
+						"columns": {
+							"createdAt": {
+								"codecId": "pg/timestamptz-string@1",
+								"default": {
+									"expression": "now()",
+									"kind": "function"
+								},
+								"nativeType": "timestamptz",
+								"nullable": false
+							},
+							"followerId": {
+								"codecId": "pg/int4@1",
+								"nativeType": "int4",
+								"nullable": false
+							},
+							"followingId": {
+								"codecId": "pg/int4@1",
+								"nativeType": "int4",
+								"nullable": false
+							},
+							"id": {
+								"codecId": "pg/int4@1",
+								"default": {
+									"expression": "autoincrement()",
+									"kind": "function"
+								},
+								"nativeType": "int4",
+								"nullable": false
+							},
+							"updatedAt": {
+								"codecId": "pg/timestamptz-string@1",
+								"nativeType": "timestamptz",
+								"nullable": false
+							}
+						},
+						"foreignKeys": [{
+							"source": {
+								"columns": ["followerId"],
+								"namespaceId": "public",
+								"tableName": "Follow"
+							},
+							"target": {
+								"columns": ["id"],
+								"namespaceId": "public",
+								"tableName": "User"
+							}
+						}, {
+							"source": {
+								"columns": ["followingId"],
+								"namespaceId": "public",
+								"tableName": "Follow"
+							},
+							"target": {
+								"columns": ["id"],
+								"namespaceId": "public",
+								"tableName": "User"
+							}
+						}],
+						"indexes": [{
+							"columns": ["followerId"],
+							"name": "Follow_followerId_idx_2aa6c62d",
+							"prefix": "Follow_followerId_idx",
+							"unique": false
+						}, {
+							"columns": ["followingId"],
+							"name": "Follow_followingId_idx_1cf16645",
+							"prefix": "Follow_followingId_idx",
+							"unique": false
+						}],
+						"primaryKey": { "columns": ["id"] },
+						"uniques": [{ "columns": ["followerId", "followingId"] }]
+					},
 					"FriendRequest": {
 						"columns": {
 							"createdAt": {
@@ -1137,10 +1312,10 @@ var contract_default = {
 			"id": "public",
 			"kind": "postgres-schema"
 		} },
-		"storageHash": "9a3bd8237e5806fdcea08015925b0c151611308f2f72023f19df8db7a7b52bd8"
+		"storageHash": "7612c7f7f85ea7d5de421a88cc9a967754b5c1b2dfe2eea620afe0709dfea324"
 	},
 	execution: {
-		"executionHash": "d51a6190dc02288ec768951993621be01a8d066f8a854f9e9f96080d1e6729d4",
+		"executionHash": "a2f9e6c22d82011bb5e841037bb7607da59af5b6333dc33a08c07afb7c084bd3",
 		"mutations": { "defaults": [
 			{
 				"onCreate": {
@@ -1185,6 +1360,21 @@ var contract_default = {
 					"column": "updatedAt",
 					"namespace": "public",
 					"table": "CommunityPost"
+				}
+			},
+			{
+				"onCreate": {
+					"id": "timestampNow",
+					"kind": "generator"
+				},
+				"onUpdate": {
+					"id": "timestampNow",
+					"kind": "generator"
+				},
+				"ref": {
+					"column": "updatedAt",
+					"namespace": "public",
+					"table": "Follow"
 				}
 			},
 			{

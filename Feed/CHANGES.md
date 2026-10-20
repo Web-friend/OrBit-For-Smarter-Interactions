@@ -4,6 +4,10 @@
 
 Added Tailwind CSS 4 to the SvelteKit app, replaced the temporary header placeholder with a responsive, neon-accented navigation bar, built an empty feed page with recommended-post and recommended-community carousels, and converted the linked account-creation design into a local Svelte onboarding flow. The onboarding is frontend-only and does not call backend services. Added Valkey-backed profile caching and delayed post publishing through a write-behind queue.
 
+### Profile page social graph
+
+Finished the `/[id]/UserProfile` page. The nav, the Friends panel, the Communities panel, the ongoing-requests panel, the profile statistics and the Add menu now run against the database instead of placeholder markup. Added a `Follow` model to the data contract so the follower and following counts are real.
+
 ## Changes made
 
 ### Tailwind CSS setup
@@ -49,6 +53,27 @@ Added Tailwind CSS 4 to the SvelteKit app, replaced the temporary header placeho
 - The Podman Valkey service is configured with append-only persistence and a named volume. The worker requires the app server to be running to process due posts; pending items stay in Valkey while the app is stopped and are eligible for processing after it starts again.
 - This write-behind flow is at-least-once: if the Supabase insert succeeds but the worker stops before removing the queue entry, that post can be inserted again on retry. No database idempotency key has been added.
 
+### Profile page social graph
+
+- Added a `Follow` model to `prisma/contract.prisma` with a `following` / `followers` relation on `User` and a unique constraint on `(followerId, followingId)`. Re-emitted the contract and applied the planned migration `migrations/app/20261020T1419_add_follow_model` (six additive operations, no data transform).
+- Added `src/lib/server/social.ts` as the server-side query layer for the profile page. It exposes `getProfileStats`, `getFriends`, `getFollowers`, `getFollowing`, `isFollowing`, `getFriendRequests`, `getUserCommunities`, `getOwnedCommunities`, `getAllCommunities` and `getMembershipIds`. All of them use the Prisma 8 ORM against the `public` namespace.
+- Added `src/lib/types/social.ts` with the `SocialUser`, `ProfileStats`, `CommunitySummary` and `FriendRequestSummary` types so the browser components never import a server-only module.
+- Rewrote the profile page load in `src/routes/[id]/UserProfile/+page.server.ts`. It now returns the statistics, the friend list, the follower and following lists, the community memberships, the owned communities, a browsable community list, the pending friend requests and the viewer's follow state, in addition to the profile and posts it already returned.
+- Replaced the five static statistic labels in the Profile component with live counts, and added the profile description to the summary card.
+- Wired the sidebar navigation. Friends, Communities, Ongoing Requests and Settings now switch panels instead of being inert buttons, and Log out posts to `/logout`. The Ongoing Requests entry is only shown to the profile owner.
+- Made the panel selection URL-driven. The active tab is read from the `?tab=` query parameter on the server and written back with `replaceState` when the nav is clicked, so a panel can be linked to and is rendered on the server.
+- Replaced the hardcoded request list in the Requests panel with the real pending requests, split into sent and received. The request card now posts to the `acceptRequest` and `declineRequest` actions and the list refreshes afterwards.
+- Implemented the Friends panel with Friends, Followers and Following lists that link to the other account's profile.
+- Implemented the Communities panel with Your communities, Owned and Discover lists, showing the member count and the viewer's role, with Join and Leave actions. Community owners cannot leave their own community.
+- Added the `acceptRequest`, `declineRequest`, `follow`, `unfollow`, `createCommunity`, `joinCommunity`, `leaveCommunity` and `publishCommunityPost` server actions. Each one scopes the mutation to the signed-in session user, and the request and community actions verify that the target row still exists and is in the expected state.
+- Added a Follow / Unfollow button to the summary card. It is only rendered for a signed-in visitor who is not the profile owner.
+- Added `CommunityComposer.svelte` and `CommunityPostComposer.svelte` as the modals behind the Add menu's "Create Community" and "Add Community Post" entries. Creating a community writes the community and its owner membership in one transaction, and posting to a community requires a membership.
+- Added a `publishAction` prop to the shared `AddButton` component so the profile page can post to its own action, and hid the Create Community and Add Community Post entries when the host page has not supplied a handler for them. The Add menu on the feed page no longer shows entries that lead nowhere.
+- Pointed the header menu's Friends, Communities and Settings entries at the matching profile panels. They previously linked to routes that did not exist.
+- Deleted `src/routes/[id]/UserProfile/components_Profile/Add-Button/`. It was an accidental route that exposed a component directory as a URL and duplicated the profile page's own publish action.
+- Added `scripts/seed-social.ts` and a `seed:social` package script that populate a development social graph (communities, memberships, friend requests and follows) without duplicating existing rows.
+- Fixed the completion heading in `src/routes/sign-in/+page.svelte`. It read `form.username`, but the register action only ever returns a `message`, so the expression was a type error and always fell through to the local state. The heading now reads the local `username` state directly.
+
 ## Verification
 
 - `bun add -d tailwindcss @tailwindcss/vite` completed successfully and saved the Bun lockfile.
@@ -57,6 +82,12 @@ Added Tailwind CSS 4 to the SvelteKit app, replaced the temporary header placeho
 - Opened the development route in a browser and confirmed the navigation, search field, inbox, profile, and menu trigger render.
 - Started the Podman Valkey service and confirmed `feed-valkey-1` was running with port `6379` published.
 - No checks or tests were run for the profile cache and delayed post-publishing changes.
+- `prisma contract emit` and `prisma migration plan --name add_follow_model` completed successfully, and `prisma db migrate` applied the six operations.
+- `bun run check` reports 0 errors. The single error that was in `src/routes/sign-in/+page.svelte` predates this work and was fixed as part of it.
+- `bun run build` completed successfully with the SvelteKit Node adapter.
+- Exercised every new server action against the local database over HTTP and confirmed the resulting rows: accepting and declining a request, following and unfollowing, creating a community, joining and leaving a community, publishing a community post, and the existing personal-post publish.
+- Confirmed the rejected paths return the expected failures: accepting a request addressed to somebody else, re-accepting a resolved request, following yourself, leaving a community you own, posting to a community you have not joined, and a post title under five words.
+- Opened the profile page in a headless browser as the profile owner and as a guest and confirmed the statistics, the panel switching, the Add menu, the create-community modal, the accept and decline buttons, and the follow and unfollow buttons all behave as expected.
 
 ## Files changed
 
@@ -82,3 +113,24 @@ Added Tailwind CSS 4 to the SvelteKit app, replaced the temporary header placeho
 - `src/routes/[id]/UserProfile/components_Profile/Profile/+page.svelte`
 - `src/routes/GitIgnoresTheseBitches/PostPlayGround/PostCardTemplate/+page.server.ts`
 - `src/routes/GitIgnoresTheseBitches/PostPlayGround/PostCardTemplate/+page.svelte`
+- `prisma/contract.prisma`
+- `prisma/contract.json` (re-emitted)
+- `prisma/contract.d.ts` (re-emitted)
+- `migrations/app/20261020T1419_add_follow_model/` (new)
+- `migrations/snapshots/7612c7f7f85ea7d5de421a88cc9a967754b5c1b2dfe2eea620afe0709dfea324/` (new)
+- `src/lib/server/social.ts` (new)
+- `src/lib/types/social.ts` (new)
+- `src/lib/components/AddButton.svelte`
+- `src/routes/Header.svelte`
+- `src/routes/[id]/UserProfile/+page.server.ts`
+- `src/routes/[id]/UserProfile/+page.svelte`
+- `src/routes/[id]/UserProfile/components_Profile/Profile/+page.svelte`
+- `src/routes/[id]/UserProfile/components_Profile/Friends/+page.svelte`
+- `src/routes/[id]/UserProfile/components_Profile/Communities/+page.svelte`
+- `src/routes/[id]/UserProfile/components_Profile/Requests/+page.svelte`
+- `src/routes/[id]/UserProfile/components_Profile/Requests/RequestCard/card.svelte`
+- `src/routes/[id]/UserProfile/components_Profile/CommunityComposer.svelte` (new)
+- `src/routes/[id]/UserProfile/components_Profile/CommunityPostComposer.svelte` (new)
+- `src/routes/[id]/UserProfile/components_Profile/Add-Button/` (deleted)
+- `scripts/seed-social.ts` (new)
+- `src/routes/sign-in/+page.svelte`

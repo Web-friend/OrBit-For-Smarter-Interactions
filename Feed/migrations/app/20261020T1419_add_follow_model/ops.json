@@ -1,0 +1,245 @@
+[
+  {
+    "id": "table.Follow",
+    "label": "Create table \"Follow\"",
+    "summary": "Creates table \"Follow\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Follow"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Follow\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Follow\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Follow\"",
+        "sql": "CREATE TABLE \"public\".\"Follow\" (\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"followerId\" int4 NOT NULL,\n  \"followingId\" int4 NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"updatedAt\" timestamptz NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Follow\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Follow\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.Follow.Follow_followerId_followingId_key",
+    "label": "Add unique constraint on \"Follow\" (followerId, followingId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "Follow_followerId_followingId_key",
+        "table": "Follow"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"Follow_followerId_followingId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Follow_followerId_followingId_key",
+          "public",
+          "\"public\".\"Follow\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"Follow_followerId_followingId_key\"",
+        "sql": "ALTER TABLE \"public\".\"Follow\" ADD CONSTRAINT \"Follow_followerId_followingId_key\" UNIQUE (\"followerId\", \"followingId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"Follow_followerId_followingId_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Follow_followerId_followingId_key",
+          "public",
+          "\"public\".\"Follow\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Follow.Follow_followerId_idx_2aa6c62d",
+    "label": "Create index \"Follow_followerId_idx_2aa6c62d\" on \"Follow\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Follow_followerId_idx_2aa6c62d",
+        "table": "Follow"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Follow_followerId_idx_2aa6c62d\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Follow_followerId_idx_2aa6c62d\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Follow_followerId_idx_2aa6c62d\"",
+        "sql": "CREATE INDEX \"Follow_followerId_idx_2aa6c62d\" ON \"public\".\"Follow\" (\"followerId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Follow_followerId_idx_2aa6c62d\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Follow_followerId_idx_2aa6c62d\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Follow.Follow_followingId_idx_1cf16645",
+    "label": "Create index \"Follow_followingId_idx_1cf16645\" on \"Follow\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Follow_followingId_idx_1cf16645",
+        "table": "Follow"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Follow_followingId_idx_1cf16645\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Follow_followingId_idx_1cf16645\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Follow_followingId_idx_1cf16645\"",
+        "sql": "CREATE INDEX \"Follow_followingId_idx_1cf16645\" ON \"public\".\"Follow\" (\"followingId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Follow_followingId_idx_1cf16645\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Follow_followingId_idx_1cf16645\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Follow.Follow_followerId_fkey",
+    "label": "Add foreign key \"Follow_followerId_fkey\" on \"Follow\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Follow_followerId_fkey",
+        "table": "Follow"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Follow_followerId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Follow_followerId_fkey",
+          "public",
+          "\"public\".\"Follow\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Follow_followerId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Follow\"\nADD CONSTRAINT \"Follow_followerId_fkey\"\nFOREIGN KEY (\"followerId\")\nREFERENCES \"public\".\"User\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Follow_followerId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Follow_followerId_fkey",
+          "public",
+          "\"public\".\"Follow\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Follow.Follow_followingId_fkey",
+    "label": "Add foreign key \"Follow_followingId_fkey\" on \"Follow\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Follow_followingId_fkey",
+        "table": "Follow"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Follow_followingId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Follow_followingId_fkey",
+          "public",
+          "\"public\".\"Follow\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Follow_followingId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Follow\"\nADD CONSTRAINT \"Follow_followingId_fkey\"\nFOREIGN KEY (\"followingId\")\nREFERENCES \"public\".\"User\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Follow_followingId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Follow_followingId_fkey",
+          "public",
+          "\"public\".\"Follow\""
+        ]
+      }
+    ]
+  }
+]

@@ -32,9 +32,6 @@
 	"/[id]/UserProfile": [
 		"src/routes/[id]/UserProfile/+page.server.ts"
 	],
-	"/[id]/UserProfile/components_Profile/Add-Button": [
-		"src/routes/[id]/UserProfile/components_Profile/Add-Button/+page.server.ts"
-	],
 	"/[id]/UserProfile/components_Profile/Communities": [],
 	"/[id]/UserProfile/components_Profile/Friends": [],
 	"/[id]/UserProfile/components_Profile/Profile": [],

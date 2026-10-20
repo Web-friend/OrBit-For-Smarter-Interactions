@@ -5,6 +5,10 @@
 
 	type Props = { data: { isGuest: boolean; userId?: string | null } };
 	let { data }: Props = $props();
+
+	function tabHref(tab: string) {
+		return data.userId ? `/${data.userId}/UserProfile?tab=${tab}` : '/Auth';
+	}
 </script>
 
 <header class="mx-auto w-full max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
@@ -137,9 +141,9 @@
 						class=" flex flex-col absolute right-0 top-12 z-10 h-min w-48 rounded-xl border border-violet-300/20 bg-slate-950/95 shadow-[0_0_28px_rgba(167,139,250,0.16),0_16px_40px_rgba(2,6,23,0.7)] backdrop-blur-xl"
 					>
 					<ul>
-						<li><a href="/Friends" class="block px-4 py-2 text-sm text-slate-300 hover:bg-violet-300/10 hover:text-violet-100">Friends</a></li>
-						<li><a href="/Communities" class="block px-4 py-2 text-sm text-slate-300 hover:bg-violet-300/10 hover:text-violet-100">Communities</a></li>
-						<li><a href="/Settings" class="block px-4 py-2 text-sm text-slate-300 hover:bg-violet-300/10 hover:text-violet-100">Settings</a></li>
+						<li><a href={tabHref('friends')} class="block px-4 py-2 text-sm text-slate-300 hover:bg-violet-300/10 hover:text-violet-100">Friends</a></li>
+						<li><a href={tabHref('communities')} class="block px-4 py-2 text-sm text-slate-300 hover:bg-violet-300/10 hover:text-violet-100">Communities</a></li>
+						<li><a href={tabHref('settings')} class="block px-4 py-2 text-sm text-slate-300 hover:bg-violet-300/10 hover:text-violet-100">Settings</a></li>
 						<li><a href="/services" class="block px-4 py-2 text-sm text-slate-300 hover:bg-violet-300/10 hover:text-violet-100">Client Service</a></li>
 						<li class="border-t border-violet-300/20 items-center justify-center px-4 py-2 text-sm text-slate-300 hover:bg-violet-300/10 hover:text-violet-100">
 						{#if data.isGuest}

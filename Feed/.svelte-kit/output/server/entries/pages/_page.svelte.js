@@ -1,4 +1,4 @@
-import { a as head, i as ensure_array_like } from "../../chunks/server.js";
+import { i as head, r as ensure_array_like } from "../../chunks/server.js";
 import { t as Header } from "../../chunks/Header.js";
 //#region src/routes/+page.svelte
 function _page($$renderer, $$props) {

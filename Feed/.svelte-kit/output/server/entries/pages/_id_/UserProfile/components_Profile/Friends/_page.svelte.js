@@ -1,5 +1,2 @@
-import "../../../../../../chunks/server.js";
-//#region src/routes/[id]/UserProfile/components_Profile/Friends/+page.svelte
-function _page($$renderer) {}
-//#endregion
+import { t as _page } from "../../../../../../chunks/_page3.js";
 export { _page as default };

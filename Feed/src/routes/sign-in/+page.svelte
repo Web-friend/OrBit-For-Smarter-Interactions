@@ -137,7 +137,7 @@
 					Setup complete
 				</p>
 				<h1 id="setup-title" class="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
-					You’re all set, {form.username ?? username}!
+					You’re all set, {username}!
 				</h1>
 				<p class="mx-auto mt-3 max-w-md text-sm leading-6 text-slate-400">
 					Your account details and preferences have been saved.

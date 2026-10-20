@@ -1,4 +1,4 @@
-import { S as escape_html, x as attr } from "./server.js";
+import { x as escape_html, y as attr } from "./server.js";
 //#region src/routes/GitIgnoresTheseBitches/PostPlayGround/PostCard.svelte
 function PostCard($$renderer, $$props) {
 	let { id, userId, title, content, pending = false } = $$props;

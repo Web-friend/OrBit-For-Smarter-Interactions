@@ -1,10 +1,19 @@
 <script lang="ts">
-	import { Menu, Portal } from '@skeletonlabs/skeleton-svelte';
 	import FriendRequestCard from './RequestCard/card.svelte';
+	import type { FriendRequestSummary } from '$lib/types/social';
+
+	type Props = {
+		friendRequests: FriendRequestSummary[];
+	};
+
+	let { friendRequests }: Props = $props();
 
 	let showPending = $state(true);
 	let showReceived = $state(true);
-	let selectedType = $state('Friends');
+	let selectedType = $state<'Friends' | 'Communities'>('Friends');
+
+	const incoming = $derived(friendRequests.filter((request) => request.direction === 'incoming'));
+	const outgoing = $derived(friendRequests.filter((request) => request.direction === 'outgoing'));
 </script>
 
 <div class="rounded-xl border border-white/10 bg-white/5 p-6 text-white backdrop-blur-xl">
@@ -20,12 +29,17 @@
 						onclick={() => (showPending = !showPending)}
 						aria-expanded={showPending}
 					>
-						Pending Requests
+						Sent Requests ({outgoing.length})
 					</button>
 					{#if showPending}
 						<ul class="flex flex-col gap-1 text-sm text-surface-200">
-							<li class="rounded-md px-2 py-1 hover:bg-white/5">Alice</li>
-							<li class="rounded-md px-2 py-1 hover:bg-white/5">Bob</li>
+							{#each outgoing as request (request.id)}
+								<li class="rounded-md px-2 py-1 hover:bg-white/5">
+									{request.user.name ?? request.user.username ?? `User ${request.user.id}`}
+								</li>
+							{:else}
+								<li class="px-2 py-1 text-surface-400">No sent requests.</li>
+							{/each}
 						</ul>
 					{/if}
 				</div>
@@ -38,12 +52,17 @@
 						onclick={() => (showReceived = !showReceived)}
 						aria-expanded={showReceived}
 					>
-						Received Requests
+						Received Requests ({incoming.length})
 					</button>
 					{#if showReceived}
 						<ul class="flex flex-col gap-1 text-sm text-surface-200">
-							<li class="rounded-md px-2 py-1 hover:bg-white/5">Charlie</li>
-							<li class="rounded-md px-2 py-1 hover:bg-white/5">Diana</li>
+							{#each incoming as request (request.id)}
+								<li class="rounded-md px-2 py-1 hover:bg-white/5">
+									{request.user.name ?? request.user.username ?? `User ${request.user.id}`}
+								</li>
+							{:else}
+								<li class="px-2 py-1 text-surface-400">No received requests.</li>
+							{/each}
 						</ul>
 					{/if}
 				</div>
@@ -51,31 +70,41 @@
 
 			<!-- Dropdown menu hovering on the right -->
 			<div class="absolute right-4 top-4">
-				<Menu>
-					<Menu.Trigger class="btn preset-filled btn-sm">{selectedType}</Menu.Trigger>
-					<Portal>
-						<Menu.Positioner>
-							<Menu.Content>
-								<Menu.Item value="friends" onclick={() => (selectedType = 'Friends')}>
-									<Menu.ItemText>Friends</Menu.ItemText>
-								</Menu.Item>
-								<Menu.Item value="communities" onclick={() => (selectedType = 'Communities')}>
-									<Menu.ItemText>Communities</Menu.ItemText>
-								</Menu.Item>
-							</Menu.Content>
-						</Menu.Positioner>
-					</Portal>
-				</Menu>
+				<select
+					class="select btn-sm w-32"
+					bind:value={selectedType}
+					aria-label="Request type"
+				>
+					<option value="Friends">Friends</option>
+					<option value="Communities">Communities</option>
+				</select>
 			</div>
 		</div>
 	</section>
 
 	<!-- Under card: friend request template -->
 	<section class="rounded-xl border border-white/10 bg-white/5 p-4 backdrop-blur-md">
-		<h2 class="mb-3 text-sm font-semibold text-white">Friend Requests</h2>
-		<div class="flex flex-col gap-3">
-			<FriendRequestCard username="Alice Martin" name="alice" status="Pending" />
-			<FriendRequestCard username="Bob Ray" name="bobray" status="Received" />
-		</div>
+		<h2 class="mb-3 text-sm font-semibold text-white">
+			{selectedType === 'Friends' ? 'Friend Requests' : 'Community Requests'}
+		</h2>
+
+		{#if selectedType === 'Communities'}
+			<p class="text-sm text-surface-400">
+				Community invitations are not wired up yet. Community membership requests will appear here.
+			</p>
+		{:else if friendRequests.length}
+			<div class="flex flex-col gap-3">
+				{#each friendRequests as request (request.id)}
+					<FriendRequestCard
+						requestId={request.id}
+						displayName={request.user.name ?? request.user.username ?? `User ${request.user.id}`}
+						username={request.user.username}
+						direction={request.direction}
+					/>
+				{/each}
+			</div>
+		{:else}
+			<p class="text-sm text-surface-400">No pending friend requests.</p>
+		{/if}
 	</section>
 </div>

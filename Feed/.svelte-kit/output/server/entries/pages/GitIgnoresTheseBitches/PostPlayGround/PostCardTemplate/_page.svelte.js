@@ -1,4 +1,4 @@
-import { a as head } from "../../../../../chunks/server.js";
+import { i as head } from "../../../../../chunks/server.js";
 import { t as PostComposer } from "../../../../../chunks/PostComposer.js";
 //#region src/routes/GitIgnoresTheseBitches/PostPlayGround/PostCardTemplate/+page.svelte
 function _page($$renderer, $$props) {

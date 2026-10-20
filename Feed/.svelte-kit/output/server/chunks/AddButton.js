@@ -1,4 +1,4 @@
-import { x as attr } from "./server.js";
+import { y as attr } from "./server.js";
 import { t as invalidateAll } from "./client.js";
 import "./forms.js";
 import { t as PostComposer } from "./PostComposer.js";
@@ -7,7 +7,7 @@ function AddButton($$renderer, $$props) {
 	$$renderer.component(($$renderer) => {
 		let open = false;
 		let createPostOpen = false;
-		let { onAddPost, onCreateCommunity, onAddCommunityPost } = $$props;
+		let { publishAction = "/add-post?/publish", onAddPost, onCreateCommunity, onAddCommunityPost } = $$props;
 		async function handlePostPublished() {
 			createPostOpen = false;
 			await invalidateAll();
@@ -18,7 +18,7 @@ function AddButton($$renderer, $$props) {
 		if (createPostOpen) {
 			$$renderer.push(`<!--[0--><div class="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-slate-950/70 p-4 backdrop-blur-sm"><div class="w-full max-w-2xl" role="dialog" aria-modal="true" aria-labelledby="create-post-title" tabindex="-1">`);
 			PostComposer($$renderer, {
-				action: "/add-post?/publish",
+				action: publishAction,
 				onPublished: handlePostPublished,
 				onCancel: () => createPostOpen = false
 			});

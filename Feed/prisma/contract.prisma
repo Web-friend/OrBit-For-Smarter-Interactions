@@ -15,6 +15,8 @@ model User {
   authoredCommunityPosts CommunityPost[] @relation("AuthoredCommunityPosts")
   sentFriendRequests     FriendRequest[] @relation("SentFriendRequests")
   receivedFriendRequests FriendRequest[] @relation("ReceivedFriendRequests")
+  following    Follow[] @relation("Following")
+  followers    Follow[] @relation("Followers")
   createdAt     TimestamptzString @default(now())
   updatedAt     temporal.updatedAtString()
 }
@@ -89,4 +91,17 @@ model FriendRequest {
   status     String              @default("pending") // pending, accepted, rejected
   createdAt  TimestamptzString   @default(now())
   updatedAt  temporal.updatedAtString()
+}
+
+model Follow {
+  id          Int               @id @default(autoincrement())
+  follower    User              @relation("Followers", fields: [followerId], references: [id])
+  followerId  Int
+  following   User              @relation("Following", fields: [followingId], references: [id])
+  followingId Int
+  createdAt   TimestamptzString @default(now())
+  updatedAt   temporal.updatedAtString()
+
+  @@unique([followerId, followingId])
+  @@index([followingId])
 }

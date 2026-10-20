@@ -1,4 +1,4 @@
-import { S as escape_html, a as head } from "./server.js";
+import { i as head, x as escape_html } from "./server.js";
 //#region src/routes/Auth/+page.svelte
 function _page($$renderer, $$props) {
 	$$renderer.component(($$renderer) => {

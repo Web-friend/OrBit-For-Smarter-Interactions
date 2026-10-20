@@ -7,12 +7,14 @@
 	let createPostOpen = $state(false);
 
 	type Props = {
+		publishAction?: string;
 		onAddPost?: () => void;
 		onCreateCommunity?: () => void;
 		onAddCommunityPost?: () => void;
 	};
 
-	let { onAddPost, onCreateCommunity, onAddCommunityPost }: Props = $props();
+	let { publishAction = '/add-post?/publish', onAddPost, onCreateCommunity, onAddCommunityPost }: Props =
+		$props();
 
 	async function handlePostPublished() {
 		createPostOpen = false;
@@ -106,26 +108,30 @@
 						Add Post
 					</button>
 				</li>
-				<li>
-					<button
-						type="button"
-						role="menuitem"
-						class="flex w-full items-center rounded-lg px-3 py-2 text-left transition hover:bg-white/10 hover:text-white"
-						onclick={() => runAction(onCreateCommunity)}
-					>
-						Create Community
-					</button>
-				</li>
-				<li>
-					<button
-						type="button"
-						role="menuitem"
-						class="flex w-full items-center rounded-lg px-3 py-2 text-left transition hover:bg-white/10 hover:text-white"
-						onclick={() => runAction(onAddCommunityPost)}
-					>
-						Add Community Post
-					</button>
-				</li>
+				{#if onCreateCommunity}
+					<li>
+						<button
+							type="button"
+							role="menuitem"
+							class="flex w-full items-center rounded-lg px-3 py-2 text-left transition hover:bg-white/10 hover:text-white"
+							onclick={() => runAction(onCreateCommunity)}
+						>
+							Create Community
+						</button>
+					</li>
+				{/if}
+				{#if onAddCommunityPost}
+					<li>
+						<button
+							type="button"
+							role="menuitem"
+							class="flex w-full items-center rounded-lg px-3 py-2 text-left transition hover:bg-white/10 hover:text-white"
+							onclick={() => runAction(onAddCommunityPost)}
+						>
+							Add Community Post
+						</button>
+					</li>
+				{/if}
 				<li class="mt-1 border-t border-white/10 pt-1">
 					<form method="POST" action="/logout">
 						<button
@@ -145,7 +151,7 @@
 	{#if createPostOpen}
 		<div class="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-slate-950/70 p-4 backdrop-blur-sm" use:portal>
 			<div class="w-full max-w-2xl" role="dialog" aria-modal="true" aria-labelledby="create-post-title" tabindex="-1">
-				<PostComposer action="/add-post?/publish" onPublished={handlePostPublished} onCancel={() => (createPostOpen = false)} />
+				<PostComposer action={publishAction} onPublished={handlePostPublished} onCancel={() => (createPostOpen = false)} />
 			</div>
 		</div>
 	{/if}

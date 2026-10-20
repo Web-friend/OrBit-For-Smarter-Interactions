@@ -10,7 +10,7 @@ return {
 	assets: new Set(["robots.txt"]),
 	mimeTypes: {".txt":"text/plain"},
 	_: {
-		client: {start:"_app/immutable/entry/start.C_KJt5Cr.js",app:"_app/immutable/entry/app.BXJNmSyw.js",imports:["_app/immutable/entry/start.C_KJt5Cr.js","_app/immutable/chunks/BBe9E1oW.js","_app/immutable/chunks/BDmCLBm4.js","_app/immutable/entry/app.BXJNmSyw.js","_app/immutable/chunks/BDmCLBm4.js","_app/immutable/chunks/xihTtKlq.js"],stylesheets:[],fonts:[],uses_env_dynamic_public:false},
+		client: {start:"_app/immutable/entry/start.DwkvMvfb.js",app:"_app/immutable/entry/app.DsC_qORs.js",imports:["_app/immutable/entry/start.DwkvMvfb.js","_app/immutable/chunks/DAA4o7hg.js","_app/immutable/chunks/D4s2Q_uZ.js","_app/immutable/entry/app.DsC_qORs.js","_app/immutable/chunks/D4s2Q_uZ.js","_app/immutable/chunks/xihTtKlq.js"],stylesheets:[],fonts:[],uses_env_dynamic_public:false},
 		nodes: [
 			__memo(() => import('./nodes/0.js')),
 			__memo(() => import('./nodes/1.js')),
@@ -27,8 +27,7 @@ return {
 			__memo(() => import('./nodes/12.js')),
 			__memo(() => import('./nodes/13.js')),
 			__memo(() => import('./nodes/14.js')),
-			__memo(() => import('./nodes/15.js')),
-			__memo(() => import('./nodes/16.js'))
+			__memo(() => import('./nodes/15.js'))
 		],
 		remotes: {
 			
@@ -52,21 +51,21 @@ return {
 				id: "/GitIgnoresTheseBitches/PostPlayGround",
 				pattern: /^\/GitIgnoresTheseBitches\/PostPlayGround\/?$/,
 				params: [],
-				page: { layouts: [0,], errors: [1,], leaf: 13 },
+				page: { layouts: [0,], errors: [1,], leaf: 12 },
 				endpoint: null
 			},
 			{
 				id: "/GitIgnoresTheseBitches/PostPlayGround/PostCardTemplate",
 				pattern: /^\/GitIgnoresTheseBitches\/PostPlayGround\/PostCardTemplate\/?$/,
 				params: [],
-				page: { layouts: [0,], errors: [1,], leaf: 14 },
+				page: { layouts: [0,], errors: [1,], leaf: 13 },
 				endpoint: null
 			},
 			{
 				id: "/add-post",
 				pattern: /^\/add-post\/?$/,
 				params: [],
-				page: { layouts: [0,], errors: [1,], leaf: 12 },
+				page: { layouts: [0,], errors: [1,], leaf: 11 },
 				endpoint: null
 			},
 			{
@@ -87,14 +86,14 @@ return {
 				id: "/sign-in",
 				pattern: /^\/sign-in\/?$/,
 				params: [],
-				page: { layouts: [0,], errors: [1,], leaf: 16 },
+				page: { layouts: [0,], errors: [1,], leaf: 15 },
 				endpoint: null
 			},
 			{
 				id: "/sign-up",
 				pattern: /^\/sign-up\/?$/,
 				params: [],
-				page: { layouts: [0,], errors: [1,], leaf: 15 },
+				page: { layouts: [0,], errors: [1,], leaf: 14 },
 				endpoint: null
 			},
 			{
@@ -109,13 +108,6 @@ return {
 				pattern: /^\/([^/]+?)\/UserProfile\/?$/,
 				params: [{"name":"id","optional":false,"rest":false,"chained":false}],
 				page: { layouts: [0,], errors: [1,], leaf: 6 },
-				endpoint: null
-			},
-			{
-				id: "/[id]/UserProfile/components_Profile/Add-Button",
-				pattern: /^\/([^/]+?)\/UserProfile\/components_Profile\/Add-Button\/?$/,
-				params: [{"name":"id","optional":false,"rest":false,"chained":false}],
-				page: { layouts: [0,], errors: [1,], leaf: 11 },
 				endpoint: null
 			},
 			{

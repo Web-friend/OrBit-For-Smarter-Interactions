@@ -1,7 +1,9 @@
 <script lang="ts">
-	import AddButton from '$lib/components/AddButton.svelte';
+	import { enhance } from '$app/forms';
+	import { invalidateAll } from '$app/navigation';
 	import PostCard from '../../../../GitIgnoresTheseBitches/PostPlayGround/PostCard.svelte';
 	import type { PublicProfile } from '$lib/types/public-profile';
+	import type { ProfileStats } from '$lib/types/social';
 
 	type ProfilePost = {
 		id: number | string;
@@ -11,7 +13,33 @@
 		pending: boolean;
 	};
 
-	let { profile, posts }: { profile: PublicProfile; posts: ProfilePost[] } = $props();
+	type Props = {
+		profile: PublicProfile;
+		posts: ProfilePost[];
+		stats: ProfileStats;
+		profileId: number;
+		isOwner: boolean;
+		viewerFollowsProfile: boolean;
+		canFollow: boolean;
+	};
+
+	let {
+		profile,
+		posts,
+		stats,
+		profileId,
+		isOwner,
+		viewerFollowsProfile,
+		canFollow
+	}: Props = $props();
+
+	const statItems = $derived([
+		{ label: 'Friends', value: stats.friends },
+		{ label: 'Followers', value: stats.followers },
+		{ label: 'Following', value: stats.following },
+		{ label: 'Communities', value: stats.communities },
+		{ label: 'Own Communities', value: stats.ownCommunities }
+	]);
 </script>
 
 <div class="flex w-full flex-col gap-6 px-6 py-6 sm:px-10 sm:py-8">
@@ -24,6 +52,9 @@
 					<div class="flex flex-col gap-3">
 						<h1 class="h3">{profile.username ?? profile.name ?? 'User'}</h1>
 						<p class="text-sm text-surface-300">{profile.selectedPlan ?? profile.workspaceType ?? 'Member'}</p>
+						{#if profile.description}
+							<p class="max-w-2xl text-sm text-surface-300">{profile.description}</p>
+						{/if}
 						<section aria-label="Profile skills" class="mb-8 flex max-w-2xl flex-col items-center gap-3">
 							<h2 class="text-xs font-semibold uppercase tracking-wider text-surface-400">Skills</h2>
 							{#if profile.skills.length}
@@ -36,19 +67,34 @@
 								<p class="text-sm text-surface-400">No skills added yet.</p>
 							{/if}
 						</section>
+
+						{#if canFollow}
+							<form
+								method="POST"
+								action={viewerFollowsProfile ? '?/unfollow' : '?/follow'}
+								use:enhance={() => async () => {
+									await invalidateAll();
+								}}
+							>
+								<input type="hidden" name="userId" value={profileId} />
+								<button type="submit" class="btn {viewerFollowsProfile ? 'preset-tonal' : 'preset-filled-primary-500'}">
+									{viewerFollowsProfile ? 'Unfollow' : 'Follow'}
+								</button>
+							</form>
+						{:else if isOwner}
+							<p class="text-xs text-surface-400">This is your profile.</p>
+						{/if}
 					</div>
 			</div>
 		</div>
             <ul aria-label="Profile statistics" class="flex w-full flex-wrap items-center gap-x-6 gap-y-5 text-center text-sm text-surface-200">
-				<li class="min-w-32 flex-1">Friends</li>
-				<li class="min-w-32 flex-1">Followers</li>
-				<li class="min-w-32 flex-1">Following</li>
-				<li class="min-w-32 flex-1">Communities</li>
-				<li class="min-w-32 flex-1">Own Communities</li>
+				{#each statItems as stat (stat.label)}
+					<li class="min-w-32 flex-1">
+						<span class="block text-2xl font-semibold text-white">{stat.value}</span>
+						<span class="block">{stat.label}</span>
+					</li>
+				{/each}
 			</ul>
-			<div class="mt-6 flex justify-end">
-				<AddButton />
-			</div>
 	</section>
 
 	<section aria-labelledby="personal-posts-heading" class="flex flex-col gap-5 rounded-xl border border-white/10 bg-white/5 p-4 backdrop-blur-md sm:p-6">

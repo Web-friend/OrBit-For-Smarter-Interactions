@@ -1,1 +1,0 @@
-import"../chunks/BDmCLBm4.js";import"../chunks/xihTtKlq.js";import{t as e}from"../chunks/MTDJBfKr.js";function t(t,n){e(t,{get form(){return n.form}})}export{t as component};

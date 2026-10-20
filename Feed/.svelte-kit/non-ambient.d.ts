@@ -29,12 +29,11 @@ declare module "$app/types" {
 	type MatcherParam<M> = M extends (param : string) => param is (infer U extends string) ? U : string;
 
 	export interface AppTypes {
-		RouteId(): "/" | "/Auth" | "/GitIgnoresTheseBitches" | "/GitIgnoresTheseBitches/PostPlayGround" | "/GitIgnoresTheseBitches/PostPlayGround/PostCardTemplate" | "/GitIgnoresTheseBitches/ToBeRenamed" | "/add-post" | "/log-in" | "/logout" | "/sign-in" | "/sign-up" | "/[id]" | "/[id]/UserProfile" | "/[id]/UserProfile/components_Profile" | "/[id]/UserProfile/components_Profile/Add-Button" | "/[id]/UserProfile/components_Profile/Communities" | "/[id]/UserProfile/components_Profile/Friends" | "/[id]/UserProfile/components_Profile/Profile" | "/[id]/UserProfile/components_Profile/Requests" | "/[id]/UserProfile/components_Profile/Requests/RequestCard";
+		RouteId(): "/" | "/Auth" | "/GitIgnoresTheseBitches" | "/GitIgnoresTheseBitches/PostPlayGround" | "/GitIgnoresTheseBitches/PostPlayGround/PostCardTemplate" | "/GitIgnoresTheseBitches/ToBeRenamed" | "/add-post" | "/log-in" | "/logout" | "/sign-in" | "/sign-up" | "/[id]" | "/[id]/UserProfile" | "/[id]/UserProfile/components_Profile" | "/[id]/UserProfile/components_Profile/Communities" | "/[id]/UserProfile/components_Profile/Friends" | "/[id]/UserProfile/components_Profile/Profile" | "/[id]/UserProfile/components_Profile/Requests" | "/[id]/UserProfile/components_Profile/Requests/RequestCard";
 		RouteParams(): {
 			"/[id]": { id: string };
 			"/[id]/UserProfile": { id: string };
 			"/[id]/UserProfile/components_Profile": { id: string };
-			"/[id]/UserProfile/components_Profile/Add-Button": { id: string };
 			"/[id]/UserProfile/components_Profile/Communities": { id: string };
 			"/[id]/UserProfile/components_Profile/Friends": { id: string };
 			"/[id]/UserProfile/components_Profile/Profile": { id: string };
@@ -56,14 +55,13 @@ declare module "$app/types" {
 			"/[id]": { id: string };
 			"/[id]/UserProfile": { id: string };
 			"/[id]/UserProfile/components_Profile": { id: string };
-			"/[id]/UserProfile/components_Profile/Add-Button": { id: string };
 			"/[id]/UserProfile/components_Profile/Communities": { id: string };
 			"/[id]/UserProfile/components_Profile/Friends": { id: string };
 			"/[id]/UserProfile/components_Profile/Profile": { id: string };
 			"/[id]/UserProfile/components_Profile/Requests": { id: string };
 			"/[id]/UserProfile/components_Profile/Requests/RequestCard": { id: string }
 		};
-		Pathname(): "/" | "/Auth" | "/GitIgnoresTheseBitches/PostPlayGround" | "/GitIgnoresTheseBitches/PostPlayGround/PostCardTemplate" | "/add-post" | "/log-in" | "/logout" | "/sign-in" | "/sign-up" | `/${string}` & {} | `/${string}/UserProfile` & {} | `/${string}/UserProfile/components_Profile/Add-Button` & {} | `/${string}/UserProfile/components_Profile/Communities` & {} | `/${string}/UserProfile/components_Profile/Friends` & {} | `/${string}/UserProfile/components_Profile/Profile` & {} | `/${string}/UserProfile/components_Profile/Requests` & {};
+		Pathname(): "/" | "/Auth" | "/GitIgnoresTheseBitches/PostPlayGround" | "/GitIgnoresTheseBitches/PostPlayGround/PostCardTemplate" | "/add-post" | "/log-in" | "/logout" | "/sign-in" | "/sign-up" | `/${string}` & {} | `/${string}/UserProfile` & {} | `/${string}/UserProfile/components_Profile/Communities` & {} | `/${string}/UserProfile/components_Profile/Friends` & {} | `/${string}/UserProfile/components_Profile/Profile` & {} | `/${string}/UserProfile/components_Profile/Requests` & {};
 		ResolvedPathname(): `${"" | `/${string}`}${ReturnType<AppTypes['Pathname']>}`;
 		Asset(): "/robots.txt" | string & {};
 	}
