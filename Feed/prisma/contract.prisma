@@ -17,6 +17,8 @@ model User {
   receivedFriendRequests FriendRequest[] @relation("ReceivedFriendRequests")
   following    Follow[] @relation("Following")
   followers    Follow[] @relation("Followers")
+  chatParticipants ChatParticipant[] @relation("ChatParticipants")
+  sentMessages     Message[]        @relation("SentMessages")
   createdAt     TimestamptzString @default(now())
   updatedAt     temporal.updatedAtString()
 }
@@ -104,4 +106,42 @@ model Follow {
 
   @@unique([followerId, followingId])
   @@index([followingId])
+}
+
+model Chat {
+  id           Int               @id @default(autoincrement())
+  participants ChatParticipant[] @relation("ChatParticipants")
+  messages     Message[]
+  createdAt    TimestamptzString @default(now())
+  updatedAt    temporal.updatedAtString()
+}
+
+// The join table behind the many-to-many between a chat and the people in
+// it. It is written out rather than left implicit, because the SQL provider
+// needs a foreign key on both sides to build the table.
+model ChatParticipant {
+  id        Int   @id @default(autoincrement())
+  chat      Chat  @relation("ChatParticipants", fields: [chatId], references: [id])
+  chatId    Int
+  user      User  @relation("ChatParticipants", fields: [userId], references: [id])
+  userId    Int
+  createdAt TimestamptzString @default(now())
+  updatedAt temporal.updatedAtString()
+
+  @@unique([chatId, userId])
+  @@index([userId])
+}
+
+model Message {
+  id        Int               @id @default(autoincrement())
+  chat      Chat              @relation(fields: [chatId], references: [id])
+  chatId    Int
+  sender    User              @relation("SentMessages", fields: [senderId], references: [id])
+  senderId  Int
+  content   String
+  createdAt TimestamptzString @default(now())
+  updatedAt temporal.updatedAtString()
+
+  @@index([chatId])
+  @@index([senderId])
 }
