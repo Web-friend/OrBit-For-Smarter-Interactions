@@ -1,5 +1,5 @@
 import { env } from '$env/dynamic/private';
-import type { SessionOptions } from 'iron-session';
+import type { IronSession, SessionOptions } from 'iron-session';
 
 const password = env.SESSION_PASSWORD;
 
@@ -23,4 +23,89 @@ export function getSessionOptions(secure: boolean): SessionOptions {
 			maxAge: 60 * 60 * 24 * 7
 		}
 	};
+}
+
+/**
+ * The sessions that are allowed to change their own user id at this moment.
+ *
+ * A `WeakSet` keyed by the session object, so the permission belongs to one
+ * request's session and to nothing else. Two visitors signing in at the same
+ * time cannot unlock each other's session.
+ */
+const unlockedSessions = new WeakSet<object>();
+
+/**
+ * Locks the signed-in identity of a session.
+ *
+ * The user id in the session is the account the request runs as. Once it is
+ * set, it stays set: no route, link or parameter can turn one visitor into
+ * another by writing to the session. The only way to pick an identity is
+ * `signIn`, which is what the authentication routes use.
+ *
+ * The lock is a proxy rather than a frozen object because iron-session needs
+ * to add, replace and delete the session's own properties while it seals and
+ * clears the cookie. Only the `userId` property is guarded, so the rest of
+ * the session keeps behaving exactly as before.
+ */
+export function lockSessionIdentity(
+	session: IronSession<SessionData>
+): IronSession<SessionData> {
+	const locked = new Proxy(session, {
+		set(target, property, value) {
+			assertIdentityUnchanged(locked, property);
+			return Reflect.set(target, property, value);
+		},
+		defineProperty(target, property, descriptor) {
+			assertIdentityUnchanged(locked, property);
+			return Reflect.defineProperty(target, property, descriptor);
+		}
+	});
+
+	return locked;
+}
+
+/** Throws when something tries to rewrite the identity of a live session. */
+function assertIdentityUnchanged(session: object, property: string | symbol): void {
+	if (property !== 'userId') return;
+	if (unlockedSessions.has(session)) return;
+
+	throw new Error(
+		'The signed-in user id cannot be changed once a session exists. Use signIn() from $lib/server/session to start a session.'
+	);
+}
+
+/**
+ * Signs the visitor in as `userId` and seals the session in the cookie.
+ *
+ * This is the one place where the identity in a session is set. Everything
+ * else in the app reads the identity with `getViewerId`.
+ */
+export async function signIn(locals: App.Locals, userId: number): Promise<void> {
+	const session = locals.session;
+
+	unlockedSessions.add(session);
+	try {
+		session.userId = String(userId);
+	} finally {
+		unlockedSessions.delete(session);
+	}
+
+	await session.save();
+}
+
+/**
+ * The id of the account the request runs as, or `null` for a guest.
+ *
+ * This is the only sanctioned way to learn who is acting. It reads the
+ * session cookie and nothing else: a route parameter says which page is on
+ * screen, never which account the request is made as. A visitor looking at
+ * somebody else's profile is still themselves, and every write they make is
+ * recorded against their own id.
+ */
+export function getViewerId(locals: App.Locals): number | null {
+	const stored = locals.session.userId;
+	if (stored == null) return null;
+
+	const viewerId = Number(stored);
+	return Number.isInteger(viewerId) && viewerId > 0 ? viewerId : null;
 }

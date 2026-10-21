@@ -1,9 +1,11 @@
+import { i as signIn, n as getViewerId } from "../../../chunks/session.js";
 import { n as db, t as connectDatabase } from "../../../chunks/db.js";
 import { t as hashPassword } from "../../../chunks/password.js";
 import { fail, redirect } from "@sveltejs/kit";
 //#region src/routes/sign-up/+page.server.ts
 var load = ({ locals }) => {
-	if (locals.session.userId) throw redirect(303, `/${locals.session.userId}`);
+	const viewerId = getViewerId(locals);
+	if (viewerId !== null) throw redirect(303, `/${viewerId}`);
 	return {};
 };
 var actions = { register: async ({ request, locals }) => {
@@ -23,8 +25,7 @@ var actions = { register: async ({ request, locals }) => {
 		name,
 		password: await hashPassword(password)
 	});
-	locals.session.userId = String(user.id);
-	await locals.session.save();
+	await signIn(locals, user.id);
 	throw redirect(303, `/${user.id}`);
 } };
 //#endregion

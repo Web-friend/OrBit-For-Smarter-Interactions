@@ -2,7 +2,7 @@ import { getIronSession, type CookieJar } from 'iron-session';
 import type { Handle } from '@sveltejs/kit';
 import { createClient } from '@supabase/supabase-js';
 import { PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_PUBLISHABLE_KEY } from '$env/static/public';
-import { getSessionOptions, type SessionData } from '$lib/server/session';
+import { getSessionOptions, lockSessionIdentity, type SessionData } from '$lib/server/session';
 import { valkey } from '$lib/server/valkey';
 import { startPostWriteBehind } from '$lib/server/post-write-behind';
 
@@ -20,9 +20,11 @@ export const handle: Handle = async ({ event, resolve }) => {
 		}
 	};
 
-	event.locals.session = await getIronSession<SessionData>(
-		cookieJar,
-		getSessionOptions(secureCookie)
+	// The session carries the identity every request runs as. It is locked so
+	// that the id cannot be rewritten by a route, a link or a parameter: only
+	// `signIn` in $lib/server/session can set it.
+	event.locals.session = lockSessionIdentity(
+		await getIronSession<SessionData>(cookieJar, getSessionOptions(secureCookie))
 	);
 	return resolve(event);
 };

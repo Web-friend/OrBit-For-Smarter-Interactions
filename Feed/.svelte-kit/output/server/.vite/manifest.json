@@ -20,6 +20,22 @@
       "_PostComposer.js"
     ]
   },
+  "_FriendsTab.js": {
+    "file": "chunks/FriendsTab.js",
+    "name": "FriendsTab",
+    "imports": [
+      "_server.js",
+      "_forms.js"
+    ]
+  },
+  "_Header.js": {
+    "file": "chunks/Header.js",
+    "name": "Header",
+    "imports": [
+      "_server.js",
+      "_AddButton.js"
+    ]
+  },
   "_PostCard.js": {
     "file": "chunks/PostCard.js",
     "name": "PostCard",
@@ -40,8 +56,7 @@
     "name": "PostFeed",
     "imports": [
       "_server.js",
-      "_forms.js",
-      "_AddButton.js"
+      "_forms.js"
     ]
   },
   "__page.Dt-a_q9W.css": {
@@ -162,6 +177,13 @@
     "file": "chunks/server.js",
     "name": "server"
   },
+  "_session.js": {
+    "file": "chunks/session.js",
+    "name": "session",
+    "imports": [
+      "_shared-server.js"
+    ]
+  },
   "_shared-server.js": {
     "file": "chunks/shared-server.js",
     "name": "shared-server"
@@ -183,6 +205,10 @@
     "imports": [
       "_shared.js"
     ]
+  },
+  "_valkey.js": {
+    "file": "chunks/valkey.js",
+    "name": "valkey"
   },
   "node_modules/@sveltejs/kit/src/runtime/app/server/remote/index.js": {
     "file": "remote-entry.js",
@@ -227,7 +253,8 @@
     "src": "src/hooks.server.ts",
     "isEntry": true,
     "imports": [
-      "_shared-server.js",
+      "_session.js",
+      "_valkey.js",
       "_post-write-behind.js"
     ]
   },
@@ -240,7 +267,7 @@
       "_server.js"
     ],
     "css": [
-      "_app/immutable/assets/_layout.Bz-KDbBe.css"
+      "_app/immutable/assets/_layout.pIkP2wyk.css"
     ]
   },
   "src/routes/+page.server.ts": {
@@ -249,6 +276,7 @@
     "src": "src/routes/+page.server.ts",
     "isEntry": true,
     "imports": [
+      "_session.js",
       "_social.js"
     ]
   },
@@ -259,6 +287,7 @@
     "isEntry": true,
     "imports": [
       "_server.js",
+      "_Header.js",
       "_PostFeed.js"
     ]
   },
@@ -268,6 +297,7 @@
     "src": "src/routes/Auth/+page.server.ts",
     "isEntry": true,
     "imports": [
+      "_session.js",
       "_db.js",
       "_password.js"
     ]
@@ -303,6 +333,7 @@
     "src": "src/routes/GitIgnoresTheseBitches/PostPlayGround/PostCardTemplate/+page.server.ts",
     "isEntry": true,
     "imports": [
+      "_session.js",
       "_post-write-behind.js"
     ]
   },
@@ -322,6 +353,7 @@
     "src": "src/routes/[id]/+page.server.ts",
     "isEntry": true,
     "imports": [
+      "_session.js",
       "_social.js",
       "_profile-cache.js"
     ]
@@ -333,7 +365,9 @@
     "isEntry": true,
     "imports": [
       "_server.js",
-      "_PostFeed.js"
+      "_Header.js",
+      "_PostFeed.js",
+      "_FriendsTab.js"
     ]
   },
   "src/routes/[id]/UserProfile/+page.server.ts": {
@@ -342,6 +376,7 @@
     "src": "src/routes/[id]/UserProfile/+page.server.ts",
     "isEntry": true,
     "imports": [
+      "_session.js",
       "_db.js",
       "_social.js",
       "_profile-cache.js",
@@ -400,12 +435,58 @@
       "__page5.js"
     ]
   },
+  "src/routes/[id]/main/+page.server.ts": {
+    "file": "entries/pages/_id_/main/_page.server.ts.js",
+    "name": "entries/pages/_id_/main/_page.server.ts",
+    "src": "src/routes/[id]/main/+page.server.ts",
+    "isEntry": true,
+    "imports": [
+      "_session.js",
+      "_social.js"
+    ]
+  },
+  "src/routes/[id]/main/+page.svelte": {
+    "file": "entries/pages/_id_/main/_page.svelte.js",
+    "name": "entries/pages/_id_/main/_page.svelte",
+    "src": "src/routes/[id]/main/+page.svelte",
+    "isEntry": true,
+    "imports": [
+      "_server.js",
+      "_Header.js"
+    ]
+  },
+  "src/routes/[id]/main/[chatId]/+page.server.ts": {
+    "file": "entries/pages/_id_/main/_chatId_/_page.server.ts.js",
+    "name": "entries/pages/_id_/main/_chatId_/_page.server.ts",
+    "src": "src/routes/[id]/main/[chatId]/+page.server.ts",
+    "isEntry": true,
+    "imports": [
+      "_session.js",
+      "_social.js",
+      "_limits.js",
+      "_valkey.js"
+    ]
+  },
+  "src/routes/[id]/main/[chatId]/+page.svelte": {
+    "file": "entries/pages/_id_/main/_chatId_/_page.svelte.js",
+    "name": "entries/pages/_id_/main/_chatId_/_page.svelte",
+    "src": "src/routes/[id]/main/[chatId]/+page.svelte",
+    "isEntry": true,
+    "imports": [
+      "_server.js",
+      "_forms.js",
+      "_Header.js",
+      "_FriendsTab.js",
+      "_limits.js"
+    ]
+  },
   "src/routes/add-post/+page.server.ts": {
     "file": "entries/pages/add-post/_page.server.ts.js",
     "name": "entries/pages/add-post/_page.server.ts",
     "src": "src/routes/add-post/+page.server.ts",
     "isEntry": true,
     "imports": [
+      "_session.js",
       "_post-write-behind.js"
     ]
   },
@@ -436,6 +517,7 @@
     "src": "src/routes/sign-in/+page.server.ts",
     "isEntry": true,
     "imports": [
+      "_session.js",
       "_db.js",
       "_password.js",
       "_limits.js"
@@ -457,6 +539,7 @@
     "src": "src/routes/sign-up/+page.server.ts",
     "isEntry": true,
     "imports": [
+      "_session.js",
       "_db.js",
       "_password.js"
     ]

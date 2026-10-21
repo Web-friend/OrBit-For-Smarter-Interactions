@@ -2,15 +2,16 @@
 import { fail } from '@sveltejs/kit'
 import type{ Actions } from './$types'
 import { queuePostForPublish } from '$lib/server/post-write-behind';
+import { getViewerId } from '$lib/server/session';
 
 export const actions = {
   publish: async ({ request, locals }: import('./$types').RequestEvent) => {
     const formData = await request.formData();
     const title = String(formData.get('title') ?? '').trim();
     const content = String(formData.get('content') ?? '').trim();
-    const userId = locals.session.userId;
+    const viewerId = getViewerId(locals);
 
-    if (!userId) {
+    if (viewerId === null) {
       return fail(401, { success: false, message: 'Sign in to publish a post.' });
     }
 
@@ -23,7 +24,7 @@ export const actions = {
     }
 
     try {
-      const queuedPost = await queuePostForPublish(locals.valkey, { userId, title, content });
+      const queuedPost = await queuePostForPublish(locals.valkey, { userId: String(viewerId), title, content });
       return { success: true, queued: true, ...queuedPost };
     } catch (error) {
       console.error('Failed to queue post in Valkey:', error);

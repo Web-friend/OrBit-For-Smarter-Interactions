@@ -35,5 +35,11 @@
 	"/[id]/UserProfile/components_Profile/Communities": [],
 	"/[id]/UserProfile/components_Profile/Friends": [],
 	"/[id]/UserProfile/components_Profile/Profile": [],
-	"/[id]/UserProfile/components_Profile/Requests": []
+	"/[id]/UserProfile/components_Profile/Requests": [],
+	"/[id]/main": [
+		"src/routes/[id]/main/+page.server.ts"
+	],
+	"/[id]/main/[chatId]": [
+		"src/routes/[id]/main/[chatId]/+page.server.ts"
+	]
 }

@@ -1,5 +1,6 @@
 import { i as head } from "../../chunks/server.js";
-import { i as Header, n as CommunityCarousel, r as PostCarousel, t as PostFeed } from "../../chunks/PostFeed.js";
+import { t as Header } from "../../chunks/Header.js";
+import { n as CommunityCarousel, r as PostCarousel, t as PostFeed } from "../../chunks/PostFeed.js";
 //#region src/routes/+page.svelte
 function _page($$renderer, $$props) {
 	$$renderer.component(($$renderer) => {

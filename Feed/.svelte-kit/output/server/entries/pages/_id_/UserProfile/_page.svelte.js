@@ -102,6 +102,7 @@ function _page($$renderer, $$props) {
 						friends: data.friends,
 						followers: data.followers,
 						following: data.following,
+						isOwner: isOwner(),
 						searchResults: searchResults(),
 						searchQuery: searchQuery(),
 						peopleMessage: peopleMessage(),
@@ -113,7 +114,8 @@ function _page($$renderer, $$props) {
 						communities: data.communities,
 						ownedCommunities: data.ownedCommunities,
 						browseCommunities: data.browseCommunities,
-						viewerId: data.viewerId
+						viewerId: data.viewerId,
+						isOwner: isOwner()
 					});
 				} else if (activeContent === "requests") {
 					$$renderer.push("<!--[3-->");

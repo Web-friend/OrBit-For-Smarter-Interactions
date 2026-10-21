@@ -2,6 +2,7 @@ import { error, fail, redirect, type ActionFailure } from '@sveltejs/kit';
 import { and } from '@prisma/orm-postgres/orm-client';
 import type { Actions, PageServerLoad } from './$types';
 import { getCachedProfile } from '$lib/server/profile-cache';
+import { getViewerId } from '$lib/server/session';
 import type { UserPost } from '$lib/types/user-post';
 import { queuePostForPublish } from '$lib/server/post-write-behind';
 import { connectDatabase, db } from '$lib/server/db';
@@ -61,10 +62,42 @@ type PeopleActionResult = {
 };
 
 function requireViewer(locals: App.Locals): number | ViewerFailure {
-	const viewerId = Number(locals.session.userId);
-	if (!Number.isInteger(viewerId)) {
+	const viewerId = getViewerId(locals);
+	if (viewerId === null) {
 		return fail(401, { success: false, message: 'Sign in to continue.' });
 	}
+	return viewerId;
+}
+
+/**
+ * The viewer, but only when the request is for their own profile.
+ *
+ * A profile shows two different things side by side: the connections of the
+ * person the page is about, and the visitor's own relationships with other
+ * people. Only the second kind may be changed, and it belongs on the
+ * visitor's own profile. A profile you are looking at is read-only: the
+ * people in somebody else's friend list are not yours to add, accept, decline
+ * or remove.
+ *
+ * The check lives here as well as in the interface, so a form post that
+ * skips the interface is refused in exactly the same way.
+ */
+function requireOwnProfile(
+	locals: App.Locals,
+	params: { id: string }
+): number | ViewerFailure {
+	const viewerId = getViewerId(locals);
+	if (viewerId === null) {
+		return fail(401, { success: false, message: 'Sign in to continue.' });
+	}
+
+	if (Number(params.id) !== viewerId) {
+		return fail(403, {
+			success: false,
+			message: 'You can only manage your own connections.'
+		});
+	}
+
 	return viewerId;
 }
 
@@ -84,16 +117,18 @@ async function refreshedResults(viewerId: number, query: string): Promise<UserSe
 /**
  * The viewer check for the people-search actions.
  *
- * The plain `requireViewer` failure carries a different payload shape, which
- * would leave the browser without the `results` key it needs to render the
- * message. This re-wraps it in the shared people payload so a signed-out
- * visitor sees why the search did nothing.
+ * The plain `requireOwnProfile` failure carries a different payload shape,
+ * which would leave the browser without the `results` key it needs to render
+ * the message. This re-wraps it in the shared people payload so a signed-out
+ * visitor, or one looking at somebody else's profile, sees why the search did
+ * nothing.
  */
 function requirePeopleViewer(
 	locals: App.Locals,
-	query: string
+	query: string,
+	params: { id: string }
 ): number | ActionFailure<PeopleActionResult> {
-	const viewer = requireViewer(locals);
+	const viewer = requireOwnProfile(locals, params);
 	if (typeof viewer === 'number') return viewer;
 
 	return fail(viewer.status, {
@@ -105,6 +140,9 @@ function requirePeopleViewer(
 }
 
 export const load: PageServerLoad = async ({ params, url, locals }) => {
+	// `params.id` is the subject of the page: whose profile is on screen. The
+	// viewer is whoever the session says it is, and the two are kept apart for
+	// the whole request.
 	const profileId = Number(params.id);
 	if (!Number.isInteger(profileId)) throw redirect(303, '/');
 
@@ -149,7 +187,7 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
 		...(savedPosts ?? []).map((post) => ({ ...post, pending: false }))
 	];
 
-	const viewerId = locals.session.userId != null ? Number(locals.session.userId) : null;
+	const viewerId = getViewerId(locals);
 	const isOwner = viewerId !== null && viewerId === profileId;
 
 	const [stats, friends, followers, following, communities, ownedCommunities, browse] =
@@ -187,11 +225,11 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
 };
 
 export const actions: Actions = {
-	searchUsers: async ({ request, locals }) => {
+	searchUsers: async ({ request, params, locals }) => {
 		const formData = await request.formData();
 		const query = String(formData.get('query') ?? '').trim();
 
-		const viewerId = requirePeopleViewer(locals, query);
+		const viewerId = requirePeopleViewer(locals, query, params);
 		if (typeof viewerId !== 'number') return viewerId;
 
 		if (!query) {
@@ -234,12 +272,12 @@ export const actions: Actions = {
 		}
 	},
 
-	addFriend: async ({ request, locals }) => {
+	addFriend: async ({ request, params, locals }) => {
 		const formData = await request.formData();
 		const targetId = Number(formData.get('userId'));
 		const query = String(formData.get('query') ?? '').trim();
 
-		const viewerId = requirePeopleViewer(locals, query);
+		const viewerId = requirePeopleViewer(locals, query, params);
 		if (typeof viewerId !== 'number') return viewerId;
 
 		if (!Number.isInteger(targetId)) {
@@ -273,12 +311,12 @@ export const actions: Actions = {
 		} satisfies PeopleActionResult;
 	},
 
-	removeFriend: async ({ request, locals }) => {
+	removeFriend: async ({ request, params, locals }) => {
 		const formData = await request.formData();
 		const targetId = Number(formData.get('userId'));
 		const query = String(formData.get('query') ?? '').trim();
 
-		const viewerId = requirePeopleViewer(locals, query);
+		const viewerId = requirePeopleViewer(locals, query, params);
 		if (typeof viewerId !== 'number') return viewerId;
 
 		if (!Number.isInteger(targetId)) {
@@ -313,11 +351,15 @@ export const actions: Actions = {
 	},
 
 	publish: async ({ request, params, locals }) => {
-		const userId = locals.session.userId;
-		if (!userId) return fail(401, { success: false, message: 'Sign in to publish a post.' });
+		const viewerId = getViewerId(locals);
+		if (viewerId === null) {
+			return fail(401, { success: false, message: 'Sign in to publish a post.' });
+		}
 
+		// A post is published by the visitor, into the visitor's own profile.
+		// The profile in the URL only says where the visitor is looking.
 		const profileId = Number(params.id);
-		if (!Number.isInteger(profileId) || Number(userId) !== profileId) {
+		if (!Number.isInteger(profileId) || viewerId !== profileId) {
 			return fail(403, { success: false, message: 'You can only post to your own profile.' });
 		}
 
@@ -330,7 +372,11 @@ export const actions: Actions = {
 		}
 
 		try {
-			const queuedPost = await queuePostForPublish(locals.valkey, { userId, title, content });
+			const queuedPost = await queuePostForPublish(locals.valkey, {
+				userId: String(viewerId),
+				title,
+				content
+			});
 			return { success: true, queued: true, ...queuedPost };
 		} catch (cause) {
 			console.error('Failed to queue profile post in Valkey:', cause);
@@ -338,12 +384,12 @@ export const actions: Actions = {
 		}
 	},
 
-	acceptRequest: async ({ request, locals }) => {
+	acceptRequest: async ({ request, params, locals }) => {
 		const formData = await request.formData();
 		const requestId = Number(formData.get('requestId'));
 		const query = String(formData.get('query') ?? '').trim();
 
-		const viewerId = requirePeopleViewer(locals, query);
+		const viewerId = requirePeopleViewer(locals, query, params);
 		if (typeof viewerId !== 'number') return viewerId;
 
 		if (!Number.isInteger(requestId)) {
@@ -383,12 +429,12 @@ export const actions: Actions = {
 		};
 	},
 
-	declineRequest: async ({ request, locals }) => {
+	declineRequest: async ({ request, params, locals }) => {
 		const formData = await request.formData();
 		const requestId = Number(formData.get('requestId'));
 		const query = String(formData.get('query') ?? '').trim();
 
-		const viewerId = requirePeopleViewer(locals, query);
+		const viewerId = requirePeopleViewer(locals, query, params);
 		if (typeof viewerId !== 'number') return viewerId;
 
 		if (!Number.isInteger(requestId)) {

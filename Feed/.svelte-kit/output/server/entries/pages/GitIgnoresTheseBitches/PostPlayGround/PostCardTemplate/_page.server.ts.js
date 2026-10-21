@@ -1,3 +1,4 @@
+import { n as getViewerId } from "../../../../../chunks/session.js";
 import { t as queuePostForPublish } from "../../../../../chunks/post-write-behind.js";
 import { fail } from "@sveltejs/kit";
 //#region src/routes/GitIgnoresTheseBitches/PostPlayGround/PostCardTemplate/+page.server.ts
@@ -5,8 +6,8 @@ var actions = { publish: async ({ request, locals }) => {
 	const formData = await request.formData();
 	const title = String(formData.get("title") ?? "").trim();
 	const content = String(formData.get("content") ?? "").trim();
-	const userId = locals.session.userId;
-	if (!userId) return fail(401, {
+	const viewerId = getViewerId(locals);
+	if (viewerId === null) return fail(401, {
 		success: false,
 		message: "Sign in to publish a post."
 	});
@@ -23,7 +24,7 @@ var actions = { publish: async ({ request, locals }) => {
 			success: true,
 			queued: true,
 			...await queuePostForPublish(locals.valkey, {
-				userId,
+				userId: String(viewerId),
 				title,
 				content
 			})

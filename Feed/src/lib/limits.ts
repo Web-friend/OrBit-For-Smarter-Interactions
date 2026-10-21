@@ -12,3 +12,4 @@ export const MAX_USERNAME_LENGTH = 64;
 export const MAX_EMAIL_LENGTH = 254;
 export const MAX_WORKSPACE_TYPE_LENGTH = 64;
 export const MAX_SKILL_LENGTH = 64;
+export const MAX_MESSAGE_LENGTH = 2_000;

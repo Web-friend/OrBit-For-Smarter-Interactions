@@ -29,7 +29,7 @@ declare module "$app/types" {
 	type MatcherParam<M> = M extends (param : string) => param is (infer U extends string) ? U : string;
 
 	export interface AppTypes {
-		RouteId(): "/" | "/Auth" | "/GitIgnoresTheseBitches" | "/GitIgnoresTheseBitches/PostPlayGround" | "/GitIgnoresTheseBitches/PostPlayGround/PostCardTemplate" | "/GitIgnoresTheseBitches/ToBeRenamed" | "/add-post" | "/log-in" | "/logout" | "/sign-in" | "/sign-up" | "/[id]" | "/[id]/UserProfile" | "/[id]/UserProfile/components_Profile" | "/[id]/UserProfile/components_Profile/Communities" | "/[id]/UserProfile/components_Profile/Friends" | "/[id]/UserProfile/components_Profile/Profile" | "/[id]/UserProfile/components_Profile/Requests" | "/[id]/UserProfile/components_Profile/Requests/RequestCard";
+		RouteId(): "/" | "/Auth" | "/GitIgnoresTheseBitches" | "/GitIgnoresTheseBitches/PostPlayGround" | "/GitIgnoresTheseBitches/PostPlayGround/PostCardTemplate" | "/GitIgnoresTheseBitches/ToBeRenamed" | "/add-post" | "/log-in" | "/logout" | "/sign-in" | "/sign-up" | "/[id]" | "/[id]/UserProfile" | "/[id]/UserProfile/components_Profile" | "/[id]/UserProfile/components_Profile/Communities" | "/[id]/UserProfile/components_Profile/Friends" | "/[id]/UserProfile/components_Profile/Profile" | "/[id]/UserProfile/components_Profile/Requests" | "/[id]/UserProfile/components_Profile/Requests/RequestCard" | "/[id]/main" | "/[id]/main/components" | "/[id]/main/[chatId]";
 		RouteParams(): {
 			"/[id]": { id: string };
 			"/[id]/UserProfile": { id: string };
@@ -38,10 +38,13 @@ declare module "$app/types" {
 			"/[id]/UserProfile/components_Profile/Friends": { id: string };
 			"/[id]/UserProfile/components_Profile/Profile": { id: string };
 			"/[id]/UserProfile/components_Profile/Requests": { id: string };
-			"/[id]/UserProfile/components_Profile/Requests/RequestCard": { id: string }
+			"/[id]/UserProfile/components_Profile/Requests/RequestCard": { id: string };
+			"/[id]/main": { id: string };
+			"/[id]/main/components": { id: string };
+			"/[id]/main/[chatId]": { id: string; chatId: string }
 		};
 		LayoutParams(): {
-			"/": { id?: string | undefined };
+			"/": { id?: string | undefined; chatId?: string | undefined };
 			"/Auth": Record<string, never>;
 			"/GitIgnoresTheseBitches": Record<string, never>;
 			"/GitIgnoresTheseBitches/PostPlayGround": Record<string, never>;
@@ -52,16 +55,19 @@ declare module "$app/types" {
 			"/logout": Record<string, never>;
 			"/sign-in": Record<string, never>;
 			"/sign-up": Record<string, never>;
-			"/[id]": { id: string };
+			"/[id]": { id: string; chatId?: string | undefined };
 			"/[id]/UserProfile": { id: string };
 			"/[id]/UserProfile/components_Profile": { id: string };
 			"/[id]/UserProfile/components_Profile/Communities": { id: string };
 			"/[id]/UserProfile/components_Profile/Friends": { id: string };
 			"/[id]/UserProfile/components_Profile/Profile": { id: string };
 			"/[id]/UserProfile/components_Profile/Requests": { id: string };
-			"/[id]/UserProfile/components_Profile/Requests/RequestCard": { id: string }
+			"/[id]/UserProfile/components_Profile/Requests/RequestCard": { id: string };
+			"/[id]/main": { id: string; chatId?: string | undefined };
+			"/[id]/main/components": { id: string };
+			"/[id]/main/[chatId]": { id: string; chatId: string }
 		};
-		Pathname(): "/" | "/Auth" | "/GitIgnoresTheseBitches/PostPlayGround" | "/GitIgnoresTheseBitches/PostPlayGround/PostCardTemplate" | "/add-post" | "/log-in" | "/logout" | "/sign-in" | "/sign-up" | `/${string}` & {} | `/${string}/UserProfile` & {} | `/${string}/UserProfile/components_Profile/Communities` & {} | `/${string}/UserProfile/components_Profile/Friends` & {} | `/${string}/UserProfile/components_Profile/Profile` & {} | `/${string}/UserProfile/components_Profile/Requests` & {};
+		Pathname(): "/" | "/Auth" | "/GitIgnoresTheseBitches/PostPlayGround" | "/GitIgnoresTheseBitches/PostPlayGround/PostCardTemplate" | "/add-post" | "/log-in" | "/logout" | "/sign-in" | "/sign-up" | `/${string}` & {} | `/${string}/UserProfile` & {} | `/${string}/UserProfile/components_Profile/Communities` & {} | `/${string}/UserProfile/components_Profile/Friends` & {} | `/${string}/UserProfile/components_Profile/Profile` & {} | `/${string}/UserProfile/components_Profile/Requests` & {} | `/${string}/main` & {} | `/${string}/main/${string}` & {};
 		ResolvedPathname(): `${"" | `/${string}`}${ReturnType<AppTypes['Pathname']>}`;
 		Asset(): "/robots.txt" | string & {};
 	}

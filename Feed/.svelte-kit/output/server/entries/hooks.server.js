@@ -1,33 +1,13 @@
-import { t as private_env } from "../chunks/shared-server.js";
+import { r as lockSessionIdentity, t as getSessionOptions } from "../chunks/session.js";
+import { t as valkey } from "../chunks/valkey.js";
 import { n as startPostWriteBehind } from "../chunks/post-write-behind.js";
 import { getIronSession } from "iron-session";
 import { createClient } from "@supabase/supabase-js";
-import Valkey from "iovalkey";
 //#region \0virtual:env/static/public
 /** @type {import('$env/static/public').PUBLIC_SUPABASE_URL} */
 var PUBLIC_SUPABASE_URL = "https://skgiwjgyiowafperujzy.supabase.co";
 /** @type {import('$env/static/public').PUBLIC_SUPABASE_PUBLISHABLE_KEY} */
 var PUBLIC_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_hwJhn4G3f1ce_ZlYgvkSWA_02hjsVzN";
-//#endregion
-//#region src/lib/server/session.ts
-var password = private_env.SESSION_PASSWORD;
-if (!password || password.length < 32) throw new Error("SESSION_PASSWORD must be set to a value of at least 32 characters.");
-function getSessionOptions(secure) {
-	return {
-		password,
-		cookieName: "feed_session",
-		cookieOptions: {
-			httpOnly: true,
-			secure,
-			sameSite: "lax",
-			path: "/",
-			maxAge: 604800
-		}
-	};
-}
-var valkey = new Valkey("redis://localhost:6379");
-valkey.on("connect", () => console.log("⚡ Valkey connected successfully via Bun!"));
-valkey.on("error", (err) => console.error("❌ Valkey connection error:", err));
 //#endregion
 //#region src/hooks.server.ts
 var handle = async ({ event, resolve }) => {
@@ -45,7 +25,7 @@ var handle = async ({ event, resolve }) => {
 			});
 		}
 	};
-	event.locals.session = await getIronSession(cookieJar, getSessionOptions(secureCookie));
+	event.locals.session = lockSessionIdentity(await getIronSession(cookieJar, getSessionOptions(secureCookie)));
 	return resolve(event);
 };
 //#endregion

@@ -162,6 +162,7 @@
 				friends={data.friends}
 				followers={data.followers}
 				following={data.following}
+				{isOwner}
 				{searchResults}
 				{searchQuery}
 				{peopleMessage}
@@ -173,6 +174,7 @@
 				ownedCommunities={data.ownedCommunities}
 				browseCommunities={data.browseCommunities}
 				viewerId={data.viewerId}
+				{isOwner}
 			/>
 		{:else if activeContent === 'requests'}
 			<Requests friendRequests={data.friendRequests} />

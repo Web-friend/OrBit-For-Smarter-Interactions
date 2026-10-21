@@ -1,9 +1,11 @@
+import { i as signIn, n as getViewerId } from "../../../chunks/session.js";
 import { n as db, t as connectDatabase } from "../../../chunks/db.js";
 import { n as verifyPassword } from "../../../chunks/password.js";
 import { fail, redirect } from "@sveltejs/kit";
 //#region src/routes/Auth/+page.server.ts
 var load = ({ locals }) => {
-	if (locals.session.userId) throw redirect(303, `/${locals.session.userId}`);
+	const viewerId = getViewerId(locals);
+	if (viewerId !== null) throw redirect(303, `/${viewerId}`);
 	return {};
 };
 var actions = { "log-in": async ({ request, locals }) => {
@@ -14,8 +16,7 @@ var actions = { "log-in": async ({ request, locals }) => {
 	await connectDatabase();
 	const user = await db.orm.public.User.where({ email }).first();
 	if (!user || typeof user.password !== "string" || !await verifyPassword(password, user.password)) return fail(400, { message: "Invalid email or password." });
-	locals.session.userId = String(user.id);
-	await locals.session.save();
+	await signIn(locals, user.id);
 	throw redirect(303, `/${user.id}`);
 } };
 //#endregion

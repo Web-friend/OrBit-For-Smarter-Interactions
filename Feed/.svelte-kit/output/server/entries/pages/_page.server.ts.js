@@ -1,9 +1,11 @@
+import { n as getViewerId } from "../../chunks/session.js";
 import { i as getAllCommunities, m as loadPosts } from "../../chunks/social.js";
 import { fail, redirect } from "@sveltejs/kit";
 //#region src/routes/+page.server.ts
 var CAROUSEL_SIZE = 10;
 var load = async ({ locals }) => {
-	if (locals.session.userId) throw redirect(303, `/${locals.session.userId}`);
+	const viewerId = getViewerId(locals);
+	if (viewerId !== null) throw redirect(303, `/${viewerId}`);
 	const [postPage, communities] = await Promise.all([loadPosts(locals.supabase, { limit: 20 }), getAllCommunities(null, CAROUSEL_SIZE)]);
 	return {
 		isGuest: true,

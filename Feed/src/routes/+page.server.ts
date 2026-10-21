@@ -1,6 +1,7 @@
 import { redirect } from '@sveltejs/kit';
 import { fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
+import { getViewerId } from '$lib/server/session';
 import {
 	DEFAULT_POST_PAGE_SIZE,
 	getAllCommunities,
@@ -10,8 +11,11 @@ import {
 const CAROUSEL_SIZE = 10;
 
 export const load: PageServerLoad = async ({ locals }) => {
-	if (locals.session.userId) {
-		throw redirect(303, `/${locals.session.userId}`);
+	// The visitor's own id decides where the home page lives. It comes from the
+	// session, so it is the visitor's own account by definition.
+	const viewerId = getViewerId(locals);
+	if (viewerId !== null) {
+		throw redirect(303, `/${viewerId}`);
 	}
 
 	const [postPage, communities] = await Promise.all([

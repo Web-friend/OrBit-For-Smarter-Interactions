@@ -2,18 +2,21 @@
 import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { queuePostForPublish } from '$lib/server/post-write-behind';
+import { getViewerId } from '$lib/server/session';
 
 export const load = async ({ locals }: Parameters<PageServerLoad>[0]) => {
-	const userId = locals.session.userId;
-	if (!userId) throw redirect(303, '/Auth');
+	const viewerId = getViewerId(locals);
+	if (viewerId === null) throw redirect(303, '/Auth');
 
-	return { userId };
+	return { userId: String(viewerId) };
 };
 
 export const actions = {
 	publish: async ({ request, locals }: import('./$types').RequestEvent) => {
-		const userId = locals.session.userId;
-		if (!userId) return fail(401, { success: false, message: 'Sign in to publish a post.' });
+		const viewerId = getViewerId(locals);
+		if (viewerId === null) {
+			return fail(401, { success: false, message: 'Sign in to publish a post.' });
+		}
 
 		const formData = await request.formData();
 		const title = String(formData.get('title') ?? '').trim();
@@ -24,7 +27,11 @@ export const actions = {
 		}
 
 		try {
-			const queuedPost = await queuePostForPublish(locals.valkey, { userId, title, content });
+			const queuedPost = await queuePostForPublish(locals.valkey, {
+				userId: String(viewerId),
+				title,
+				content
+			});
 			return { success: true, queued: true, ...queuedPost };
 		} catch (cause) {
 			console.error('Failed to queue post in Valkey:', cause);

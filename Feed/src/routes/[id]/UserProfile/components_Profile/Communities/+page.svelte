@@ -8,14 +8,27 @@
 		ownedCommunities: CommunitySummary[];
 		browseCommunities: CommunitySummary[];
 		viewerId: number | null;
+		/**
+		 * Whether the profile being looked at belongs to the visitor.
+		 *
+		 * The first two lists describe the profile's owner, so the roles in
+		 * them are the owner's. Only on the visitor's own profile are those
+		 * roles the visitor's as well, and only then may a membership be
+		 * joined or left.
+		 */
+		isOwner: boolean;
 	};
 
-	let { communities, ownedCommunities, browseCommunities, viewerId }: Props = $props();
+	let { communities, ownedCommunities, browseCommunities, viewerId, isOwner }: Props = $props();
 
 	let activeTab = $state<'yours' | 'owned' | 'discover'>('yours');
 
 	const tabs = $derived([
-		{ id: 'yours' as const, label: 'Your communities', count: communities.length },
+		{
+			id: 'yours' as const,
+			label: isOwner ? 'Your communities' : 'Communities',
+			count: communities.length
+		},
 		{ id: 'owned' as const, label: 'Owned', count: ownedCommunities.length },
 		{ id: 'discover' as const, label: 'Discover', count: browseCommunities.length }
 	]);
@@ -27,6 +40,14 @@
 				? ownedCommunities
 				: browseCommunities
 	);
+
+	/**
+	 * Whether the roles in the list on screen describe the visitor.
+	 *
+	 * The discover list always does. The other two describe the profile's
+	 * owner, so they only do on the visitor's own profile.
+	 */
+	const listedIsViewerScoped = $derived(activeTab === 'discover' || isOwner);
 
 	function refresh() {
 		return async () => {
@@ -74,12 +95,12 @@
 							<p class="text-xs text-surface-400">{community.memberCount} members</p>
 						</div>
 
-						{#if viewerId !== null && community.role === 'none'}
+						{#if listedIsViewerScoped && viewerId !== null && community.role === 'none'}
 							<form method="POST" action="?/joinCommunity" use:enhance={refresh}>
 								<input type="hidden" name="communityId" value={community.id} />
 								<button type="submit" class="btn btn-sm preset-filled-primary-500">Join</button>
 							</form>
-						{:else if viewerId !== null && community.role === 'member' && community.creatorId !== viewerId}
+						{:else if listedIsViewerScoped && viewerId !== null && community.role === 'member' && community.creatorId !== viewerId}
 							<form method="POST" action="?/leaveCommunity" use:enhance={refresh}>
 								<input type="hidden" name="communityId" value={community.id} />
 								<button type="submit" class="btn btn-sm preset-tonal">Leave</button>

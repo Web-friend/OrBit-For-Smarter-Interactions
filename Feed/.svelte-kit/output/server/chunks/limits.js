@@ -8,5 +8,6 @@
 * that both sides import.
 */
 var MAX_DESCRIPTION_LENGTH = 2e3;
+var MAX_MESSAGE_LENGTH = 2e3;
 //#endregion
-export { MAX_DESCRIPTION_LENGTH as t };
+export { MAX_MESSAGE_LENGTH as n, MAX_DESCRIPTION_LENGTH as t };

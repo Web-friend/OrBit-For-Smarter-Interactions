@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Header from '../Header.svelte';
+	import FriendsTab from '$lib/components/FriendsTab.svelte';
 	import PostCarousel from '$lib/components/PostCarousel.svelte';
 	import CommunityCarousel from '$lib/components/CommunityCarousel.svelte';
 	import PostFeed from '$lib/components/PostFeed.svelte';
@@ -13,6 +14,7 @@
 </svelte:head>
 
 <Header {data} />
+<FriendsTab />
 
 <main class="mx-auto w-full max-w-7xl space-y-12 px-4 pb-16 pt-12 sm:px-6 sm:pt-16 lg:px-8">
 	<section aria-labelledby="recommended-posts-heading" class="space-y-5">

@@ -2,9 +2,11 @@ import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { connectDatabase, db } from '$lib/server/db';
 import { hashPassword } from '$lib/server/password';
+import { getViewerId, signIn } from '$lib/server/session';
 
 export const load: PageServerLoad = ({ locals }) => {
-	if (locals.session.userId) throw redirect(303, `/${locals.session.userId}`);
+	const viewerId = getViewerId(locals);
+	if (viewerId !== null) throw redirect(303, `/${viewerId}`);
 	return {};
 };
 
@@ -35,8 +37,8 @@ export const actions: Actions = {
 			password: await hashPassword(password)
 		});
 
-		locals.session.userId = String(user.id);
-		await locals.session.save();
+		// The one place the session picks up an identity.
+		await signIn(locals, user.id);
 		throw redirect(303, `/${user.id}`);
 	}
 };

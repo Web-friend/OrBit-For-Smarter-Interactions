@@ -12,8 +12,8 @@ type OptionalUnion<U extends Record<string, any>, A extends keyof U = U extends 
 export type Snapshot<T = any> = Kit.Snapshot<T>;
 type PageServerParentData = EnsureDefined<LayoutServerData>;
 type PageParentData = EnsureDefined<LayoutData>;
-type LayoutRouteId = RouteId | "/" | "/log-in" | "/Auth" | "/[id]" | "/[id]/UserProfile" | "/[id]/UserProfile/components_Profile/Communities" | "/[id]/UserProfile/components_Profile/Requests" | "/[id]/UserProfile/components_Profile/Friends" | "/[id]/UserProfile/components_Profile/Profile" | "/add-post" | "/GitIgnoresTheseBitches/PostPlayGround" | "/GitIgnoresTheseBitches/PostPlayGround/PostCardTemplate" | "/sign-up" | "/sign-in" | null
-type LayoutParams = RouteParams & { id?: string | undefined }
+type LayoutRouteId = RouteId | "/" | "/log-in" | "/Auth" | "/[id]" | "/[id]/main" | "/[id]/main/[chatId]" | "/[id]/UserProfile" | "/[id]/UserProfile/components_Profile/Communities" | "/[id]/UserProfile/components_Profile/Requests" | "/[id]/UserProfile/components_Profile/Friends" | "/[id]/UserProfile/components_Profile/Profile" | "/add-post" | "/GitIgnoresTheseBitches/PostPlayGround" | "/GitIgnoresTheseBitches/PostPlayGround/PostCardTemplate" | "/sign-up" | "/sign-in" | null
+type LayoutParams = RouteParams & { id?: string | undefined; chatId?: string | undefined }
 type LayoutParentData = EnsureDefined<{}>;
 
 export type PageServerLoad<OutputData extends OutputDataShape<PageServerParentData> = OutputDataShape<PageServerParentData>> = Kit.ServerLoad<RouteParams, PageServerParentData, OutputData, RouteId>;

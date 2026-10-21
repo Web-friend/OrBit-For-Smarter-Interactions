@@ -7,6 +7,15 @@
 		friends: SocialUser[];
 		followers: SocialUser[];
 		following: SocialUser[];
+		/**
+		 * Whether the profile being looked at belongs to the visitor.
+		 *
+		 * The lists always describe the profile's owner. The controls beside
+		 * them describe the visitor's own relationships, so they are only
+		 * offered on the visitor's own profile: on somebody else's profile the
+		 * connections are a read-only list.
+		 */
+		isOwner: boolean;
 		/** Results of the last people search, or undefined when none has run. */
 		searchResults?: UserSearchResult[];
 		/** The query that produced `searchResults`. */
@@ -21,6 +30,7 @@
 		friends,
 		followers,
 		following,
+		isOwner,
 		searchResults,
 		searchQuery = '',
 		peopleMessage = '',
@@ -50,26 +60,28 @@
 	<section aria-labelledby="connections-heading" class="flex flex-col gap-5 rounded-xl border border-white/10 bg-white/5 p-4 backdrop-blur-md sm:p-6">
 		<div class="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
 			<h2 id="connections-heading" class="h4">Connections</h2>
-			<form
-				method="POST"
-				action="?/searchUsers"
-				class="flex gap-2"
-				use:enhance={() => async ({ update }) => {
-					await update();
-				}}
-			>
-				<label class="sr-only" for="people-search">Search people</label>
-				<input
-					id="people-search"
-					name="query"
-					type="search"
-					placeholder="Search people"
-					maxlength="64"
-					class="w-56 min-w-0 rounded-md border border-white/20 bg-white/5 px-3 py-2 text-sm text-white placeholder:text-surface-400"
-					bind:value={searchInput}
-				/>
-				<button type="submit" class="btn btn-sm preset-filled-primary-500">Search</button>
-			</form>
+			{#if isOwner}
+				<form
+					method="POST"
+					action="?/searchUsers"
+					class="flex gap-2"
+					use:enhance={() => async ({ update }) => {
+						await update();
+					}}
+				>
+					<label class="sr-only" for="people-search">Search people</label>
+					<input
+						id="people-search"
+						name="query"
+						type="search"
+						placeholder="Search people"
+						maxlength="64"
+						class="w-56 min-w-0 rounded-md border border-white/20 bg-white/5 px-3 py-2 text-sm text-white placeholder:text-surface-400"
+						bind:value={searchInput}
+					/>
+					<button type="submit" class="btn btn-sm preset-filled-primary-500">Search</button>
+				</form>
+			{/if}
 		</div>
 
 		<div role="tablist" aria-label="Connection lists" class="flex flex-wrap gap-2">
@@ -95,7 +107,7 @@
 						id={person.id}
 						name={person.name}
 						username={person.username}
-						relation={activeTab === 'friends' ? 'friends' : null}
+						relation={isOwner && activeTab === 'friends' ? 'friends' : null}
 						{searchQuery}
 					/>
 				{/each}
@@ -111,7 +123,7 @@
 		{/if}
 	</section>
 
-	{#if hasSearched}
+	{#if isOwner && hasSearched}
 		<section aria-labelledby="search-results-heading" class="flex flex-col gap-5 rounded-xl border border-white/10 bg-white/5 p-4 backdrop-blur-md sm:p-6">
 			<div class="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
 				<h2 id="search-results-heading" class="h4">

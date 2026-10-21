@@ -1,14 +1,15 @@
+import { n as getViewerId } from "../../../chunks/session.js";
 import { t as queuePostForPublish } from "../../../chunks/post-write-behind.js";
 import { fail, redirect } from "@sveltejs/kit";
 //#region src/routes/add-post/+page.server.ts
 var load = async ({ locals }) => {
-	const userId = locals.session.userId;
-	if (!userId) throw redirect(303, "/Auth");
-	return { userId };
+	const viewerId = getViewerId(locals);
+	if (viewerId === null) throw redirect(303, "/Auth");
+	return { userId: String(viewerId) };
 };
 var actions = { publish: async ({ request, locals }) => {
-	const userId = locals.session.userId;
-	if (!userId) return fail(401, {
+	const viewerId = getViewerId(locals);
+	if (viewerId === null) return fail(401, {
 		success: false,
 		message: "Sign in to publish a post."
 	});
@@ -28,7 +29,7 @@ var actions = { publish: async ({ request, locals }) => {
 			success: true,
 			queued: true,
 			...await queuePostForPublish(locals.valkey, {
-				userId,
+				userId: String(viewerId),
 				title,
 				content
 			})
