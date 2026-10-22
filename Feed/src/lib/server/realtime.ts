@@ -65,7 +65,13 @@ export function handleUpgrade(request: IncomingMessage, socket: Duplex, head: Bu
 	if (url.pathname !== REALTIME_PATH) return;
 
 	const token = url.searchParams.get('token') ?? '';
-	void openConnection(request, socket, head, token);
+	void openConnection(request, socket, head, token).catch((error) => {
+		console.error('Realtime connection failed:', error);
+		if (!socket.destroyed) {
+			socket.write('HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n');
+			socket.destroy();
+		}
+	});
 }
 
 async function openConnection(
@@ -74,58 +80,72 @@ async function openConnection(
 	head: Buffer,
 	token: string
 ): Promise<void> {
-	const session = await readSessionFromCookieHeader(request.headers.cookie);
-	const viewerId = getViewerIdFromSession(session);
-	if (viewerId === null) {
-		socket.write('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n');
-		socket.destroy();
-		return;
-	}
-
-	const chat = await getChatByToken(token);
-	if (!chat) {
-		socket.write('HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n');
-		socket.destroy();
-		return;
-	}
-
-	if (!(await isParticipant(chat.id, viewerId))) {
-		socket.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
-		socket.destroy();
-		return;
-	}
-
-	const partner = await getPartner(chat.id, viewerId);
-	if (!partner) {
-		socket.write('HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n');
-		socket.destroy();
-		return;
-	}
-
 	// The connection is made first, and the handlers close over it, so a
 	// frame that arrives right after the handshake has somewhere to go.
 	let connection: WebSocketConnection | null = null;
 
-	connection = acceptUpgrade(request, socket, head, {
-		onMessage: (text) => {
-			if (connection) void handleFrame(chat, viewerId, connection, text);
-		},
-		onClose: () => {
-			if (connection) removeClient(chat.id, viewerId, connection);
+	try {
+		const session = await readSessionFromCookieHeader(request.headers.cookie);
+		const viewerId = getViewerIdFromSession(session);
+		if (viewerId === null) {
+			socket.write('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n');
+			socket.destroy();
+			return;
 		}
-	});
 
-	if (!connection) return;
+		const chat = await getChatByToken(token);
+		if (!chat) {
+			socket.write('HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n');
+			socket.destroy();
+			return;
+		}
 
-	const client: Client = { connection, viewerId, chatId: chat.id };
-	addClient(chat.id, client);
+		if (!(await isParticipant(chat.id, viewerId))) {
+			socket.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
+			socket.destroy();
+			return;
+		}
 
-	send(connection, {
-		type: 'ready',
-		chatId: chat.id,
-		partner,
-		status: chat.status === 'pending' ? 'pending' : 'active'
-	});
+		const partner = await getPartner(chat.id, viewerId);
+		if (!partner) {
+			socket.write('HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n');
+			socket.destroy();
+			return;
+		}
+
+		connection = acceptUpgrade(request, socket, head, {
+			onMessage: (text) => {
+				if (connection) void handleFrame(chat, viewerId, connection, text);
+			},
+			onClose: () => {
+				if (connection) removeClient(chat.id, viewerId, connection);
+			}
+		});
+
+		if (!connection) return;
+
+		const client: Client = { connection, viewerId, chatId: chat.id };
+		addClient(chat.id, client);
+
+		send(connection, {
+			type: 'ready',
+			chatId: chat.id,
+			partner,
+			status: chat.status === 'pending' ? 'pending' : 'active'
+		});
+	} catch (error) {
+		// A failed lookup before the handshake must not leave the client
+		// waiting on a socket that will never answer. The caller answers 503
+		// when the upgrade has not happened yet; an upgraded socket is closed
+		// with a server error instead.
+		if (connection) {
+			connection.close(1011, 'Server error');
+		} else if (!socket.destroyed) {
+			socket.write('HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n');
+			socket.destroy();
+		}
+		throw error;
+	}
 }
 
 function addClient(chatId: number, client: Client): void {
@@ -138,9 +158,22 @@ function addClient(chatId: number, client: Client): void {
 			for (const other of clientsByChat.get(chatId) ?? []) {
 				send(other.connection, frame);
 			}
-		}).then((unsubscribe) => {
-			subscriptions.set(chatId, unsubscribe);
-		});
+		})
+			.then((unsubscribe) => {
+				// The last client may have gone while the subscription was
+				// being made; in that case it is released straight away
+				// instead of being kept for a conversation nobody is in.
+				if (!clientsByChat.has(chatId)) {
+					unsubscribe();
+					return;
+				}
+				subscriptions.set(chatId, unsubscribe);
+			})
+			.catch((error) => {
+				// Valkey being unreachable leaves the socket on its polling
+				// fallback; the handshake must not hang or crash because of it.
+				console.error('Could not subscribe to the conversation channel:', error);
+			});
 	}
 }
 
@@ -263,6 +296,9 @@ function send(connection: WebSocketConnection, frame: ServerFrame): void {
  */
 const attachedServers = new WeakSet<object>();
 
+/** True once a server has been handed to the realtime hub. */
+let attached = false;
+
 /**
  * Attaches the realtime server to an HTTP server.
  *
@@ -270,10 +306,25 @@ const attachedServers = new WeakSet<object>();
  * it takes the server rather than making one.
  */
 export function attachRealtimeServer(server: Server): void {
-	if (attachedServers.has(server)) return;
+	if (attachedServers.has(server)) {
+		attached = true;
+		return;
+	}
 	attachedServers.add(server);
+	attached = true;
 
 	server.on('upgrade', (request, socket, head) => {
 		handleUpgrade(request, socket, head);
 	});
+}
+
+/**
+ * Whether the realtime server found an HTTP server to live on.
+ *
+ * This is set by the attach function itself, so it is right in development
+ * (where the Vite plugin attaches directly) as well as in the built server
+ * (where the `http.createServer` wrapper attaches it).
+ */
+export function isRealtimeServerAttached(): boolean {
+	return attached;
 }

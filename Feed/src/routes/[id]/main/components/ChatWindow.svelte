@@ -36,6 +36,20 @@
 	/** How often the fallback asks for what it has not seen. */
 	const POLL_INTERVAL = 4_000;
 
+	/**
+	 * How long to wait before trying the socket again, in milliseconds.
+	 *
+	 * The last value is the cap, so a page that has been away for an hour
+	 * still tries once every half minute instead of giving up.
+	 */
+	const RECONNECT_DELAYS = [1_000, 2_000, 4_000, 8_000, 15_000, 30_000];
+
+	/** How often an open socket is pinged, to notice one that died quietly. */
+	const KEEPALIVE_INTERVAL = 25_000;
+
+	/** How long a ping waits for its pong before the socket is abandoned. */
+	const PONG_TIMEOUT = 10_000;
+
 	let messages = $state<ChatMessage[]>([...initialMessages]);
 	let body = $state('');
 	let sending = $state(false);
@@ -67,6 +81,13 @@
 
 	let socket: WebSocket | null = null;
 	let pollTimer: ReturnType<typeof setInterval> | null = null;
+	let retryTimer: ReturnType<typeof setTimeout> | null = null;
+	let keepaliveTimer: ReturnType<typeof setInterval> | null = null;
+	let pongTimer: ReturnType<typeof setTimeout> | null = null;
+	let awaitingPong = false;
+	let polling = false;
+	let retryAttempt = 0;
+	let disposed = false;
 
 	const displayName = $derived(partner.name ?? partner.username ?? `User ${partner.id}`);
 	const initial = $derived(displayName.slice(0, 1).toUpperCase());
@@ -89,9 +110,33 @@
 
 	$effect(() => {
 		return () => {
+			disposed = true;
+			if (retryTimer) clearTimeout(retryTimer);
+			retryTimer = null;
+			stopKeepalive();
 			socket?.close();
+			socket = null;
 			if (pollTimer) clearInterval(pollTimer);
+			pollTimer = null;
 		};
+	});
+
+	/**
+	 * Catches up the moment the page is looked at again.
+	 *
+	 * A hidden page does not ask for messages: the cursor means the same
+	 * request can be made once when the visitor comes back, instead of a
+	 * round trip every few seconds to a tab nobody is reading.
+	 */
+	$effect(() => {
+		if (typeof document === 'undefined') return;
+
+		const catchUp = () => {
+			if (document.visibilityState === 'visible' && pollTimer) void poll();
+		};
+
+		document.addEventListener('visibilitychange', catchUp);
+		return () => document.removeEventListener('visibilitychange', catchUp);
 	});
 
 	/**
@@ -99,10 +144,20 @@
 	 *
 	 * The token in the address is the secret of the conversation, and the
 	 * session cookie says who is opening it. When the socket cannot be
-	 * opened the page falls back to asking for what it has not seen.
+	 * opened the page falls back to asking for what it has not seen, and
+	 * tries the socket again in a moment.
 	 */
 	function connect(): void {
-		if (typeof window === 'undefined') return;
+		if (typeof window === 'undefined' || disposed) return;
+
+		// A socket that is already open, or still opening, is the one this
+		// page wants: a second one would join the conversation twice.
+		if (
+			socket &&
+			(socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)
+		) {
+			return;
+		}
 
 		const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
 		const url = `${protocol}//${window.location.host}/ws?token=${encodeURIComponent(token)}`;
@@ -111,12 +166,18 @@
 			socket = new WebSocket(url);
 		} catch {
 			startPolling();
+			scheduleReconnect();
 			return;
 		}
 
 		socket.onopen = () => {
+			if (disposed) return;
+			retryAttempt = 0;
+			if (retryTimer) clearTimeout(retryTimer);
+			retryTimer = null;
 			connection = 'live';
 			stopPolling();
+			startKeepalive();
 		};
 
 		socket.onmessage = (event) => {
@@ -135,8 +196,62 @@
 
 		socket.onclose = () => {
 			socket = null;
-			if (connection !== 'live') startPolling();
+			stopKeepalive();
+			if (disposed) return;
+
+			// The socket was open a moment ago, or it never opened at all.
+			// Either way the page must not go quiet: keep asking for what it
+			// has not seen, and put the socket back when the edge lets it.
+			startPolling();
+			scheduleReconnect();
 		};
+	}
+
+	/** Tries the socket again, further apart after each failure. */
+	function scheduleReconnect(): void {
+		if (disposed || retryTimer) return;
+
+		const delay = RECONNECT_DELAYS[Math.min(retryAttempt, RECONNECT_DELAYS.length - 1)];
+		retryAttempt += 1;
+		retryTimer = setTimeout(() => {
+			retryTimer = null;
+			connect();
+		}, delay);
+	}
+
+	/**
+	 * Keeps an open socket honest.
+	 *
+	 * A connection can die without either end noticing — a proxy forgets the
+	 * state, the machine sleeps, the network changes — and the browser sits
+	 * on a socket that still looks open and carries nothing. A ping the
+	 * server answers proves the path is still there. A ping that is not
+	 * answered closes the socket, which puts the page back on the fallback
+	 * and starts the reconnect.
+	 */
+	function startKeepalive(): void {
+		stopKeepalive();
+
+		keepaliveTimer = setInterval(() => {
+			if (!socket || socket.readyState !== WebSocket.OPEN) return;
+
+			awaitingPong = true;
+			const frame: ClientFrame = { type: 'ping' };
+			socket.send(JSON.stringify(frame));
+
+			pongTimer = setTimeout(() => {
+				pongTimer = null;
+				if (awaitingPong) socket?.close();
+			}, PONG_TIMEOUT);
+		}, KEEPALIVE_INTERVAL);
+	}
+
+	function stopKeepalive(): void {
+		if (keepaliveTimer) clearInterval(keepaliveTimer);
+		if (pongTimer) clearTimeout(pongTimer);
+		keepaliveTimer = null;
+		pongTimer = null;
+		awaitingPong = false;
 	}
 
 	function handleFrame(frame: ServerFrame): void {
@@ -152,6 +267,11 @@
 				return;
 			case 'error':
 				errorMessage = frame.message;
+				return;
+			case 'pong':
+				awaitingPong = false;
+				if (pongTimer) clearTimeout(pongTimer);
+				pongTimer = null;
 				return;
 			default:
 				return;
@@ -169,6 +289,10 @@
 	 * the page.
 	 */
 	async function poll(): Promise<void> {
+		if (disposed || polling) return;
+		if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+
+		polling = true;
 		try {
 			const response = await fetch(
 				`/${viewerId}/main/${partner.id}/messages?after=${newestId}`,
@@ -180,11 +304,13 @@
 			for (const message of payload.messages ?? []) addMessage(message);
 		} catch {
 			// The next round tries again.
+		} finally {
+			polling = false;
 		}
 	}
 
 	function startPolling(): void {
-		if (pollTimer) return;
+		if (disposed || pollTimer) return;
 		connection = 'polling';
 		pollTimer = setInterval(() => void poll(), POLL_INTERVAL);
 		void poll();

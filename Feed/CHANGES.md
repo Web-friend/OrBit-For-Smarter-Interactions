@@ -10,6 +10,17 @@ Finished the `/[id]/UserProfile` page. The nav, the Friends panel, the Communiti
 
 ## Changes made
 
+### Valkey that cannot block the app
+
+- `src/lib/server/valkey.ts` now reads `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` and derives the TLS Redis endpoint (`rediss://…:6379`) that the client needs for commands and pub/sub. `UPSTASH_REDIS_TCP_URL` overrides it, and `VALKEY_URL` remains the local fallback.
+- Every command has a two-second `commandTimeout`, and `valkeyCall` races each operation against a hard 2.5-second deadline. Reconnect delays are capped at two seconds.
+- `valkeySafe` makes cache operations optional: an unready or failing connection immediately returns the fallback, so profile and chat reads fall through to Postgres instead of holding the request.
+- Added a throttled failure log and an error listener on both the command and subscriber connections, so a Valkey outage is visible without flooding the log or crashing the process.
+- Chat cache reads, writes, clears, publishes and subscriptions are all bounded. A failed publication leaves the message in Postgres and lets the polling fallback deliver it.
+- The post write-behind worker now runs one poll at a time and skips polls while the connection is not ready; queue reads for profile pages degrade to an empty pending list.
+- A failed realtime handshake now answers 503 and closes the socket instead of leaving the browser waiting forever, and a subscription failure is logged rather than becoming an unhandled rejection.
+- The `/ws/health` route reports the Valkey source, host and connection status without exposing the token.
+
 ### Tailwind CSS setup
 
 - Added `tailwindcss` and `@tailwindcss/vite` as development dependencies and updated the Bun lockfile.

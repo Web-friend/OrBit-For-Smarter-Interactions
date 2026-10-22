@@ -17,7 +17,10 @@
  * would fall back to polling — which is why the page has one.
  */
 import http from 'node:http';
-import { attachRealtimeServer } from '$lib/server/realtime';
+import {
+	attachRealtimeServer,
+	isRealtimeServerAttached
+} from '$lib/server/realtime';
 
 type CreateServer = typeof http.createServer;
 
@@ -31,3 +34,14 @@ http.createServer = function createServerWithRealtime(
 	attachRealtimeServer(server);
 	return server;
 } as CreateServer;
+
+/**
+ * Whether the realtime server found the HTTP server it belongs to.
+ *
+ * The answer comes from the hub itself, so it is also correct in development,
+ * where the Vite plugin attaches the server directly instead of going
+ * through the wrapper above.
+ */
+export function isRealtimeBooted(): boolean {
+	return isRealtimeServerAttached();
+}

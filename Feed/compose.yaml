@@ -1,4 +1,9 @@
 services:
+  # Local Valkey, used only when the Upstash variables are absent. The app
+  # prefers UPSTASH_REDIS_REST_URL/TOKEN and derives the TLS endpoint from
+  # them, so this container is a development fallback rather than a
+  # requirement. It cannot be used for pub/sub over Upstash's REST API, which
+  # is why the app talks to the TCP endpoint on port 6379 in either case.
   valkey:
     image: docker.io/valkey/valkey:8-alpine
     command: ["valkey-server", "--appendonly", "yes"]

@@ -1,4 +1,5 @@
 import { connectDatabase, db } from '$lib/server/db';
+import { valkeySafe } from '$lib/server/valkey';
 import type { valkey as ValkeyClient } from '$lib/server/valkey';
 import type { PublicProfile } from '$lib/types/public-profile';
 
@@ -6,13 +7,20 @@ const PROFILE_CACHE_TTL_SECONDS = 300;
 
 export async function getCachedProfile(valkey: typeof ValkeyClient, profileId: number) {
 	const cacheKey = `profile:${profileId}`;
-	const cachedProfile = await valkey.get(cacheKey);
+
+	// A cache that cannot answer is a miss, not an error: the database is
+	// the source of truth and the page still renders.
+	const cachedProfile = await valkeySafe<string | null>(
+		'profile cache read',
+		() => valkey.get(cacheKey),
+		null
+	);
 
 	if (cachedProfile) {
 		try {
 			return JSON.parse(cachedProfile) as PublicProfile;
 		} catch {
-			await valkey.del(cacheKey);
+			await valkeySafe('profile cache delete', () => valkey.del(cacheKey), 0);
 		}
 	}
 
@@ -30,7 +38,11 @@ export async function getCachedProfile(valkey: typeof ValkeyClient, profileId: n
 		.first();
 
 	if (profile) {
-		await valkey.set(cacheKey, JSON.stringify(profile), 'EX', PROFILE_CACHE_TTL_SECONDS);
+		await valkeySafe(
+			'profile cache write',
+			() => valkey.set(cacheKey, JSON.stringify(profile), 'EX', PROFILE_CACHE_TTL_SECONDS),
+			'OK'
+		);
 	}
 
 	return profile as PublicProfile | null;

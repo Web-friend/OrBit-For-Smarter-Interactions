@@ -26,6 +26,9 @@
 	"/sign-up": [
 		"src/routes/sign-up/+page.server.ts"
 	],
+	"/ws/health": [
+		"src/routes/ws/health/+server.ts"
+	],
 	"/[id]": [
 		"src/routes/[id]/+page.server.ts"
 	],

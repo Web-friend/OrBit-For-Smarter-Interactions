@@ -5,7 +5,7 @@ import type { Actions, PageServerLoad } from './$types';
 import { getCachedProfile } from '$lib/server/profile-cache';
 import { getViewerId } from '$lib/server/session';
 import type { UserPost } from '$lib/types/user-post';
-import { queuePostForPublish } from '$lib/server/post-write-behind';
+import { queuePostForPublish, readPendingPosts } from '$lib/server/post-write-behind';
 import { connectDatabase, db } from '$lib/server/db';
 import {
 	MAX_SEARCH_QUERY_LENGTH,
@@ -162,26 +162,16 @@ export const load = async ({ params, url, locals }: Parameters<PageServerLoad>[0
 		error(500, 'Could not load profile posts');
 	}
 
-	const pendingIds = await locals.valkey.zrange(`posts:user-pending:${profileId}`, 0, -1);
-	const pendingPosts = (await Promise.all(
-		pendingIds.map(async (id) => {
-			const payload = await locals.valkey.get(`posts:pending:${id}`);
-			if (!payload) return null;
-
-			try {
-				const post = JSON.parse(payload) as Pick<UserPost, 'userId' | 'title' | 'content'>;
-				return {
-					id: `queued-${id}`,
-					userId: Number(post.userId),
-					title: post.title,
-					content: post.content,
-					pending: true
-				};
-			} catch {
-				return null;
-			}
-		})
-	)).filter((post): post is PendingProfilePost => post !== null);
+	const pendingPosts = (await readPendingPosts(locals.valkey, String(profileId))).map(
+		({ id, post }) =>
+			({
+				id: `queued-${id}`,
+				userId: Number(post.userId),
+				title: post.title,
+				content: post.content,
+				pending: true
+			}) satisfies PendingProfilePost
+	);
 
 	const posts = [
 		...pendingPosts,

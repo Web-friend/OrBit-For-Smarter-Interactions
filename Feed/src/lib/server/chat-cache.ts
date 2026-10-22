@@ -17,7 +17,7 @@
  * conversation picks it up and pushes it to its own clients. That is what
  * makes the feature work when the app runs in more than one place.
  */
-import { valkey, valkeySubscriber } from '$lib/server/valkey';
+import { valkey, valkeyCall, valkeySafe, valkeySubscriber } from '$lib/server/valkey';
 import type { ChatMessage, ServerFrame } from '$lib/types/chat';
 
 /** How long a cached conversation is kept after the last message. */
@@ -74,9 +74,17 @@ export async function readCachedMessages(
 	// The reverse range is what a conversation is read in: the newest first.
 	// Without a cursor the newest messages are the answer, and with one the
 	// answer is the newest messages below it.
-	const raw = before
-		? await valkey.zrevrangebyscore(key, `(${before}`, '-inf', 'LIMIT', 0, limit)
-		: await valkey.zrevrangebyscore(key, '+inf', '-inf', 'LIMIT', 0, limit);
+	//
+	// A cache that cannot answer is not an error: the caller falls through to
+	// Postgres, which is the truth anyway.
+	const raw = await valkeySafe<string[]>(
+		'chat cache read',
+		() =>
+			before
+				? valkey.zrevrangebyscore(key, `(${before}`, '-inf', 'LIMIT', 0, limit)
+				: valkey.zrevrangebyscore(key, '+inf', '-inf', 'LIMIT', 0, limit),
+		[]
+	);
 
 	return raw.map(parseMessage).filter((message): message is ChatMessage => message !== null);
 }
@@ -91,22 +99,26 @@ export async function cacheMessages(chatId: number, messages: ChatMessage[]): Pr
 	if (!messages.length) return;
 
 	const key = messageCacheKey(chatId);
-	const pipeline = valkey.multi();
 
-	for (const message of messages) {
-		pipeline.zadd(key, message.id, JSON.stringify(message));
-	}
+	await valkeySafe('chat cache write', async () => {
+		const pipeline = valkey.multi();
 
-	// Keep the newest MAX_CACHED_MESSAGES, by score.
-	pipeline.zremrangebyrank(key, 0, -(MAX_CACHED_MESSAGES + 1));
-	pipeline.expire(key, CACHE_TTL_SECONDS);
+		for (const message of messages) {
+			pipeline.zadd(key, message.id, JSON.stringify(message));
+		}
 
-	await pipeline.exec();
+		// Keep the newest MAX_CACHED_MESSAGES, by score.
+		pipeline.zremrangebyrank(key, 0, -(MAX_CACHED_MESSAGES + 1));
+		pipeline.expire(key, CACHE_TTL_SECONDS);
+
+		await pipeline.exec();
+		return true;
+	}, false);
 }
 
 /** Removes a conversation from the cache. */
 export async function clearCachedMessages(chatId: number): Promise<void> {
-	await valkey.del(messageCacheKey(chatId));
+	await valkeySafe('chat cache clear', () => valkey.del(messageCacheKey(chatId)), 0);
 }
 
 /**
@@ -117,7 +129,15 @@ export async function clearCachedMessages(chatId: number): Promise<void> {
  * the same path as everybody else, so there is only one code path.
  */
 export async function publishChatEvent(chatId: number, frame: ServerFrame): Promise<void> {
-	await valkey.publish(eventChannel(chatId), JSON.stringify(frame));
+	// The message is already in Postgres, so a failed announcement is not a
+	// failed write: the other instances catch up through the polling
+	// fallback instead. Waiting on a dead channel is never allowed to hold up
+	// the sender.
+	await valkeySafe(
+		'chat publish',
+		() => valkey.publish(eventChannel(chatId), JSON.stringify(frame)),
+		0
+	);
 }
 
 /**
@@ -158,13 +178,20 @@ export async function subscribeToChatEvents(
 	handlers.add(onFrame);
 	listeners.set(channel, handlers);
 
-	await valkeySubscriber.subscribe(channel);
+	// The subscription is bounded: an unreachable Valkey rejects here, and
+	// the socket keeps working on the polling fallback rather than hanging
+	// the handshake forever.
+	await valkeyCall('chat subscribe', () => valkeySubscriber.subscribe(channel));
 
 	return () => {
 		handlers.delete(onFrame);
 		if (handlers.size) return;
 
 		listeners.delete(channel);
-		void valkeySubscriber.unsubscribe(channel);
+		void valkeyCall('chat unsubscribe', () => valkeySubscriber.unsubscribe(channel)).catch(
+			() => {
+				// Already reported by valkeyCall; nothing else to do.
+			}
+		);
 	};
 }
