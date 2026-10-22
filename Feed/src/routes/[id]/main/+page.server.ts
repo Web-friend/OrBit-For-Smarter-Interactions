@@ -1,7 +1,7 @@
 import { redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 import { getViewerId } from '$lib/server/session';
-import { getFriends } from '$lib/server/social';
+import { listConversations } from '$lib/server/chat';
 import type { ConversationsPageData } from '$lib/types/chat';
 
 export const load: PageServerLoad = async ({ params, locals }): Promise<ConversationsPageData> => {
@@ -16,6 +16,6 @@ export const load: PageServerLoad = async ({ params, locals }): Promise<Conversa
 
 	return {
 		viewerId,
-		friends: await getFriends(viewerId)
+		chats: await listConversations(viewerId)
 	};
 };

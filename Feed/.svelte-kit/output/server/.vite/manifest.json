@@ -20,6 +20,13 @@
       "_PostComposer.js"
     ]
   },
+  "_ChatButton.js": {
+    "file": "chunks/ChatButton.js",
+    "name": "ChatButton",
+    "imports": [
+      "_server.js"
+    ]
+  },
   "_FriendsTab.js": {
     "file": "chunks/FriendsTab.js",
     "name": "FriendsTab",
@@ -34,6 +41,13 @@
     "imports": [
       "_server.js",
       "_AddButton.js"
+    ]
+  },
+  "_LoadFriends.js": {
+    "file": "chunks/LoadFriends.js",
+    "name": "LoadFriends",
+    "imports": [
+      "_db.js"
     ]
   },
   "_PostCard.js": {
@@ -79,7 +93,8 @@
     "imports": [
       "_server.js",
       "_forms.js",
-      "_PostCard.js"
+      "_PostCard.js",
+      "_ChatButton.js"
     ]
   },
   "__page3.js": {
@@ -87,7 +102,8 @@
     "name": "_page",
     "imports": [
       "_server.js",
-      "_forms.js"
+      "_forms.js",
+      "_ChatButton.js"
     ]
   },
   "__page4.js": {
@@ -104,6 +120,15 @@
     "imports": [
       "_server.js",
       "_forms.js"
+    ]
+  },
+  "_chat.js": {
+    "file": "chunks/chat.js",
+    "name": "chat",
+    "imports": [
+      "_db.js",
+      "_social.js",
+      "_LoadFriends.js"
     ]
   },
   "_client.js": {
@@ -206,10 +231,6 @@
       "_shared.js"
     ]
   },
-  "_valkey.js": {
-    "file": "chunks/valkey.js",
-    "name": "valkey"
-  },
   "node_modules/@sveltejs/kit/src/runtime/app/server/remote/index.js": {
     "file": "remote-entry.js",
     "name": "remote-entry",
@@ -254,7 +275,8 @@
     "isEntry": true,
     "imports": [
       "_session.js",
-      "_valkey.js",
+      "_chat.js",
+      "_limits.js",
       "_post-write-behind.js"
     ]
   },
@@ -267,7 +289,7 @@
       "_server.js"
     ],
     "css": [
-      "_app/immutable/assets/_layout.pIkP2wyk.css"
+      "_app/immutable/assets/_layout.CtJXm2Tt.css"
     ]
   },
   "src/routes/+page.server.ts": {
@@ -379,6 +401,7 @@
       "_session.js",
       "_db.js",
       "_social.js",
+      "_LoadFriends.js",
       "_profile-cache.js",
       "_post-write-behind.js"
     ]
@@ -442,7 +465,7 @@
     "isEntry": true,
     "imports": [
       "_session.js",
-      "_social.js"
+      "_chat.js"
     ]
   },
   "src/routes/[id]/main/+page.svelte": {
@@ -462,9 +485,8 @@
     "isEntry": true,
     "imports": [
       "_session.js",
-      "_social.js",
-      "_limits.js",
-      "_valkey.js"
+      "_chat.js",
+      "_limits.js"
     ]
   },
   "src/routes/[id]/main/[chatId]/+page.svelte": {
@@ -473,11 +495,22 @@
     "src": "src/routes/[id]/main/[chatId]/+page.svelte",
     "isEntry": true,
     "imports": [
+      "_internal.js",
       "_server.js",
       "_forms.js",
       "_Header.js",
       "_FriendsTab.js",
       "_limits.js"
+    ]
+  },
+  "src/routes/[id]/main/[chatId]/messages/+server.ts": {
+    "file": "entries/endpoints/_id_/main/_chatId_/messages/_server.ts.js",
+    "name": "entries/endpoints/_id_/main/_chatId_/messages/_server.ts",
+    "src": "src/routes/[id]/main/[chatId]/messages/+server.ts",
+    "isEntry": true,
+    "imports": [
+      "_session.js",
+      "_chat.js"
     ]
   },
   "src/routes/add-post/+page.server.ts": {

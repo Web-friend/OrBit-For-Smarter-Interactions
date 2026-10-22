@@ -88,6 +88,27 @@
                   "kind": "scalar"
                 }
               },
+              "requesterId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "status": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "token": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "updatedAt": {
                 "nullable": false,
                 "type": {
@@ -126,6 +147,22 @@
                   "model": "ChatParticipant",
                   "namespace": "public"
                 }
+              },
+              "requester": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "requesterId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
               }
             },
             "storage": {
@@ -135,6 +172,15 @@
                 },
                 "id": {
                   "column": "id"
+                },
+                "requesterId": {
+                  "column": "requesterId"
+                },
+                "status": {
+                  "column": "status"
+                },
+                "token": {
+                  "column": "token"
                 },
                 "updatedAt": {
                   "column": "updatedAt"
@@ -1172,6 +1218,21 @@
                   "namespace": "public"
                 }
               },
+              "requestedChats": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "requesterId"
+                  ]
+                },
+                "to": {
+                  "model": "Chat",
+                  "namespace": "public"
+                }
+              },
               "sentFriendRequests": {
                 "cardinality": "1:N",
                 "on": {
@@ -1272,20 +1333,75 @@
                   "nativeType": "int4",
                   "nullable": false
                 },
+                "requesterId": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
+                "status": {
+                  "codecId": "pg/text@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": "active"
+                  },
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "token": {
+                  "codecId": "pg/text@1",
+                  "default": {
+                    "expression": "(gen_random_uuid())::text",
+                    "kind": "function"
+                  },
+                  "nativeType": "text",
+                  "nullable": false
+                },
                 "updatedAt": {
                   "codecId": "pg/timestamptz-string@1",
                   "nativeType": "timestamptz",
                   "nullable": false
                 }
               },
-              "foreignKeys": [],
-              "indexes": [],
+              "foreignKeys": [
+                {
+                  "source": {
+                    "columns": [
+                      "requesterId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Chat"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "requesterId"
+                  ],
+                  "name": "Chat_requesterId_idx_a5f4af92",
+                  "prefix": "Chat_requesterId_idx",
+                  "unique": false
+                }
+              ],
               "primaryKey": {
                 "columns": [
                   "id"
                 ]
               },
-              "uniques": []
+              "uniques": [
+                {
+                  "columns": [
+                    "token"
+                  ]
+                }
+              ]
             },
             "ChatParticipant": {
               "columns": {
@@ -2191,7 +2307,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "16c30a22e1d8ced5999f4f5f7b50f71bb4d89228fdb903883207194352d8db9d"
+    "storageHash": "0292ca3c66f15da9a2713bd4b5ba4c17eec0bcd39c41ad1e379597400c40b46c"
   },
   "execution": {
     "executionHash": "9b5dbe1c6fae9e8aad2b35b4ce4cdc9ca6b64e6f6c8aad9af0ef3a889c6abd49",

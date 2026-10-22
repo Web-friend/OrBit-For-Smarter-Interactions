@@ -10,7 +10,7 @@ return {
 	assets: new Set(["robots.txt"]),
 	mimeTypes: {".txt":"text/plain"},
 	_: {
-		client: {start:"_app/immutable/entry/start.BSSuH1MS.js",app:"_app/immutable/entry/app.BtstE4JA.js",imports:["_app/immutable/entry/start.BSSuH1MS.js","_app/immutable/chunks/X_LyYIr-.js","_app/immutable/chunks/D4s2Q_uZ.js","_app/immutable/entry/app.BtstE4JA.js","_app/immutable/chunks/D4s2Q_uZ.js","_app/immutable/chunks/xihTtKlq.js"],stylesheets:[],fonts:[],uses_env_dynamic_public:false},
+		client: {start:"_app/immutable/entry/start.Bw7FdSRS.js",app:"_app/immutable/entry/app.BSsbiju6.js",imports:["_app/immutable/entry/start.Bw7FdSRS.js","_app/immutable/chunks/CiJ61-ae.js","_app/immutable/chunks/D4s2Q_uZ.js","_app/immutable/entry/app.BSsbiju6.js","_app/immutable/chunks/D4s2Q_uZ.js","_app/immutable/chunks/xihTtKlq.js"],stylesheets:[],fonts:[],uses_env_dynamic_public:false},
 		nodes: [
 			__memo(() => import('./nodes/0.js')),
 			__memo(() => import('./nodes/1.js')),
@@ -153,6 +153,13 @@ return {
 				params: [{"name":"id","optional":false,"rest":false,"chained":false},{"name":"chatId","optional":false,"rest":false,"chained":false}],
 				page: { layouts: [0,], errors: [1,], leaf: 7 },
 				endpoint: null
+			},
+			{
+				id: "/[id]/main/[chatId]/messages",
+				pattern: /^\/([^/]+?)\/main\/([^/]+?)\/messages\/?$/,
+				params: [{"name":"id","optional":false,"rest":false,"chained":false},{"name":"chatId","optional":false,"rest":false,"chained":false}],
+				page: null,
+				endpoint: __memo(() => import('./entries/endpoints/_id_/main/_chatId_/messages/_server.ts.js'))
 			}
 		],
 		prerendered_routes: new Set([]),

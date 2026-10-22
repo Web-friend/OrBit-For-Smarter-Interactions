@@ -153,6 +153,7 @@
 				posts={data.posts}
 				stats={data.stats}
 				profileId={data.profile.id}
+				viewerId={data.viewerId ?? 0}
 				{isOwner}
 				viewerFollowsProfile={data.viewerFollowsProfile}
 				canFollow={data.viewerId !== null && !isOwner}
@@ -162,6 +163,7 @@
 				friends={data.friends}
 				followers={data.followers}
 				following={data.following}
+				viewerId={data.viewerId ?? 0}
 				{isOwner}
 				{searchResults}
 				{searchQuery}

@@ -2,12 +2,20 @@
 	import { enhance } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
 	import type { SubmitFunction } from '@sveltejs/kit';
+	import ChatButton from '$lib/components/ChatButton.svelte';
 	import type { FriendRelation } from '$lib/types/social';
 
 	type Props = {
 		id: number;
 		name: string | null;
 		username: string | null;
+		/**
+		 * The account the card is shown to.
+		 *
+		 * The chat button needs it: a conversation is opened in the section
+		 * of whoever is looking at the list.
+		 */
+		viewerId: number;
 		/**
 		 * How the signed-in viewer stands in relation to this person.
 		 * `friends` renders the chat and remove controls, `none` renders the
@@ -28,7 +36,15 @@
 		searchQuery?: string;
 	};
 
-	let { id, name, username, relation, requestId = null, searchQuery = '' }: Props = $props();
+	let {
+		id,
+		name,
+		username,
+		viewerId,
+		relation,
+		requestId = null,
+		searchQuery = ''
+	}: Props = $props();
 
 	const displayName = $derived(name ?? username ?? `User ${id}`);
 	const initial = $derived(displayName.slice(0, 1).toUpperCase());
@@ -66,9 +82,7 @@
 		{#if relation === null}
 			<!-- The relationship is unknown, so no action is offered. -->
 		{:else if relation === 'friends'}
-			<button type="button" class="btn btn-sm preset-tonal" disabled title="Chat is not available yet">
-				Chat
-			</button>
+			<ChatButton {viewerId} userId={id} />
 			<form method="POST" action="?/removeFriend" use:enhance={refresh}>
 				<input type="hidden" name="userId" value={id} />
 				<input type="hidden" name="query" value={searchQuery} />

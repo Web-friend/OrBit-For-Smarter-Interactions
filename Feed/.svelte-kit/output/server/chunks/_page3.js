@@ -1,8 +1,15 @@
 import { n as derived, r as ensure_array_like, t as attr_class, x as escape_html, y as attr } from "./server.js";
 import "./forms.js";
+import { t as ChatButton } from "./ChatButton.js";
 //#region src/lib/components/FriendOrNeutralCard.svelte
 function FriendOrNeutralCard($$renderer, $$props) {
 	$$renderer.component(($$renderer) => {
+		/**
+		* The account the card is shown to.
+		*
+		* The chat button needs it: a conversation is opened in the section
+		* of whoever is looking at the list.
+		*/
 		/**
 		* How the signed-in viewer stands in relation to this person.
 		* `friends` renders the chat and remove controls, `none` renders the
@@ -18,13 +25,19 @@ function FriendOrNeutralCard($$renderer, $$props) {
 		* person's user id.
 		*/
 		/** The current people-search query, carried through so a change can refresh the results. */
-		let { id, name, username, relation, requestId = null, searchQuery = "" } = $$props;
+		let { id, name, username, viewerId, relation, requestId = null, searchQuery = "" } = $$props;
 		const displayName = derived(() => name ?? username ?? `User ${id}`);
 		const initial = derived(() => displayName().slice(0, 1).toUpperCase());
 		$$renderer.push(`<li class="flex flex-wrap items-center gap-3 rounded-lg border border-white/10 bg-white/5 p-4 backdrop-blur-sm transition hover:bg-white/10"><a${attr("href", `/${id}/UserProfile`)} class="flex min-w-0 flex-1 items-center gap-3"><span role="img"${attr("aria-label", `${displayName()} avatar`)} class="grid size-10 shrink-0 place-items-center rounded-full border border-white/15 bg-white/10 text-sm font-semibold text-white">${escape_html(initial())}</span> <span class="flex min-w-0 flex-col"><span class="truncate text-sm font-medium text-white">${escape_html(displayName())}</span> <span class="truncate text-xs text-surface-400">${escape_html(username ? `@${username}` : `User ${id}`)}</span></span></a> <div class="flex shrink-0 flex-wrap items-center gap-2">`);
 		if (relation === null) $$renderer.push("<!--[0-->");
-		else if (relation === "friends") $$renderer.push(`<!--[1--><button type="button" class="btn btn-sm preset-tonal" disabled="" title="Chat is not available yet">Chat</button> <form method="POST" action="?/removeFriend"><input type="hidden" name="userId"${attr("value", id)}/> <input type="hidden" name="query"${attr("value", searchQuery)}/> <button type="submit" class="btn btn-sm preset-tonal">Remove friend</button></form>`);
-		else if (relation === "request-sent") $$renderer.push(`<!--[2--><form method="POST" action="?/removeFriend"><input type="hidden" name="userId"${attr("value", id)}/> <input type="hidden" name="query"${attr("value", searchQuery)}/> <button type="submit" class="btn btn-sm preset-tonal">Cancel request</button></form>`);
+		else if (relation === "friends") {
+			$$renderer.push("<!--[1-->");
+			ChatButton($$renderer, {
+				viewerId,
+				userId: id
+			});
+			$$renderer.push(`<!----> <form method="POST" action="?/removeFriend"><input type="hidden" name="userId"${attr("value", id)}/> <input type="hidden" name="query"${attr("value", searchQuery)}/> <button type="submit" class="btn btn-sm preset-tonal">Remove friend</button></form>`);
+		} else if (relation === "request-sent") $$renderer.push(`<!--[2--><form method="POST" action="?/removeFriend"><input type="hidden" name="userId"${attr("value", id)}/> <input type="hidden" name="query"${attr("value", searchQuery)}/> <button type="submit" class="btn btn-sm preset-tonal">Cancel request</button></form>`);
 		else if (relation === "request-received" && requestId !== null) $$renderer.push(`<!--[3--><form method="POST" action="?/acceptRequest"><input type="hidden" name="requestId"${attr("value", requestId)}/> <input type="hidden" name="query"${attr("value", searchQuery)}/> <button type="submit" class="btn btn-sm preset-filled-primary-500">Accept</button></form> <form method="POST" action="?/declineRequest"><input type="hidden" name="requestId"${attr("value", requestId)}/> <input type="hidden" name="query"${attr("value", searchQuery)}/> <button type="submit" class="btn btn-sm preset-tonal">Decline</button></form>`);
 		else $$renderer.push(`<!--[-1--><form method="POST" action="?/addFriend"><input type="hidden" name="userId"${attr("value", id)}/> <input type="hidden" name="query"${attr("value", searchQuery)}/> <button type="submit" class="btn btn-sm preset-filled-primary-500">Add friend</button></form>`);
 		$$renderer.push(`<!--]--></div></li>`);
@@ -34,6 +47,7 @@ function FriendOrNeutralCard($$renderer, $$props) {
 //#region src/routes/[id]/UserProfile/components_Profile/Friends/+page.svelte
 function _page($$renderer, $$props) {
 	$$renderer.component(($$renderer) => {
+		/** The account the page belongs to, which is the one doing the looking. */
 		/**
 		* Whether the profile being looked at belongs to the visitor.
 		*
@@ -46,7 +60,7 @@ function _page($$renderer, $$props) {
 		/** The query that produced `searchResults`. */
 		/** A message from the last people-search action, if it failed. */
 		/** Whether that message describes a success rather than a failure. */
-		let { friends, followers, following, isOwner, searchResults, searchQuery = "", peopleMessage = "", peopleSucceeded = false } = $$props;
+		let { friends, followers, following, viewerId, isOwner, searchResults, searchQuery = "", peopleMessage = "", peopleSucceeded = false } = $$props;
 		let activeTab = "friends";
 		let searchInput = "";
 		const tabs = derived(() => [
@@ -88,6 +102,7 @@ function _page($$renderer, $$props) {
 					id: person.id,
 					name: person.name,
 					username: person.username,
+					viewerId,
 					relation: isOwner && true ? "friends" : null,
 					searchQuery
 				});
@@ -112,6 +127,7 @@ function _page($$renderer, $$props) {
 						id: person.id,
 						name: person.name,
 						username: person.username,
+						viewerId,
 						relation: person.relation,
 						requestId: person.requestId,
 						searchQuery

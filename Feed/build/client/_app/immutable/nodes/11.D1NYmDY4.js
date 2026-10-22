@@ -1,1 +1,0 @@
-import{t as e}from"../chunks/CphH1zsS.js";export{e as component};

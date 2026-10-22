@@ -7,6 +7,16 @@
 	function displayName(friend: { name: string | null; username: string | null; id: number }): string {
 		return friend.name ?? friend.username ?? `User ${friend.id}`;
 	}
+
+	function formatTime(iso: string | null): string {
+		if (!iso) return '';
+		return new Date(iso).toLocaleString([], {
+			month: 'short',
+			day: 'numeric',
+			hour: '2-digit',
+			minute: '2-digit'
+		});
+	}
 </script>
 
 <svelte:head>
@@ -26,36 +36,44 @@
 			</h1>
 		</div>
 
-		{#if data.friends.length}
+		{#if data.chats.length}
 			<ul class="flex flex-col gap-2">
-				{#each data.friends as friend (friend.id)}
+				{#each data.chats as chat (chat.id)}
 					<li>
 						<a
-							href={`/${data.viewerId}/main/${friend.id}`}
+							href={`/${data.viewerId}/main/${chat.partner.id}`}
 							class="flex min-w-0 items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-4 transition hover:bg-white/10"
 						>
 							<span
 								aria-hidden="true"
 								class="grid size-10 shrink-0 place-items-center rounded-full border border-white/15 bg-white/10 font-semibold text-white"
 							>
-								{displayName(friend).slice(0, 1).toUpperCase()}
+								{displayName(chat.partner).slice(0, 1).toUpperCase()}
 							</span>
 							<span class="flex min-w-0 flex-col">
 								<span class="truncate text-sm font-medium text-white">
-									{displayName(friend)}
+									{displayName(chat.partner)}
 								</span>
-								{#if friend.username}
-									<span class="truncate text-xs text-surface-400">@{friend.username}</span>
-								{/if}
+								<span class="truncate text-xs text-surface-400">
+									{#if chat.status === 'pending'}
+										{chat.requested ? 'Waiting for an answer' : 'Wants to talk to you'}
+									{:else if chat.lastMessage}
+										{chat.lastMessage.body}
+									{:else}
+										No messages yet
+									{/if}
+								</span>
 							</span>
-							<span class="ml-auto text-xs text-surface-400">Open chat</span>
+							<span class="ml-auto shrink-0 text-xs text-surface-400">
+								{formatTime(chat.lastMessage?.sentAt ?? null)}
+							</span>
 						</a>
 					</li>
 				{/each}
 			</ul>
 		{:else}
 			<p class="py-10 text-center text-sm text-surface-400">
-				You don't have any friends yet, so there is nobody to talk to yet.
+				No conversations yet. Open somebody's profile and start one.
 			</p>
 		{/if}
 	</section>

@@ -5,6 +5,9 @@ import { PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_PUBLISHABLE_KEY } from '$env/stati
 import { getSessionOptions, lockSessionIdentity, type SessionData } from '$lib/server/session';
 import { valkey } from '$lib/server/valkey';
 import { startPostWriteBehind } from '$lib/server/post-write-behind';
+// The realtime server is started with the HTTP server it lives on. See the
+// module for why it is started this way.
+import '$lib/server/realtime-boot';
 
 export const handle: Handle = async ({ event, resolve }) => {
 	event.locals.supabase = createClient(PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_PUBLISHABLE_KEY);

@@ -19,6 +19,7 @@ model User {
   followers    Follow[] @relation("Followers")
   chatParticipants ChatParticipant[] @relation("ChatParticipants")
   sentMessages     Message[]        @relation("SentMessages")
+  requestedChats   Chat[]           @relation("RequestedChats")
   createdAt     TimestamptzString @default(now())
   updatedAt     temporal.updatedAtString()
 }
@@ -110,6 +111,18 @@ model Follow {
 
 model Chat {
   id           Int               @id @default(autoincrement())
+  // The secret that identifies the conversation to a client. It is looked up
+  // when a socket subscribes, so it has to be unguessable. The database
+  // generates one for any chat that is created without one. The parentheses
+  // are the shape Postgres stores, and the contract has to spell it the same
+  // way or the schema check fails.
+  token        String            @unique @default(sql`(gen_random_uuid())::text`)
+  // active, pending, declined. A chat between two people who are not friends
+  // starts as pending and only opens once the other side accepts.
+  status       String            @default("active")
+  // Who asked for the chat, when it had to be asked for.
+  requesterId  Int?
+  requester    User?             @relation("RequestedChats", fields: [requesterId], references: [id])
   participants ChatParticipant[] @relation("ChatParticipants")
   messages     Message[]
   createdAt    TimestamptzString @default(now())

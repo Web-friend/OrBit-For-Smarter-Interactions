@@ -1,0 +1,1005 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<title>Feed — Realtime Chat: What Was Built</title>
+		<style>
+			@page {
+				size: A4;
+				margin: 18mm 16mm 18mm 16mm;
+			}
+			body {
+				font-family: 'DejaVu Sans', 'Liberation Sans', sans-serif;
+				font-size: 10pt;
+				line-height: 1.5;
+				color: #16202c;
+			}
+			h1 {
+				font-size: 26pt;
+				margin: 0 0 4mm 0;
+				color: #0f2b46;
+				border-bottom: 3px solid #0e7490;
+				padding-bottom: 3mm;
+			}
+			h2 {
+				font-size: 15pt;
+				margin: 9mm 0 3mm 0;
+				color: #0f2b46;
+				page-break-after: avoid;
+			}
+			h3 {
+				font-size: 11.5pt;
+				margin: 6mm 0 2mm 0;
+				color: #0e7490;
+				page-break-after: avoid;
+			}
+			h4 {
+				font-size: 10pt;
+				margin: 4mm 0 1.5mm 0;
+				color: #33475b;
+				page-break-after: avoid;
+			}
+			p { margin: 0 0 2.5mm 0; }
+			ul, ol { margin: 0 0 3mm 0; padding-left: 6mm; }
+			li { margin-bottom: 1.2mm; }
+			code {
+				font-family: 'DejaVu Sans Mono', monospace;
+				font-size: 8.5pt;
+				background: #eef2f7;
+				padding: 0.4mm 1mm;
+				border-radius: 1mm;
+			}
+			pre {
+				font-family: 'DejaVu Sans Mono', monospace;
+				font-size: 8pt;
+				line-height: 1.35;
+				background: #f6f8fb;
+				border: 0.4mm solid #d8e0ea;
+				border-left: 1.2mm solid #0e7490;
+				padding: 2.5mm 3mm;
+				white-space: pre-wrap;
+				page-break-inside: avoid;
+			}
+			table {
+				border-collapse: collapse;
+				width: 100%;
+				margin: 0 0 4mm 0;
+				font-size: 8.5pt;
+				page-break-inside: avoid;
+			}
+			th {
+				background: #0f2b46;
+				color: #ffffff;
+				text-align: left;
+				padding: 1.6mm 2mm;
+				border: 0.3mm solid #0f2b46;
+				font-weight: bold;
+			}
+			td {
+				padding: 1.4mm 2mm;
+				border: 0.3mm solid #c9d4e0;
+				vertical-align: top;
+			}
+			tr:nth-child(even) td { background: #f4f7fa; }
+			.cover { text-align: center; padding-top: 55mm; page-break-after: always; }
+			.cover .eyebrow {
+				font-size: 10pt;
+				letter-spacing: 0.3em;
+				text-transform: uppercase;
+				color: #0e7490;
+				margin-bottom: 6mm;
+			}
+			.cover h1 { border: none; font-size: 30pt; margin-bottom: 3mm; }
+			.cover .sub { font-size: 12pt; color: #41566d; margin-bottom: 25mm; }
+			.cover .meta { font-size: 9.5pt; color: #5a6b7d; }
+			.callout {
+				background: #eef7fa;
+				border-left: 1.2mm solid #0e7490;
+				padding: 2.5mm 3mm;
+				margin: 0 0 4mm 0;
+				page-break-inside: avoid;
+			}
+			.warn {
+				background: #fdf6ec;
+				border-left: 1.2mm solid #b45309;
+			}
+			.good {
+				background: #f0f9f2;
+				border-left: 1.2mm solid #15803d;
+			}
+			.break { page-break-before: always; }
+			.small { font-size: 8.5pt; color: #5a6b7d; }
+			.kv { width: 100%; font-size: 9pt; }
+			.kv td:first-child { width: 38mm; font-weight: bold; color: #0f2b46; }
+		</style>
+	</head>
+	<body>
+		<div class="cover">
+			<div class="eyebrow">Orbit · Feed</div>
+			<h1>Realtime Chat</h1>
+			<div class="sub">
+				A chat button, a conversation that waits for an answer, and a socket that carries the messages
+			</div>
+			<div class="meta">
+				<strong>What was built, how it works, and how it was checked</strong><br />
+				21 October 2026<br />
+				Prisma 8 contract · SvelteKit 2 · Postgres · Valkey · RFC 6455
+			</div>
+		</div>
+
+		<h2>1. The task</h2>
+		<p>
+			The task was to add a <strong>Chat button</strong> that takes the visitor into a conversation
+			with another person, and to make that conversation live: the other side writes, and it appears
+			without anybody reloading the page.
+		</p>
+		<p>
+			Seven decisions were taken before any code was written, and they shaped everything that
+			followed. They are recorded here because each one closes off a different design.
+		</p>
+
+		<table>
+			<thead>
+				<tr><th style="width: 30mm">Decision</th><th style="width: 62mm">Choice</th><th>What it decided</th></tr>
+			</thead>
+			<tbody>
+				<tr>
+					<td>How the socket is delivered</td>
+					<td>In-process, with a polling fallback</td>
+					<td>
+						The socket lives on the application's own HTTP port. If the platform's ingress does
+						not forward an upgrade, the page asks for what it has not seen instead. The chat
+						degrades, it does not break.
+					</td>
+				</tr>
+				<tr>
+					<td>What the chat token is</td>
+					<td>A secret on the conversation row</td>
+					<td>
+						Each conversation carries a random token. The token goes into the session of the
+						visitor and is checked against the database when a socket opens.
+					</td>
+				</tr>
+				<tr>
+					<td>Where the button appears</td>
+					<td>Profile and friends list</td>
+					<td>
+						Beside <em>Follow</em> on somebody else's profile, and on each card in the
+						visitor's own friends list.
+					</td>
+				</tr>
+				<tr>
+					<td>Who may start a conversation</td>
+					<td>Anybody, but a request comes first</td>
+					<td>
+						A conversation with a stranger is opened as <em>pending</em>. Both sides see it, the
+						messages are held, and the other side has to accept before anything is delivered.
+					</td>
+				</tr>
+				<tr>
+					<td>How a message travels out</td>
+					<td>Socket, with the form action behind it</td>
+					<td>
+						One way of storing a message, two ways of asking for it. A browser without a
+						socket still sends, and a browser without JavaScript still works.
+					</td>
+				</tr>
+				<tr>
+					<td>How much stays in the page</td>
+					<td>Three hundred messages</td>
+					<td>
+						Reading back through a conversation drops the newest messages out of the page, so
+						the page never grows without bound. Scrolling back to the bottom brings them back.
+					</td>
+				</tr>
+				<tr>
+					<td>Where a message is kept</td>
+					<td>Postgres, with Valkey in front of it</td>
+					<td>
+						The database is the truth. Valkey holds the recent messages of a conversation and
+						carries the announcements between the instances.
+					</td>
+				</tr>
+			</tbody>
+		</table>
+
+		<h2>2. The shape of the thing</h2>
+		<p>
+			There are four pieces, and they are deliberately kept apart so that the transport can be
+			replaced later without touching the rest.
+		</p>
+
+		<pre>
+  the browser
+  ─────────────────────────────────────────────────────────────────────────────
+  ChatButton ──► /{viewerId}/main/{partnerId}      (a link, not a script)
+                       │
+                       ▼
+  the server (SvelteKit)
+  ─────────────────────────────────────────────────────────────────────────────
+  +page.server.ts        opens the conversation, mints the token, puts it in
+                         the session, answers with the newest ten messages
+       │
+       ├── src/lib/server/chat.ts         the rules: who may talk to whom, what
+       │                                   they may read, what they may write
+       ├── src/lib/server/chat-cache.ts   the recent messages, and the channel
+       │                                   the instances announce on
+       └── src/lib/server/realtime.ts     the hub: sockets in, frames out
+                        ▲
+                        │  the 'upgrade' event of the HTTP server
+  src/lib/server/realtime-boot.ts  ── attaches the hub to the server that is
+                                    created, whichever creates it
+  src/lib/server/websocket.ts       ── the RFC 6455 implementation
+                        │
+                        ▼
+  the storage
+  ─────────────────────────────────────────────────────────────────────────────
+  Postgres    Chat, ChatParticipant, Message          the truth
+  Valkey      chat:{id}:messages    a sorted set      the recent messages
+              chat:{id}:events      pub/sub          the announcements
+		</pre>
+
+		<div class="callout">
+			<strong>The rule the whole design rests on.</strong> A route parameter says which page is
+			on screen. It never says who is acting. The acting account comes from the session, and the
+			session's identity is locked: it can only be set at sign-in, and any attempt to rewrite it
+			fails loudly rather than quietly becoming somebody else. That work was done earlier in this
+			project and is what makes the rest of this safe.
+		</div>
+
+		<h2 class="break">3. The data model</h2>
+		<p>
+			Three tables carry the conversations. Two of them were already in the contract from the
+			previous piece of work; this piece added the third and completed the other two.
+		</p>
+
+		<h3>3.1 The contract</h3>
+		<pre>
+model Chat {
+  id           Int               @id @default(autoincrement())
+  // The secret that identifies the conversation to a client. It is looked up
+  // when a socket subscribes, so it has to be unguessable. The database
+  // generates one for any chat that is created without one. The parentheses
+  // are the shape Postgres stores, and the contract has to spell it the same
+  // way or the schema check fails.
+  token        String            @unique @default(sql`(gen_random_uuid())::text`)
+  // active, pending, declined. A chat between two people who are not friends
+  // starts as pending and only opens once the other side accepts.
+  status       String            @default("active")
+  // Who asked for the chat, when it had to be asked for.
+  requesterId  Int?
+  requester    User?             @relation("RequestedChats", fields: [requesterId], references: [id])
+  participants ChatParticipant[] @relation("ChatParticipants")
+  messages     Message[]
+  createdAt    TimestamptzString @default(now())
+  updatedAt    temporal.updatedAtString()
+}
+
+// The join table behind the many-to-many between a chat and the people in
+// it. It is written out rather than left implicit, because the SQL provider
+// needs a foreign key on both sides to build the table.
+model ChatParticipant {
+  id        Int   @id @default(autoincrement())
+  chat      Chat  @relation("ChatParticipants", fields: [chatId], references: [id])
+  chatId    Int
+  user      User  @relation("ChatParticipants", fields: [userId], references: [id])
+  userId    Int
+  createdAt TimestamptzString @default(now())
+  updatedAt temporal.updatedAtString()
+
+  @@unique([chatId, userId])
+  @@index([userId])
+}
+
+model Message {
+  id        Int               @id @default(autoincrement())
+  chat      Chat              @relation(fields: [chatId], references: [id])
+  chatId    Int
+  sender    User              @relation("SentMessages", fields: [senderId], references: [id])
+  senderId  Int
+  content   String
+  createdAt TimestamptzString @default(now())
+  updatedAt temporal.updatedAtString()
+
+  @@index([chatId])
+  @@index([senderId])
+}
+		</pre>
+
+		<h3>3.2 Why the join table is written out</h3>
+		<p>
+			The first attempt was the short one: <code>participants User[]</code> on the conversation,
+			with the matching side added to the user. The contract emitter refused it, and the reason is
+			worth keeping:
+		</p>
+		<pre>
+PSL_UNSUPPORTED_FIELD_TYPE: Field "User.chats" type "Chat" is not supported in SQL PSL provider v1
+PSL_ORPHANED_BACKRELATION: Backrelation field "chat.participants" has no matching
+                          FK-side relation on model "User".
+		</pre>
+		<p>
+			The SQL provider has no implicit many-to-many. A list of accounts on one side needs a
+			foreign key on both sides, which means a join table — and an explicit one fits the rest of
+			this schema, which already spells out <code>Follow</code>, <code>CommunityMembership</code>
+			and <code>FriendRequest</code> the same way.
+		</p>
+
+		<h3>3.3 The migrations</h3>
+		<p>
+			Two migrations were authored and applied, in order. Both are additive: nothing was dropped
+			and nothing was rewritten.
+		</p>
+		<table>
+			<thead>
+				<tr><th style="width: 62mm">Migration</th><th>What it does</th></tr>
+			</thead>
+			<tbody>
+				<tr>
+					<td><code>20261021T2124_add_chat</code></td>
+					<td>
+						Creates <code>Chat</code>, <code>ChatParticipant</code> and <code>Message</code>,
+						with their unique constraint, four indexes and four foreign keys. Twelve operations.
+					</td>
+				</tr>
+				<tr>
+					<td><code>20261021T2152_add_chat_token_and_status</code></td>
+					<td>
+						Adds <code>Chat.token</code>, <code>Chat.status</code> and
+						<code>Chat.requesterId</code>, with the unique constraint on the token, the index
+						and the foreign key. Six operations.
+					</td>
+				</tr>
+			</tbody>
+		</table>
+
+		<div class="callout warn">
+			<strong>Two things that went wrong on the way, and what they taught.</strong>
+			<p>
+				<strong>The backfill.</strong> Adding a <code>NOT NULL</code> column with no default
+				makes the planner write a data transform, and a data transform has to be filled in by
+				hand. The escape was the database default:
+				<code>@default(sql`(gen_random_uuid())::text`)</code>. Postgres fills the column in for
+				every existing row, so the planner has nothing to backfill and no placeholder is left
+				behind.
+			</p>
+			<p>
+				<strong>The parentheses.</strong> The first attempt was
+				<code>gen_random_uuid()::text</code>, and the migration was refused at the verification
+				step: <em>"expected <code>gen_random_uuid()::text</code>, actual
+				<code>(gen_random_uuid())::text</code>"</em>. Postgres stores the expression with
+				brackets around the call, and the contract has to spell it the way Postgres stores it.
+				An earlier draft of the same plan also tried to recreate the <code>Follow</code> table
+				that already existed, because the <code>db</code> ref pointed at a contract from
+				before that migration. The plan was re-authored from the correct origin, and the ref
+				was advanced to the contract the database is actually at.
+			</p>
+		</div>
+
+		<h2 class="break">4. The conversation and its token</h2>
+
+		<h3>4.1 Opening one</h3>
+		<p>
+			Opening <code>/{viewerId}/main/{partnerId}</code> opens the conversation, or finds the one
+			that is already there:
+		</p>
+		<ol>
+			<li>
+				The visitor comes from the session. The section in the address has to be theirs: a link
+				to somebody else's copy is redirected to their own.
+			</li>
+			<li>
+				The two accounts are looked for in the participant table. If they are in a conversation
+				together, that is the conversation.
+			</li>
+			<li>
+				Otherwise one is created, with a fresh token. If the two are friends it opens
+				<em>active</em>. If they are not, it opens <em>pending</em>, with the visitor as the
+				person who asked.
+			</li>
+			<li>
+				The token goes into the session, and the newest ten messages come back with the page.
+			</li>
+		</ol>
+
+		<h3>4.2 The token in the session</h3>
+		<p>
+			The session grew one field. It is the conversation the visitor is in, and the token that
+			opens its socket:
+		</p>
+		<pre>
+export interface SessionData {
+	userId?: string;
+	/**
+	 * The conversation the visitor is in.
+	 *
+	 * It carries the token that opens the socket for that conversation, so
+	 * the browser does not have to be told the secret twice. The token
+	 * belongs to the conversation, not to the visitor: the other person has
+	 * the same one.
+	 */
+	chat?: {
+		token: string;
+		chatId: number;
+		partnerId: number;
+	};
+}
+		</pre>
+		<p>
+			The lock that protects the identity only guards <code>userId</code>. Writing the
+			conversation into the session is allowed, and it cannot change who the visitor is. The
+			conversation's token is a secret of the conversation: both people hold the same one, and
+			neither of them can use it to be anybody else.
+		</p>
+
+		<h3>4.3 The rules of a conversation</h3>
+		<table>
+			<thead>
+				<tr><th style="width: 30mm">State</th><th>Who can read the messages</th><th>Who can write</th></tr>
+			</thead>
+			<tbody>
+				<tr>
+					<td><strong>active</strong></td>
+					<td>Both people</td>
+					<td>Both people</td>
+				</tr>
+				<tr>
+					<td><strong>pending</strong></td>
+					<td>
+						Only the person who asked. The other side sees that a conversation was asked
+						for, and what was said is held until they accept.
+					</td>
+					<td>Only the person who asked</td>
+				</tr>
+				<tr>
+					<td><strong>declined</strong></td>
+					<td>Neither; the conversation is left out of both lists</td>
+					<td>Neither</td>
+				</tr>
+			</tbody>
+		</table>
+		<p>
+			When the other side accepts, the conversation opens and the held messages are delivered —
+			one announcement each, so the browser that was waiting sees them arrive.
+		</p>
+
+		<h2 class="break">5. The messages</h2>
+
+		<h3>5.1 Two stores, one truth</h3>
+		<p>
+			Postgres holds the messages. Valkey holds the recent ones, in a sorted set scored by the
+			message id, which is the same id the pages are built from. The id is monotonic, so the
+			score is the order of the conversation and the cursor is the same number.
+		</p>
+		<pre>
+chat:7:messages     a sorted set, score = message id
+chat:7:events       the channel the instances announce on
+		</pre>
+		<p>
+			A read tries the cache first. When the cache cannot answer the whole page, the database
+			does, and what the database read is put back into the cache for next time. The cache keeps
+			the newest five hundred messages of a conversation; the old end is what falls off.
+		</p>
+
+		<h3>5.2 The pages</h3>
+		<table>
+			<thead>
+				<tr><th style="width: 44mm">Read</th><th>How much</th><th>Where it comes from</th></tr>
+			</thead>
+			<tbody>
+				<tr><td>The page opens with</td><td>Ten messages</td><td>The cache, or the database</td></tr>
+				<tr><td>One scroll upwards</td><td>A hundred messages</td><td>The cache, or the database</td></tr>
+				<tr><td>The fallback asks for</td><td>Five hundred messages</td><td>The database</td></tr>
+			</tbody>
+		</table>
+		<p>
+			The cursor is the id of the oldest message the browser has, so the pages follow one another
+			with no gap and no repeat. The window in the browser is three hundred messages: reading
+			backwards drops the newest ones out of the page, and scrolling to the bottom brings them
+			back.
+		</p>
+
+		<div class="callout warn">
+			<strong>A bug worth recording.</strong> The database read asked for the messages below the
+			cursor and ordered them upwards, with a limit. That returns the <em>oldest</em> hundred
+			below the cursor, not the newest hundred — so a browser that scrolled back was shown the
+			beginning of the conversation instead of the part just before what it had. The query now
+			runs the other way round and the answer is put back in order afterwards. The cache had the
+			same shape of mistake: a range whose bounds were the wrong way round returns an empty
+			result in Redis, not a reversed one, so the reverse range is used there.
+		</div>
+
+		<h2 class="break">6. The socket</h2>
+
+		<h3>6.1 Why it was written by hand</h3>
+		<p>
+			The deploy copies the built output and never ships <code>node_modules</code>, so a
+			dependency in the socket server would be a boot-time failure on the platform. The server is
+			therefore written against RFC 6455 here, with nothing but <code>node:crypto</code> and
+			<code>node:http</code>: the handshake, text messages, fragmentation, ping, pong and a
+			clean close. Binary frames are refused, and a frame that breaks the rules gets the
+			connection closed with the matching status code.
+		</p>
+
+		<h3>6.2 The handshake</h3>
+		<pre>
+GET /ws?token=… HTTP/1.1
+Upgrade: websocket
+Connection: Upgrade
+Sec-WebSocket-Key: …
+Sec-WebSocket-Version: 13
+Cookie: feed_session=…
+
+HTTP/1.1 101 Switching Protocols
+Upgrade: websocket
+Connection: Upgrade
+Sec-WebSocket-Accept: …
+		</pre>
+		<p>
+			Two things have to line up before the handshake is answered: the token has to be a
+			conversation of this application's, and the session cookie has to belong to somebody who
+			takes part in it. A token on its own is not enough, and neither is a session on its own.
+		</p>
+		<table>
+			<thead>
+				<tr><th style="width: 52mm">What the handshake carries</th><th>What happens without it</th></tr>
+			</thead>
+			<tbody>
+				<tr><td>No session cookie</td><td>401, the socket is closed</td></tr>
+				<tr><td>A session of a stranger</td><td>403, the socket is closed</td></tr>
+				<tr><td>A token nobody knows</td><td>404, the socket is closed</td></tr>
+			</tbody>
+		</table>
+
+		<h3>6.3 The frames</h3>
+		<p>Everything on the wire is a JSON object with a <code>type</code>.</p>
+		<table>
+			<thead>
+				<tr><th style="width: 22mm">Direction</th><th style="width: 30mm">Frame</th><th>What it carries</th></tr>
+			</thead>
+			<tbody>
+				<tr><td>Browser → server</td><td><code>send</code></td><td>The text of the message, and a client-side id to match the answer to</td></tr>
+				<tr><td>Browser → server</td><td><code>ping</code></td><td>A keep-alive</td></tr>
+				<tr><td>Server → browser</td><td><code>ready</code></td><td>The conversation, the other person and the state of the conversation</td></tr>
+				<tr><td>Server → browser</td><td><code>message</code></td><td>A message that was written</td></tr>
+				<tr><td>Server → browser</td><td><code>sent</code></td><td>The message that came back from the server, with the client-side id</td></tr>
+				<tr><td>Server → browser</td><td><code>request</code></td><td>Somebody asked to talk; the conversation is still waiting</td></tr>
+				<tr><td>Server → browser</td><td><code>error</code></td><td>Why a frame was refused</td></tr>
+				<tr><td>Server → browser</td><td><code>pong</code></td><td>The answer to a ping</td></tr>
+			</tbody>
+		</table>
+		<p>
+			A frame the browser does not recognise is ignored, so the protocol can grow without
+			breaking a socket that is already open.
+		</p>
+
+		<h3>6.4 How a message reaches the other person</h3>
+		<pre>
+  browser A                the server                 browser B
+     │                        │                          │
+     │ ── "send" ───────────► │                          │
+     │                        │  write to Postgres        │
+     │                        │  put into the cache       │
+     │                        │  announce on the channel  │
+     │                        │ ───────────────────────► │  (every instance
+     │ ◄── "sent" ─────────── │                          │   that holds a
+     │                        │                          │   socket for it)
+     │ ◄── "message" ──────── │ ◄── "message" ───────────│
+		</pre>
+		<p>
+			The announcement goes through the channel in Valkey rather than straight to the sockets of
+			the process, which is what makes the feature work when the application runs in more than
+			one place: every instance holding a socket for the conversation hears about the message
+			and pushes it to its own clients. The writer hears its own announcement too, so there is
+			one path and not two.
+		</p>
+
+		<h3>6.5 One connection, one job</h3>
+		<p>
+			A connection that has subscribed to a channel cannot run any other command, so the
+			listening happens on a connection of its own — a duplicate of the application's. Without
+			it, the first subscription would take the whole application offline for Valkey, which is
+			exactly what happened the first time.
+		</p>
+
+		<h2 class="break">7. The browser</h2>
+
+		<h3>7.1 The window</h3>
+		<p>
+			The chat window is a component of its own, at
+			<code>src/routes/[id]/main/components/ChatWindow.svelte</code>, and it knows nothing about
+			how a message arrives. It is handed the conversation, the other person, the token and the
+			messages that are on screen, and it keeps its own list.
+		</p>
+		<ul>
+			<li>The socket opens when the window opens, and the address carries the token.</li>
+			<li>A message that arrives is added to the list, and the page scrolls to it.</li>
+			<li>
+				A message the browser has already seen is ignored, so the answer that comes back to
+				the sender and the announcement it hears do not double it.
+			</li>
+			<li>Scrolling to the top asks for the hundred messages before the oldest one on screen.</li>
+			<li>
+				The scroll position is put back afterwards, so the message that was being read stays
+				under the cursor.
+			</li>
+		</ul>
+
+		<h3>7.2 Sending</h3>
+		<p>
+			When the socket is open the message goes through it and the form is cancelled. When it is
+			not, the form action carries it. Both write through the same place on the server, so a
+			message is a message whichever way it arrived — and a browser with no JavaScript at all
+			still sends.
+		</p>
+
+		<h3>7.3 The fallback</h3>
+		<p>
+			When the socket cannot be opened, the page says so and asks for what it has not seen:
+		</p>
+		<pre>
+GET /{viewerId}/main/{partnerId}/messages?after={id}
+		</pre>
+		<p>
+			It is the same conversation, the same rules and the same session, and it answers with the
+			messages that came after the cursor. The page asks every four seconds until the socket
+			comes up.
+		</p>
+
+		<h2 class="break">8. The build and the deploy</h2>
+		<p>
+			This is where the work was hardest, and the reason is worth telling in full, because the
+			obvious approaches do not work.
+		</p>
+
+		<h3>8.1 What the platform does with the build</h3>
+		<p>
+			The application is deployed through Prisma Composer as a Node service:
+		</p>
+		<pre>
+// service.ts
+build: node({ module: import.meta.url, dir: "./build", entry: "index.js" })
+		</pre>
+		<p>
+			For a directory build, the platform copies the whole directory and follows the entry's
+			static dependency graph, staging the files it needs beside it. So a module in the build
+			that is imported by the entry is deployed with everything it needs — but a module that
+			<em>is not</em> imported by the entry is not deployed at all.
+		</p>
+
+		<h3>8.2 The first approach, and why it failed</h3>
+		<p>
+			The first attempt published the realtime server as a module of the built output from a
+			build plugin, and patched the entry to import it. The module was written; the entry was
+			patched; the build was run. The module was not in the deployed output.
+		</p>
+		<p>
+			The reason is that the Node adapter does not deploy the build the Vite plugin wrote. It
+			runs a <em>second</em> bundling pass over its own entry template and the SvelteKit server
+			output, and that pass only includes what the entry imports. A module nobody imports is
+			left behind.
+		</p>
+
+		<h3>8.3 The approach that works</h3>
+		<p>
+			The realtime server rides in the server's own module graph, and the entry is taught about
+			it where the entry is:
+		</p>
+		<pre>
+// src/lib/server/realtime-boot.ts
+import http from 'node:http';
+import { attachRealtimeServer } from '$lib/server/realtime';
+
+const createServer: CreateServer = http.createServer;
+
+http.createServer = function createServerWithRealtime(
+	this: unknown,
+	...args: Parameters<CreateServer>
+) {
+	const server = createServer.apply(this, args);
+	attachRealtimeServer(server);
+	return server;
+} as CreateServer;
+		</pre>
+		<p>
+			The adapter creates the HTTP server in its entry file, after the server modules have been
+			loaded, and the framework never hands that server to the application. There is no other
+			way to reach it, so the one function that makes a server is wrapped instead: the realtime
+			server is attached to the server the moment it is made.
+		</p>
+		<p>
+			The order works because the hooks are loaded while the server starts, and the adapter
+			creates the HTTP server after that. The hooks are in the server's module graph, so the
+			realtime server is in the deployed output and the platform traces it with everything else.
+			If the adapter ever changed the order, the wrapper would find no server to attach to, and
+			the chat would fall back to polling — which is why the page has one.
+		</p>
+
+		<h4>The chain, in the built output</h4>
+		<pre>
+build/index.js                      the adapter's entry
+  └─ build/server/chunks/handler-*.js
+       └─ build/server/chunks/index.js-*.js        the SvelteKit server
+            └─ (at run time) build/server/chunks/entries/hooks.server.js-*.js
+                 └─ src/lib/server/realtime-boot.ts   the wrapper
+                      └─ src/lib/server/realtime.ts  the hub
+		</pre>
+
+		<h3>8.4 The development server</h3>
+		<p>
+			The development server is made before the application is loaded, so the same trick cannot
+			reach it from there. A small plugin in <code>vite.config.ts</code> loads the realtime
+			module through the server pipeline and attaches it to the development server directly.
+			Only the realtime path is taken over, so the socket the development server keeps for hot
+			reloading keeps working.
+		</p>
+
+		<h2 class="break">9. The rules, and where each one is held</h2>
+		<table>
+			<thead>
+				<tr><th style="width: 58mm">Rule</th><th style="width: 44mm">Held in</th><th>How it is enforced</th></tr>
+			</thead>
+			<tbody>
+				<tr>
+					<td>The acting account comes from the session</td>
+					<td><code>session.ts</code></td>
+					<td>The session's identity is locked; only the sign-in route may set it</td>
+				</tr>
+				<tr>
+					<td>The section in the address is the visitor's own</td>
+					<td>The route's load and actions</td>
+					<td>A foreign id is redirected; a form post aimed elsewhere is refused</td>
+				</tr>
+				<tr>
+					<td>Only friends may be written to, once the conversation is open</td>
+					<td><code>chat.ts</code></td>
+					<td>The state of the conversation decides it, and it is read again for every message</td>
+				</tr>
+				<tr>
+					<td>The messages of a waiting conversation are held</td>
+					<td><code>chat.ts</code></td>
+					<td>Only the person who asked can see them, and nothing is announced until it opens</td>
+				</tr>
+				<tr>
+					<td>A socket proves both the conversation and the person</td>
+					<td><code>realtime.ts</code></td>
+					<td>The token is looked up, and the visitor has to be in the conversation</td>
+				</tr>
+				<tr>
+					<td>A message is never stored twice</td>
+					<td>The browser</td>
+					<td>Messages are matched by their id, so the answer and the announcement cannot double one</td>
+				</tr>
+				<tr>
+					<td>The friends panel hands over the visitor's own friends</td>
+					<td>The action</td>
+					<td>The list is read with the visitor's id, never with one from the address</td>
+				</tr>
+			</tbody>
+		</table>
+
+		<h2 class="break">10. What was checked</h2>
+		<p>
+			Four suites were written. They run against the real database, the real Valkey and the real
+			built application; none of them mock the parts that matter.
+		</p>
+
+		<h3>10.1 The frames of the socket (22 checks)</h3>
+		<p>
+			The handshake, the accept key, the refusal of a bad version or a missing key, text
+			messages, a message split over three frames, ping and pong, the close handshake, the
+			refusal of an unmasked or a binary frame, and the three length encodings a message can
+			use.
+		</p>
+
+		<h3>10.2 The realtime server against the built application (11 checks)</h3>
+		<pre>
+ok   the conversation page opens
+ok   the page carries a chat token
+ok   both people reach the same conversation
+ok   the socket opens
+ok   the socket is greeted
+ok   the other person can open it too
+ok   the sender is told the message was sent
+ok   the other person receives the message
+ok   the message is not sent twice to the sender
+ok   a socket without a session is refused
+ok   a socket with an unknown token is refused
+		</pre>
+		<p>
+			Run against the built output on a port of its own, and again against the development
+			server, with the same result.
+		</p>
+
+		<h3>10.3 The rules of a conversation (18 checks)</h3>
+		<pre>
+ok   the conversation opens
+ok   it waits for an answer
+ok   the other side sees the same conversation
+ok   the other side is asked to answer
+ok   the person who asked may write
+ok   the held message is not shown to the other side
+ok   the other side may not write yet
+ok   the other side can accept
+ok   the held message arrives once it is accepted
+ok   the page opens with ten messages
+ok   a page without a cursor is refused
+ok   a page of older messages comes back
+ok   the page is older than the cursor
+ok   the page says there is more
+ok   the next page follows without a gap
+ok   the last page is the rest of the conversation
+ok   the endpoint answers
+ok   it answers with nothing when there is nothing new
+ok   it answers with everything after an early cursor
+ok   every message in the answer is newer than the cursor
+ok   a guest gets nothing from the endpoint
+		</pre>
+
+		<h3>10.4 The rest of the project</h3>
+		<ul>
+			<li><code>svelte-check</code>: 699 files, 0 errors.</li>
+			<li>The build is clean, and the built server answers on a port of its own.</li>
+			<li>
+				The earlier work still holds: the session's identity is locked, the connection actions
+				are refused on somebody else's profile, and the friends panel hands over the visitor's
+				own friends.
+			</li>
+			<li>
+				The database and Valkey were left exactly as they were found: no test conversations, no
+				test messages, no cache entries.
+			</li>
+		</ul>
+
+		<h2 class="break">11. The files</h2>
+		<h3>11.1 New</h3>
+		<table>
+			<thead>
+				<tr><th style="width: 78mm">File</th><th style="width: 14mm">Lines</th><th>What it is</th></tr>
+			</thead>
+			<tbody>
+				<tr><td><code>src/lib/server/chat.ts</code></td><td>490</td><td>The rules of a conversation: opening one, reading, writing, accepting</td></tr>
+				<tr><td><code>src/lib/server/chat-cache.ts</code></td><td>170</td><td>The recent messages, and the channel the instances announce on</td></tr>
+				<tr><td><code>src/lib/server/websocket.ts</code></td><td>317</td><td>The RFC 6455 server, written here so the build stays whole</td></tr>
+				<tr><td><code>src/lib/server/realtime.ts</code></td><td>279</td><td>The hub: the sockets, the frames, the announcements</td></tr>
+				<tr><td><code>src/lib/server/realtime-boot.ts</code></td><td>33</td><td>Attaches the hub to the HTTP server, whichever creates it</td></tr>
+				<tr><td><code>src/lib/types/chat.ts</code></td><td>125</td><td>The types the server and the browser share, and the frames</td></tr>
+				<tr><td><code>src/lib/components/ChatButton.svelte</code></td><td>34</td><td>The button that opens a conversation</td></tr>
+				<tr><td><code>src/routes/[id]/main/components/ChatWindow.svelte</code></td><td>456</td><td>The chat window</td></tr>
+				<tr><td><code>src/routes/[id]/main/[chatId]/+page.server.ts</code></td><td>227</td><td>The conversation page: opening, sending, paging, accepting</td></tr>
+				<tr><td><code>src/routes/[id]/main/[chatId]/+page.svelte</code></td><td>29</td><td>The conversation page</td></tr>
+				<tr><td><code>src/routes/[id]/main/[chatId]/messages/+server.ts</code></td><td>38</td><td>The fallback: the messages that came after a cursor</td></tr>
+				<tr><td><code>src/routes/[id]/main/+page.svelte</code></td><td>80</td><td>The list of conversations</td></tr>
+				<tr><td><code>src/routes/[id]/main/+page.server.ts</code></td><td>21</td><td>The list of conversations</td></tr>
+			</tbody>
+		</table>
+
+		<h3>11.2 Changed</h3>
+		<table>
+			<thead>
+				<tr><th style="width: 78mm">File</th><th>What changed</th></tr>
+			</thead>
+			<tbody>
+				<tr>
+					<td><code>prisma/contract.prisma</code></td>
+					<td>The token, the state and the requester on the conversation</td>
+				</tr>
+				<tr>
+					<td><code>prisma/contract.json</code>, <code>contract.d.ts</code></td>
+					<td>Re-emitted from the contract</td>
+				</tr>
+				<tr>
+					<td><code>migrations/…add_chat…</code></td>
+					<td>Two migrations, and the snapshots they need</td>
+				</tr>
+				<tr>
+					<td><code>src/lib/server/session.ts</code></td>
+					<td>The conversation in the session, and a way to read a session out of a raw cookie header</td>
+				</tr>
+				<tr>
+					<td><code>src/lib/server/valkey.ts</code></td>
+					<td>The connection that listens, apart from the one that works</td>
+				</tr>
+				<tr>
+					<td><code>src/hooks.server.ts</code></td>
+					<td>Starts the realtime server with the server it lives on</td>
+				</tr>
+				<tr>
+					<td><code>src/lib/components/FriendOrNeutralCard.svelte</code></td>
+					<td>The card opens the conversation</td>
+				</tr>
+				<tr>
+					<td><code>src/routes/[id]/UserProfile/…</code></td>
+					<td>The button beside Follow, and the ids the cards need</td>
+				</tr>
+				<tr>
+					<td><code>vite.config.ts</code></td>
+					<td>The plugin that attaches the realtime server to the development server</td>
+				</tr>
+				<tr>
+					<td><code>src/lib/limits.ts</code></td>
+					<td>The length of a message</td>
+				</tr>
+			</tbody>
+		</table>
+
+		<h2 class="break">12. What is not done, and what comes next</h2>
+		<h3>12.1 Left out on purpose</h3>
+		<ul>
+			<li>
+				<strong>Notifications.</strong> A message that arrives while the tab is in the
+				background is shown when the tab comes back. There is no push notification and no
+				sound.
+			</li>
+			<li>
+				<strong>Read receipts.</strong> Nothing records that a message has been read, so the
+				unread count is not there yet.
+			</li>
+			<li>
+				<strong>Typing.</strong> The protocol has room for it — a frame the browser does not
+				recognise is ignored — but nothing sends it yet.
+			</li>
+			<li>
+				<strong>Deleting a message.</strong> There is no way to take a message back.
+			</li>
+			<li>
+				<strong>More than one conversation at a time.</strong> The session holds the
+				conversation the visitor is in. Two tabs on two conversations at once would fight over
+				it; the token in the address is what the socket uses, so the sockets work, but the
+				session's copy would be the last one opened.
+			</li>
+		</ul>
+
+		<h3>12.2 The parts to be careful about</h3>
+		<ul>
+			<li>
+				<strong>The wrapper around <code>http.createServer</code>.</strong> It is the one piece
+				of this work that depends on how the adapter starts its server. If the adapter changes,
+				the wrapper finds no server, and the chat falls back to polling. That is a quiet
+				failure by design, and it is the first thing to check if the socket stops working after
+				an upgrade.
+			</li>
+			<li>
+				<strong>Whether the platform's ingress forwards an upgrade.</strong> This could not be
+				settled from the code, which is why the fallback exists. It is worth one test against
+				the deployed branch: open the chat in two browsers and send a message.
+			</li>
+			<li>
+				<strong>The cache is a cache.</strong> It is never the truth, and a message that is
+				written is in the database before it is in the cache.
+			</li>
+		</ul>
+
+		<h3>12.3 Where the websocket work goes next</h3>
+		<p>
+			The protocol is in place and the transport is finished, so what is left is the
+			conversation around it:
+		</p>
+		<ol>
+			<li>Unread counts, which need a read receipt in the schema and a <code>read</code> frame.</li>
+			<li>Typing, which needs a frame and a timer on both sides.</li>
+			<li>Delivery receipts, which need a column on the message and a frame.</li>
+			<li>
+				Attachments, which need a bucket and a size limit, and the same treatment the posts
+				already get.
+			</li>
+			<li>
+				Keeping the announcements across more than one instance without a single point of
+				failure — the channel is in Valkey now, which is the right shape, but the ordering of
+				the messages is not guaranteed across instances.
+			</li>
+		</ol>
+
+		<div class="callout good">
+			<strong>Where it ended up.</strong> A button on somebody's profile opens a conversation.
+			The conversation is a row in the database with a secret on it. The secret goes into the
+			session and opens a socket. The socket carries the messages both ways, without anybody
+			reloading anything, and every write goes to the database first. If the socket cannot be
+			opened — because the platform does not forward upgrades, or because the visitor is on a
+			network that does not — the page asks for what it has not seen and carries on.
+		</div>
+
+		<p class="small" style="margin-top: 12mm">
+			Orbit · Feed — realtime chat. Written against the decisions of 21 October 2026.
+		</p>
+	</body>
+</html>

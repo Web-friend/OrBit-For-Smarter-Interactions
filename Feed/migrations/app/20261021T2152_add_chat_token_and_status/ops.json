@@ -1,0 +1,251 @@
+[
+  {
+    "id": "column.public.Chat.requesterId",
+    "label": "Add column \"requesterId\" to \"Chat\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "requesterId",
+        "table": "Chat"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"requesterId\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Chat",
+          "requesterId"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"requesterId\"",
+        "sql": "ALTER TABLE \"public\".\"Chat\" ADD COLUMN \"requesterId\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"requesterId\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Chat",
+          "requesterId"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.Chat.status",
+    "label": "Add column \"status\" to \"Chat\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "status",
+        "table": "Chat"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"status\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Chat",
+          "status"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"status\"",
+        "sql": "ALTER TABLE \"public\".\"Chat\" ADD COLUMN \"status\" text DEFAULT 'active' NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"status\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Chat",
+          "status"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.Chat.token",
+    "label": "Add column \"token\" to \"Chat\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "token",
+        "table": "Chat"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"token\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Chat",
+          "token"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"token\"",
+        "sql": "ALTER TABLE \"public\".\"Chat\" ADD COLUMN \"token\" text DEFAULT ((gen_random_uuid())::text) NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"token\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Chat",
+          "token"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.Chat.Chat_token_key",
+    "label": "Add unique constraint on \"Chat\" (token)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "Chat_token_key",
+        "table": "Chat"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"Chat_token_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Chat_token_key",
+          "public",
+          "\"public\".\"Chat\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"Chat_token_key\"",
+        "sql": "ALTER TABLE \"public\".\"Chat\" ADD CONSTRAINT \"Chat_token_key\" UNIQUE (\"token\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"Chat_token_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Chat_token_key",
+          "public",
+          "\"public\".\"Chat\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Chat.Chat_requesterId_idx_a5f4af92",
+    "label": "Create index \"Chat_requesterId_idx_a5f4af92\" on \"Chat\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Chat_requesterId_idx_a5f4af92",
+        "table": "Chat"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Chat_requesterId_idx_a5f4af92\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Chat_requesterId_idx_a5f4af92\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Chat_requesterId_idx_a5f4af92\"",
+        "sql": "CREATE INDEX \"Chat_requesterId_idx_a5f4af92\" ON \"public\".\"Chat\" (\"requesterId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Chat_requesterId_idx_a5f4af92\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Chat_requesterId_idx_a5f4af92\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Chat.Chat_requesterId_fkey",
+    "label": "Add foreign key \"Chat_requesterId_fkey\" on \"Chat\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Chat_requesterId_fkey",
+        "table": "Chat"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Chat_requesterId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Chat_requesterId_fkey",
+          "public",
+          "\"public\".\"Chat\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Chat_requesterId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Chat\"\nADD CONSTRAINT \"Chat_requesterId_fkey\"\nFOREIGN KEY (\"requesterId\")\nREFERENCES \"public\".\"User\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Chat_requesterId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Chat_requesterId_fkey",
+          "public",
+          "\"public\".\"Chat\""
+        ]
+      }
+    ]
+  }
+]

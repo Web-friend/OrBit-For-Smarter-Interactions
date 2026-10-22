@@ -1,5 +1,5 @@
 import { n as getViewerId } from "../../../../chunks/session.js";
-import { c as getFriends } from "../../../../chunks/social.js";
+import { d as listConversations } from "../../../../chunks/chat.js";
 import { redirect } from "@sveltejs/kit";
 //#region src/routes/[id]/main/+page.server.ts
 var load = async ({ params, locals }) => {
@@ -8,7 +8,7 @@ var load = async ({ params, locals }) => {
 	if (Number(params.id) !== viewerId) throw redirect(303, `/${viewerId}/main`);
 	return {
 		viewerId,
-		friends: await getFriends(viewerId)
+		chats: await listConversations(viewerId)
 	};
 };
 //#endregion

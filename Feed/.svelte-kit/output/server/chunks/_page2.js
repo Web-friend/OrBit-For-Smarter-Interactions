@@ -1,10 +1,12 @@
 import { n as derived, r as ensure_array_like, s as spread_props, t as attr_class, x as escape_html, y as attr } from "./server.js";
 import "./forms.js";
 import { t as PostCard } from "./PostCard.js";
+import { t as ChatButton } from "./ChatButton.js";
 //#region src/routes/[id]/UserProfile/components_Profile/Profile/+page.svelte
 function _page($$renderer, $$props) {
 	$$renderer.component(($$renderer) => {
-		let { profile, posts, stats, profileId, isOwner, viewerFollowsProfile, canFollow } = $$props;
+		/** The account looking at the profile. */
+		let { profile, posts, stats, profileId, viewerId, isOwner, viewerFollowsProfile, canFollow } = $$props;
 		let bioExpanded = false;
 		const statItems = derived(() => [
 			{
@@ -49,6 +51,15 @@ function _page($$renderer, $$props) {
 		if (canFollow) $$renderer.push(`<!--[0--><form method="POST"${attr("action", viewerFollowsProfile ? "?/unfollow" : "?/follow")}><input type="hidden" name="userId"${attr("value", profileId)}/> <button type="submit"${attr_class(`btn ${viewerFollowsProfile ? "preset-tonal" : "preset-filled-primary-500"}`)}>${escape_html(viewerFollowsProfile ? "Unfollow" : "Follow")}</button></form>`);
 		else if (isOwner) $$renderer.push(`<!--[1--><p class="text-xs text-surface-400">This is your profile.</p>`);
 		else $$renderer.push("<!--[-1-->");
+		$$renderer.push(`<!--]--> `);
+		if (!isOwner) {
+			$$renderer.push("<!--[0-->");
+			ChatButton($$renderer, {
+				viewerId,
+				userId: profileId,
+				label: "Message"
+			});
+		} else $$renderer.push("<!--[-1-->");
 		$$renderer.push(`<!--]--></div></div></div> <ul aria-label="Profile statistics" class="flex w-full flex-wrap items-center gap-x-6 gap-y-5 text-center text-sm text-surface-200"><!--[-->`);
 		const each_array_1 = ensure_array_like(statItems());
 		for (let $$index_1 = 0, $$length = each_array_1.length; $$index_1 < $$length; $$index_1++) {

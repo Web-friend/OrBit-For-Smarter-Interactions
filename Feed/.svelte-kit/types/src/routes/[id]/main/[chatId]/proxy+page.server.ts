@@ -1,34 +1,40 @@
 // @ts-nocheck
-import { fail, redirect } from '@sveltejs/kit';
+import { fail, redirect, type ActionFailure } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import { getViewerId } from '$lib/server/session';
-import { getChatMessages, saveChatMessage } from '$lib/server/chat';
-import { getFriends } from '$lib/server/social';
+import { getViewerId, rememberChat } from '$lib/server/session';
+import {
+	acceptChat,
+	canSendMessages,
+	declineChat,
+	findChatBetween,
+	getOrCreateChat,
+	INITIAL_MESSAGE_COUNT,
+	PAGE_SIZE,
+	readMessages,
+	writeMessage
+} from '$lib/server/chat';
+import { getViewerFriends } from '$lib/server/chat';
 import { MAX_MESSAGE_LENGTH } from '$lib/limits';
 import type { ChatPageData } from '$lib/types/chat';
+
+/** The columns of a conversation row, as the queries hand them back. */
+type ChatRow = {
+	id: number;
+	token: string;
+	status: string;
+	requesterId: number | null;
+	createdAt: string;
+	updatedAt: string;
+};
 
 /**
  * The conversation the page is showing.
  *
- * The route carries two ids: `[id]` is the account the section belongs to and
- * `[chatId]` is the person being talked to. The first one has to be the
- * visitor, because the section is theirs; the second one has to be one of
- * their friends, because a conversation is a conversation with a friend.
- *
- * Returns the id of the other person, or `null` when the route does not
- * describe a conversation at all.
+ * The route carries two ids: `[id]` is the account the section belongs to
+ * and `[chatId]` is the person being talked to. The first one has to be the
+ * visitor, because the section is theirs; the second one is the other side
+ * of the conversation.
  */
-function resolveConversation(
-	params: { id: string; chatId: string },
-	viewerId: number
-): number | null {
-	const chatId = Number(params.chatId);
-	if (!Number.isInteger(chatId) || chatId <= 0) return null;
-	if (chatId === viewerId) return null;
-
-	return chatId;
-}
-
 export const load = async ({ params, locals }: Parameters<PageServerLoad>[0]): Promise<ChatPageData> => {
 	const viewerId = getViewerId(locals);
 	if (viewerId === null) throw redirect(303, '/Auth');
@@ -39,25 +45,76 @@ export const load = async ({ params, locals }: Parameters<PageServerLoad>[0]): P
 		throw redirect(303, `/${viewerId}/main/${params.chatId}`);
 	}
 
-	const chatId = resolveConversation(params, viewerId);
-	if (chatId === null) throw redirect(303, `/${viewerId}/main`);
+	const partnerId = Number(params.chatId);
+	if (!Number.isInteger(partnerId) || partnerId <= 0 || partnerId === viewerId) {
+		throw redirect(303, `/${viewerId}/main`);
+	}
 
-	// The friend list holds the accepted connections, so it answers both
-	// questions at once: who the other person is, and whether there is a
-	// conversation with them at all.
-	const friends = await getFriends(viewerId);
-	const partner = friends.find((friend) => friend.id === chatId);
-	if (!partner) throw redirect(303, `/${viewerId}/main`);
+	// The conversation is opened here, if it is not open already. The token
+	// that goes with it is put in the session, so the socket handshake can
+	// prove which conversation it opens.
+	const { chat, partner, status } = await getOrCreateChat(viewerId, partnerId);
+	await rememberChat(locals, { token: chat.token, chatId: chat.id, partnerId: partner.id });
 
-	const messages = await getChatMessages(viewerId, chatId);
+	const { messages } = await readMessages(chat, viewerId, { limit: INITIAL_MESSAGE_COUNT });
 
 	return {
 		viewerId,
-		chatId,
+		chatId: chat.id,
 		partner,
-		messages
+		status,
+		token: chat.token,
+		messages,
+		requested: chat.requesterId === viewerId,
+		canSend: canSendMessages(chat, viewerId)
 	};
 };
+
+/**
+ * The conversation the action is about, with the visitor's own view of it.
+ *
+ * A conversation that does not involve the visitor is refused, so a form
+ * post cannot be aimed at somebody else's conversation. The refusal is
+ * returned rather than thrown: a thrown failure is an error, and this is
+ * not one.
+ */
+type ConversationResult =
+	| { ok: true; viewerId: number; chat: ChatRow }
+	| { ok: false; failure: ActionFailure<{ success: false; message: string }> };
+
+async function conversationFor(
+	params: { id: string; chatId: string },
+	locals: App.Locals
+): Promise<ConversationResult> {
+	const viewerId = getViewerId(locals);
+	if (viewerId === null) {
+		return { ok: false, failure: fail(401, { success: false, message: 'Sign in to continue.' }) };
+	}
+	if (Number(params.id) !== viewerId) {
+		return {
+			ok: false,
+			failure: fail(403, { success: false, message: 'This conversation is not yours.' })
+		};
+	}
+
+	const partnerId = Number(params.chatId);
+	if (!Number.isInteger(partnerId) || partnerId <= 0) {
+		return {
+			ok: false,
+			failure: fail(400, { success: false, message: 'That conversation is not valid.' })
+		};
+	}
+
+	const chat = await findChatBetween(viewerId, partnerId);
+	if (!chat) {
+		return {
+			ok: false,
+			failure: fail(404, { success: false, message: 'That conversation is no longer there.' })
+		};
+	}
+
+	return { ok: true, viewerId, chat };
+}
 
 export const actions = {
 	/**
@@ -72,36 +129,27 @@ export const actions = {
 			return fail(401, { message: 'Sign in to see your friends.' });
 		}
 
-		return { success: true, friends: await getFriends(viewerId) };
+		return { success: true, friends: await getViewerFriends(viewerId) };
 	},
 
 	/**
-	 * Sends a message to the person in the conversation.
+	 * Sends a message.
 	 *
-	 * The message is stored and the page is reloaded with it. The websocket
-	 * layer that comes later will push the same message into the window
-	 * instead.
+	 * This is the way out for a browser whose socket is not open, and the
+	 * way the socket falls back to when the page is opened without it. The
+	 * socket and this action write through the same function, so a message
+	 * is a message whichever way it arrived.
 	 */
 	sendMessage: async ({ request, params, locals }: import('./$types').RequestEvent) => {
-		const viewerId = getViewerId(locals);
-		if (viewerId === null) {
-			return fail(401, { success: false, message: 'Sign in to send a message.' });
-		}
+		const conversation = await conversationFor(params, locals);
+		if (!conversation.ok) return conversation.failure;
+		const { viewerId, chat } = conversation;
 
-		if (Number(params.id) !== viewerId) {
-			return fail(403, { success: false, message: 'This conversation is not yours.' });
-		}
-
-		const chatId = resolveConversation(params, viewerId);
-		if (chatId === null) {
-			return fail(400, { success: false, message: 'That conversation is not valid.' });
-		}
-
-		// A message only goes to a friend. The list of accepted connections is
-		// the check, so a request cannot open a conversation with a stranger.
-		const friends = await getFriends(viewerId);
-		if (!friends.some((friend) => friend.id === chatId)) {
-			return fail(403, { success: false, message: 'You can only message your friends.' });
+		if (!canSendMessages(chat, viewerId)) {
+			return fail(403, {
+				success: false,
+				message: 'You cannot write in this conversation yet.'
+			});
 		}
 
 		const formData = await request.formData();
@@ -117,12 +165,65 @@ export const actions = {
 		}
 
 		try {
-			const message = await saveChatMessage(viewerId, chatId, viewerId, body);
+			const message = await writeMessage(chat, viewerId, body);
 			return { success: true, message };
 		} catch (cause) {
 			console.error('Could not store the chat message:', cause);
 			return fail(503, { success: false, message: 'Could not send the message. Please try again.' });
 		}
+	},
+
+	/**
+	 * The page of messages before the oldest one on screen.
+	 *
+	 * The cursor is the id of the oldest message the browser has, so the
+	 * pages follow one another without a gap and without a repeat.
+	 */
+	loadOlder: async ({ request, params, locals }: import('./$types').RequestEvent) => {
+		const conversation = await conversationFor(params, locals);
+		if (!conversation.ok) return conversation.failure;
+		const { viewerId, chat } = conversation;
+
+		const formData = await request.formData();
+		const before = Number(formData.get('before'));
+		if (!Number.isInteger(before) || before <= 0) {
+			return fail(400, { success: false, message: 'That page is not valid.' });
+		}
+
+		const { messages, hasMore } = await readMessages(chat, viewerId, {
+			before,
+			limit: PAGE_SIZE
+		});
+
+		return { success: true, messages, hasMore };
+	},
+
+	/** Opens a conversation that was waiting for an answer. */
+	acceptChat: async ({ params, locals }: import('./$types').RequestEvent) => {
+		const conversation = await conversationFor(params, locals);
+		if (!conversation.ok) return conversation.failure;
+		const { viewerId, chat } = conversation;
+
+		const updated = await acceptChat(chat.id, viewerId);
+		if (!updated) {
+			return fail(404, { success: false, message: 'That conversation is no longer there.' });
+		}
+
+		return { success: true, status: 'active' };
+	},
+
+	/** Turns a conversation down. */
+	declineChat: async ({ params, locals }: import('./$types').RequestEvent) => {
+		const conversation = await conversationFor(params, locals);
+		if (!conversation.ok) return conversation.failure;
+		const { viewerId, chat } = conversation;
+
+		const updated = await declineChat(chat.id, viewerId);
+		if (!updated) {
+			return fail(404, { success: false, message: 'That conversation is no longer there.' });
+		}
+
+		return { success: true, status: 'declined' };
 	}
 };
 ;null as any as Actions;

@@ -1,5 +1,5 @@
 import { env } from '$env/dynamic/private';
-import type { IronSession, SessionOptions } from 'iron-session';
+import { getIronSession, type CookieJar, type IronSession, type SessionOptions } from 'iron-session';
 
 const password = env.SESSION_PASSWORD;
 
@@ -9,6 +9,19 @@ if (!password || password.length < 32) {
 
 export interface SessionData {
 	userId?: string;
+	/**
+	 * The conversation the visitor is in.
+	 *
+	 * It carries the token that opens the socket for that conversation, so
+	 * the browser does not have to be told the secret twice. The token
+	 * belongs to the conversation, not to the visitor: the other person has
+	 * the same one.
+	 */
+	chat?: {
+		token: string;
+		chatId: number;
+		partnerId: number;
+	};
 }
 
 export function getSessionOptions(secure: boolean): SessionOptions {
@@ -108,4 +121,75 @@ export function getViewerId(locals: App.Locals): number | null {
 
 	const viewerId = Number(stored);
 	return Number.isInteger(viewerId) && viewerId > 0 ? viewerId : null;
+}
+
+/**
+ * Remembers the conversation the visitor is in, and its token.
+ *
+ * The token is written into the session so the socket handshake can prove
+ * which conversation it is opening. The identity of the session is not
+ * touched: this only records where the visitor is.
+ */
+export async function rememberChat(
+	locals: App.Locals,
+	chat: NonNullable<SessionData['chat']>
+): Promise<void> {
+	locals.session.chat = chat;
+	await locals.session.save();
+}
+
+/**
+ * Reads the session out of a raw `Cookie` header.
+ *
+ * A socket handshake carries the cookies of the browser but no request
+ * object, so the session is read from the header directly. The jar it
+ * builds never writes: a handshake cannot change a session.
+ */
+export async function readSessionFromCookieHeader(
+	header: string | undefined
+): Promise<SessionData | null> {
+	if (!header) return null;
+
+	const cookies = parseCookieHeader(header);
+	const jar: CookieJar = {
+		read: (name) => cookies[name],
+		names: () => Object.keys(cookies),
+		write: () => {}
+	};
+
+	try {
+		return await getIronSession<SessionData>(jar, getSessionOptions(false));
+	} catch {
+		return null;
+	}
+}
+
+/** The id of the account a raw session belongs to, or null. */
+export function getViewerIdFromSession(session: SessionData | null): number | null {
+	if (!session?.userId) return null;
+
+	const viewerId = Number(session.userId);
+	return Number.isInteger(viewerId) && viewerId > 0 ? viewerId : null;
+}
+
+/** Splits a `Cookie` header into its name and value pairs. */
+function parseCookieHeader(header: string): Record<string, string> {
+	const cookies: Record<string, string> = {};
+
+	for (const part of header.split(';')) {
+		const separator = part.indexOf('=');
+		if (separator < 1) continue;
+
+		const name = part.slice(0, separator).trim();
+		const value = part.slice(separator + 1).trim();
+		if (!name) continue;
+
+		try {
+			cookies[name] = decodeURIComponent(value);
+		} catch {
+			cookies[name] = value;
+		}
+	}
+
+	return cookies;
 }

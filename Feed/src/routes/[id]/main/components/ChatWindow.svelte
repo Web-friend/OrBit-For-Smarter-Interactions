@@ -1,89 +1,309 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { tick } from 'svelte';
 	import type { SubmitFunction } from '@sveltejs/kit';
-	import type { ChatMessage, ChatPartner } from '$lib/types/chat';
+	import type { ChatMessage, ChatPageData, ClientFrame, ServerFrame } from '$lib/types/chat';
 	import { MAX_MESSAGE_LENGTH } from '$lib/limits';
 
 	type Props = {
-		/** The account the conversation runs as. */
 		viewerId: number;
-		/** The other person in the conversation. */
-		partner: ChatPartner;
-		/** The messages of the conversation, oldest first. */
-		messages: ChatMessage[];
+		chatId: number;
+		partner: ChatPageData['partner'];
+		status: ChatPageData['status'];
+		token: string;
+		initialMessages: ChatMessage[];
+		requested: boolean;
+		canSend: boolean;
 	};
 
-	let { viewerId, partner, messages }: Props = $props();
+	let {
+		viewerId,
+		chatId,
+		partner,
+		status,
+		token,
+		initialMessages,
+		requested,
+		canSend
+	}: Props = $props();
 
+	/** How many messages stay in the page at once. */
+	const MAX_RENDERED = 300;
+
+	/** How close to the top the page has to be before older messages are asked for. */
+	const SCROLL_TRIGGER = 80;
+
+	/** How often the fallback asks for what it has not seen. */
+	const POLL_INTERVAL = 4_000;
+
+	let messages = $state<ChatMessage[]>([...initialMessages]);
 	let body = $state('');
 	let sending = $state(false);
+	let loadingOlder = $state(false);
+	let hasMore = $state(true);
 	let errorMessage = $state('');
+	let notice = $state('');
 	let transcript: HTMLDivElement | undefined = $state();
+	let olderForm: HTMLFormElement | undefined = $state();
+
+	/**
+	 * How the page is getting new messages.
+	 *
+	 * `live` means the socket is open. `polling` means it could not be, and
+	 * the page is asking for what it has not seen instead. `connecting` is
+	 * the moment before we know.
+	 */
+	let connection = $state<'connecting' | 'live' | 'polling'>('connecting');
+
+	/**
+	 * Which end of the conversation the page is showing.
+	 *
+	 * While the visitor is reading their way back through the conversation,
+	 * the page keeps the oldest messages and lets the newest ones fall out
+	 * of the page, so the page never grows without bound. Scrolling back to
+	 * the bottom brings them back.
+	 */
+	let anchoredToTop = $state(false);
+
+	let socket: WebSocket | null = null;
+	let pollTimer: ReturnType<typeof setInterval> | null = null;
 
 	const displayName = $derived(partner.name ?? partner.username ?? `User ${partner.id}`);
 	const initial = $derived(displayName.slice(0, 1).toUpperCase());
+	const oldestId = $derived(messages.length ? messages[0].id : 0);
+	const newestId = $derived(messages.length ? messages[messages.length - 1].id : 0);
 
-	/**
-	 * Keeps the newest message in view.
-	 *
-	 * The effect reads the length of the list, so it runs again whenever a
-	 * message arrives, which is what the websocket layer will trigger later.
-	 */
+	/** The messages that are on the page, within the window. */
+	const visible = $derived(
+		anchoredToTop ? messages.slice(0, MAX_RENDERED) : messages.slice(-MAX_RENDERED)
+	);
+
 	$effect(() => {
-		messages.length;
-		if (transcript) transcript.scrollTop = transcript.scrollHeight;
+		// Keep the newest message in view when the page is at the bottom.
+		if (!transcript) return;
+		if (anchoredToTop) return;
+
+		const distance = transcript.scrollHeight - transcript.scrollTop - transcript.clientHeight;
+		if (distance < 120) transcript.scrollTop = transcript.scrollHeight;
 	});
 
-	function formatTime(iso: string): string {
-		return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+	$effect(() => {
+		return () => {
+			socket?.close();
+			if (pollTimer) clearInterval(pollTimer);
+		};
+	});
+
+	/**
+	 * Opens the socket for this conversation.
+	 *
+	 * The token in the address is the secret of the conversation, and the
+	 * session cookie says who is opening it. When the socket cannot be
+	 * opened the page falls back to asking for what it has not seen.
+	 */
+	function connect(): void {
+		if (typeof window === 'undefined') return;
+
+		const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+		const url = `${protocol}//${window.location.host}/ws?token=${encodeURIComponent(token)}`;
+
+		try {
+			socket = new WebSocket(url);
+		} catch {
+			startPolling();
+			return;
+		}
+
+		socket.onopen = () => {
+			connection = 'live';
+			stopPolling();
+		};
+
+		socket.onmessage = (event) => {
+			let frame: ServerFrame;
+			try {
+				frame = JSON.parse(String(event.data)) as ServerFrame;
+			} catch {
+				return;
+			}
+			handleFrame(frame);
+		};
+
+		socket.onerror = () => {
+			// The close handler does the rest.
+		};
+
+		socket.onclose = () => {
+			socket = null;
+			if (connection !== 'live') startPolling();
+		};
 	}
 
-	function formatDay(iso: string): string {
-		return new Date(iso).toLocaleDateString([], {
-			weekday: 'long',
-			month: 'short',
-			day: 'numeric'
-		});
+	function handleFrame(frame: ServerFrame): void {
+		switch (frame.type) {
+			case 'message':
+				addMessage(frame.message);
+				return;
+			case 'sent':
+				addMessage(frame.message);
+				return;
+			case 'request':
+				notice = 'Somebody asked to talk to you. Open the conversation to answer.';
+				return;
+			case 'error':
+				errorMessage = frame.message;
+				return;
+			default:
+				return;
+		}
 	}
 
-	/** True when the message starts a new day, so the day can be announced. */
-	function startsNewDay(index: number): boolean {
-		if (index === 0) return true;
-
-		const previous = new Date(messages[index - 1].sentAt);
-		const current = new Date(messages[index].sentAt);
-		return previous.toDateString() !== current.toDateString();
+	/** Adds a message, unless it is already there. */
+	function addMessage(message: ChatMessage): void {
+		if (messages.some((existing) => existing.id === message.id)) return;
+		messages = [...messages, message].sort((a, b) => a.id - b.id);
 	}
 
-	/** Enter sends the message, shift and enter start a new line. */
-	function handleKeydown(event: KeyboardEvent) {
-		if (event.key !== 'Enter' || event.shiftKey) return;
-		event.preventDefault();
+	/**
+	 * The fallback: ask for the messages that came after the newest one on
+	 * the page.
+	 */
+	async function poll(): Promise<void> {
+		try {
+			const response = await fetch(
+				`/${viewerId}/main/${partner.id}/messages?after=${newestId}`,
+				{ headers: { accept: 'application/json' } }
+			);
+			if (!response.ok) return;
 
-		const field = event.currentTarget;
-		if (field instanceof HTMLTextAreaElement) field.form?.requestSubmit();
+			const payload = (await response.json()) as { messages?: ChatMessage[] };
+			for (const message of payload.messages ?? []) addMessage(message);
+		} catch {
+			// The next round tries again.
+		}
 	}
 
-	const send: SubmitFunction = () => {
+	function startPolling(): void {
+		if (pollTimer) return;
+		connection = 'polling';
+		pollTimer = setInterval(() => void poll(), POLL_INTERVAL);
+		void poll();
+	}
+
+	function stopPolling(): void {
+		if (!pollTimer) return;
+		clearInterval(pollTimer);
+		pollTimer = null;
+	}
+
+	/**
+	 * Sends a message.
+	 *
+	 * The socket carries it when it is open, and the form action carries it
+	 * when it is not. Both write through the same place, so a message is a
+	 * message either way.
+	 */
+	const send: SubmitFunction = ({ cancel }) => {
 		sending = true;
 		errorMessage = '';
 
 		return async ({ result, update }) => {
-			sending = false;
+			if (socket && socket.readyState === WebSocket.OPEN) {
+				cancel();
 
-			if (result.type === 'success') {
+				const frame: ClientFrame = {
+					type: 'send',
+					body,
+					clientId: crypto.randomUUID()
+				};
+				socket.send(JSON.stringify(frame));
 				body = '';
-				await update({ reset: false });
+				sending = false;
 				return;
 			}
 
 			await update({ reset: false });
+			sending = false;
+
 			if (result.type === 'failure') {
 				const message = result.data?.message;
 				errorMessage = typeof message === 'string' ? message : 'Could not send the message.';
+				return;
+			}
+
+			body = '';
+		};
+	};
+
+	/**
+	 * Asks for the page of messages before the oldest one on screen.
+	 *
+	 * The cursor is the id of the oldest message, so the pages follow one
+	 * another without a gap and without a repeat. The scroll position is put
+	 * back afterwards, so the message the visitor was reading stays under the
+	 * cursor.
+	 */
+	const loadOlder: SubmitFunction = () => {
+		return async ({ result, update }) => {
+			await update({ reset: false });
+			loadingOlder = false;
+
+			if (result.type !== 'success') return;
+
+			const payload = result.data as { messages?: ChatMessage[]; hasMore?: boolean };
+			const older = payload.messages ?? [];
+			if (!older.length) {
+				hasMore = false;
+				return;
+			}
+
+			const element = transcript;
+			const beforeHeight = element?.scrollHeight ?? 0;
+			const beforeTop = element?.scrollTop ?? 0;
+
+			messages = [...older, ...messages];
+			hasMore = payload.hasMore ?? true;
+			anchoredToTop = true;
+
+			await tick();
+			if (element) {
+				element.scrollTop = beforeTop + (element.scrollHeight - beforeHeight);
 			}
 		};
 	};
+
+	function requestOlder(): void {
+		if (loadingOlder || !hasMore || !olderForm) return;
+		loadingOlder = true;
+		olderForm.requestSubmit();
+	}
+
+	/** Asks for older messages when the visitor reaches the top. */
+	function handleScroll(): void {
+		const element = transcript;
+		if (!element) return;
+
+		if (element.scrollTop < SCROLL_TRIGGER) {
+			requestOlder();
+		}
+
+		const distance = element.scrollHeight - element.scrollTop - element.clientHeight;
+		if (distance < SCROLL_TRIGGER) anchoredToTop = false;
+	}
+
+	const answer: SubmitFunction = () => {
+		return async ({ result, update }) => {
+			await update();
+			if (result.type === 'success') {
+				notice = '';
+				status = 'active';
+			}
+		};
+	};
+
+	$effect(() => {
+		connect();
+	});
 </script>
 
 <section
@@ -104,27 +324,59 @@
 				{partner.username ? `@${partner.username}` : `User ${partner.id}`}
 			</p>
 		</div>
-		<a
-			href={`/${partner.id}/UserProfile`}
-			class="btn btn-sm preset-tonal ml-auto shrink-0"
+
+		<span
+			class="ml-auto flex shrink-0 items-center gap-2 text-[11px] uppercase tracking-widest"
+			class:text-emerald-300={connection === 'live'}
+			class:text-amber-300={connection === 'polling'}
+			class:text-surface-400={connection === 'connecting'}
 		>
+			<span
+				class="size-1.5 rounded-full"
+				class:bg-emerald-300={connection === 'live'}
+				class:bg-amber-300={connection === 'polling'}
+				class:bg-surface-400={connection === 'connecting'}
+			></span>
+			{connection === 'live' ? 'Live' : connection === 'polling' ? 'Polling' : 'Connecting'}
+		</span>
+
+		<a href={`/${partner.id}/UserProfile`} class="btn btn-sm preset-tonal shrink-0">
 			View profile
 		</a>
 	</header>
 
-	<div bind:this={transcript} class="flex-1 overflow-y-auto p-4">
-		{#if messages.length}
+	{#if status === 'pending'}
+		<div
+			class="flex flex-wrap items-center gap-3 border-b border-amber-300/20 bg-amber-400/10 px-4 py-3 text-sm text-amber-100"
+		>
+			{#if requested}
+				<p class="min-w-0 flex-1">
+					{displayName} has not answered yet. Your messages are held until they do.
+				</p>
+			{:else}
+				<p class="min-w-0 flex-1">{displayName} would like to talk to you.</p>
+				<form method="POST" action="?/acceptChat" use:enhance={answer}>
+					<button type="submit" class="btn btn-sm preset-filled-primary-500">Accept</button>
+				</form>
+				<form method="POST" action="?/declineChat" use:enhance={answer}>
+					<button type="submit" class="btn btn-sm preset-tonal">Decline</button>
+				</form>
+			{/if}
+		</div>
+	{/if}
+
+	{#if notice}
+		<p role="status" class="border-b border-cyan-300/20 bg-cyan-400/10 px-4 py-2 text-sm text-cyan-100">
+			{notice}
+		</p>
+	{/if}
+
+	<div bind:this={transcript} onscroll={handleScroll} class="flex-1 overflow-y-auto p-4">
+		{#if visible.length}
 			<ol class="flex flex-col gap-1">
-				{#each messages as message, index (message.id)}
-					{#if startsNewDay(index)}
-						<li class="my-3 text-center text-[11px] uppercase tracking-[0.2em] text-surface-400">
-							{formatDay(message.sentAt)}
-						</li>
-					{/if}
+				{#each visible as message (message.id)}
 					<li
-						class="flex {message.senderId === viewerId
-							? 'justify-end'
-							: 'justify-start'}"
+						class="flex {message.senderId === viewerId ? 'justify-end' : 'justify-start'}"
 					>
 						<div
 							class="max-w-[85%] rounded-xl border px-3 py-2 {message.senderId ===
@@ -134,7 +386,10 @@
 						>
 							<p class="text-sm whitespace-pre-wrap text-surface-100">{message.body}</p>
 							<p class="mt-1 text-right text-[10px] text-surface-400">
-								{formatTime(message.sentAt)}
+								{new Date(message.sentAt).toLocaleTimeString([], {
+									hour: '2-digit',
+									minute: '2-digit'
+								})}
 							</p>
 						</div>
 					</li>
@@ -150,6 +405,16 @@
 
 	<form
 		method="POST"
+		action="?/loadOlder"
+		bind:this={olderForm}
+		class="hidden"
+		use:enhance={loadOlder}
+	>
+		<input type="hidden" name="before" value={oldestId} />
+	</form>
+
+	<form
+		method="POST"
 		action="?/sendMessage"
 		class="flex flex-col gap-2 border-t border-white/10 p-3"
 		use:enhance={send}
@@ -160,10 +425,15 @@
 			name="body"
 			rows="2"
 			maxlength={MAX_MESSAGE_LENGTH}
-			placeholder="Write a message…"
-			class="textarea w-full resize-y bg-slate-950/60 text-sm text-white placeholder:text-surface-400"
+			disabled={!canSend}
+			placeholder={canSend ? 'Write a message…' : 'You cannot write in this conversation yet'}
+			class="textarea w-full resize-y bg-slate-950/60 text-sm text-white placeholder:text-surface-400 disabled:opacity-60"
 			bind:value={body}
-			onkeydown={handleKeydown}
+			onkeydown={(event) => {
+				if (event.key !== 'Enter' || event.shiftKey) return;
+				event.preventDefault();
+				event.currentTarget.form?.requestSubmit();
+			}}
 		></textarea>
 
 		{#if errorMessage}
@@ -177,7 +447,7 @@
 			<button
 				type="submit"
 				class="btn btn-sm preset-filled-primary-500"
-				disabled={sending || body.trim().length === 0}
+				disabled={sending || body.trim().length === 0 || !canSend}
 			>
 				{sending ? 'Sending…' : 'Send'}
 			</button>

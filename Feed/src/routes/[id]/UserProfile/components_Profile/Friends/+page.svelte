@@ -7,6 +7,8 @@
 		friends: SocialUser[];
 		followers: SocialUser[];
 		following: SocialUser[];
+		/** The account the page belongs to, which is the one doing the looking. */
+		viewerId: number;
 		/**
 		 * Whether the profile being looked at belongs to the visitor.
 		 *
@@ -30,6 +32,7 @@
 		friends,
 		followers,
 		following,
+		viewerId,
 		isOwner,
 		searchResults,
 		searchQuery = '',
@@ -107,6 +110,7 @@
 						id={person.id}
 						name={person.name}
 						username={person.username}
+						{viewerId}
 						relation={isOwner && activeTab === 'friends' ? 'friends' : null}
 						{searchQuery}
 					/>
@@ -152,6 +156,7 @@
 							id={person.id}
 							name={person.name}
 							username={person.username}
+							{viewerId}
 							relation={person.relation}
 							requestId={person.requestId}
 							{searchQuery}

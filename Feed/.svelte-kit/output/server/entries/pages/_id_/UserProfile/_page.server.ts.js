@@ -1,150 +1,11 @@
 import { n as getViewerId } from "../../../../chunks/session.js";
 import { n as db, t as connectDatabase } from "../../../../chunks/db.js";
-import { a as getFollowers, c as getFriends, d as getProfileStats, f as getUserCommunities, i as getAllCommunities, l as getMembershipIds, n as PENDING$1, o as getFollowing, p as isFollowing, r as REJECTED, s as getFriendRequests, t as ACCEPTED$1, u as getOwnedCommunities } from "../../../../chunks/social.js";
+import { a as getFollowers, c as getFriends, d as getProfileStats, f as getUserCommunities, i as getAllCommunities, l as getMembershipIds, n as PENDING, o as getFollowing, p as isFollowing, r as REJECTED, s as getFriendRequests, t as ACCEPTED, u as getOwnedCommunities } from "../../../../chunks/social.js";
+import { i as searchUsers, n as removeFriend, t as addFriend } from "../../../../chunks/LoadFriends.js";
 import { t as getCachedProfile } from "../../../../chunks/profile-cache.js";
 import { t as queuePostForPublish } from "../../../../chunks/post-write-behind.js";
 import { error, fail, redirect } from "@sveltejs/kit";
-import { and, or } from "@prisma/orm-postgres/orm-client";
-var PENDING = "pending";
-var ACCEPTED = "accepted";
-/**
-* Escapes the LIKE wildcards so a query is matched literally. A user
-* searching for "100%" should find people whose name contains "100%", not
-* every name. Postgres treats backslash as the default escape character.
-*/
-function escapeLikePattern(query) {
-	return query.replace(/[\\%_]/g, "\\$&");
-}
-/**
-* Resolves the viewer's relation to each of the given user ids.
-*
-* The returned map is keyed by the *other* person's id. Users with no
-* relation are absent from the map, which the callers read as `none`.
-*/
-async function resolveFriendRelations(viewerId, userIds) {
-	const relations = /* @__PURE__ */ new Map();
-	if (!userIds.length) return relations;
-	await connectDatabase();
-	const requests = await db.orm.public.FriendRequest.where((fr) => and(fr.status.in([PENDING, ACCEPTED]), or(fr.senderId.eq(viewerId), fr.receiverId.eq(viewerId)))).all();
-	for (const request of requests) {
-		const otherId = request.senderId === viewerId ? request.receiverId : request.senderId;
-		if (!userIds.includes(otherId)) continue;
-		if (request.status === ACCEPTED) {
-			relations.set(otherId, {
-				relation: "friends",
-				requestId: request.id
-			});
-			continue;
-		}
-		if (relations.has(otherId)) continue;
-		relations.set(otherId, {
-			relation: request.senderId === viewerId ? "request-sent" : "request-received",
-			requestId: request.id
-		});
-	}
-	return relations;
-}
-/**
-* Searches the platform for people by name or username.
-*
-* The viewer is never in their own results. Email is deliberately not
-* searched: matching on it would turn the search box into an account
-* enumeration oracle.
-*/
-async function searchUsers(viewerId, query, limit = 20) {
-	const trimmed = query.trim();
-	if (!trimmed) return [];
-	await connectDatabase();
-	const pattern = `%${escapeLikePattern(trimmed)}%`;
-	const take = Math.min(Math.max(1, limit), 50);
-	const users = await db.orm.public.User.where((u) => and(u.id.neq(viewerId), or(u.name.ilike(pattern), u.username.ilike(pattern)))).select("id", "username", "name", "description").orderBy((u) => u.name.asc()).limit(take).all();
-	const relations = await resolveFriendRelations(viewerId, users.map((user) => user.id));
-	return users.map((user) => {
-		const entry = relations.get(user.id);
-		return {
-			id: user.id,
-			username: user.username,
-			name: user.name,
-			description: user.description,
-			relation: entry?.relation ?? "none",
-			requestId: entry?.requestId ?? null
-		};
-	});
-}
-/**
-* Sends a friend request from the viewer to the target.
-*
-* Refuses when the two are already friends, when the viewer already has a
-* pending request out, or when the target has sent the viewer one — in that
-* last case the request should be accepted rather than duplicated.
-*/
-async function addFriend(viewerId, targetId) {
-	if (viewerId === targetId) return {
-		ok: false,
-		status: 400,
-		message: "You cannot add yourself as a friend."
-	};
-	await connectDatabase();
-	if (!await db.orm.public.User.where({ id: targetId }).first()) return {
-		ok: false,
-		status: 404,
-		message: "That account no longer exists."
-	};
-	const relation = (await resolveFriendRelations(viewerId, [targetId])).get(targetId)?.relation ?? "none";
-	if (relation === "friends") return {
-		ok: false,
-		status: 400,
-		message: "You are already friends."
-	};
-	if (relation === "request-sent") return {
-		ok: false,
-		status: 400,
-		message: "You already sent them a friend request."
-	};
-	if (relation === "request-received") return {
-		ok: false,
-		status: 400,
-		message: "They already sent you a friend request. Accept it instead."
-	};
-	try {
-		await db.orm.public.FriendRequest.create({
-			senderId: viewerId,
-			receiverId: targetId,
-			status: PENDING
-		});
-	} catch (cause) {
-		console.error("Failed to create friend request:", cause);
-		return {
-			ok: false,
-			status: 500,
-			message: "Could not send the friend request."
-		};
-	}
-	return { ok: true };
-}
-/**
-* Removes the friend relationship between the viewer and the target.
-*
-* Every row between the two is deleted, whether it is an accepted friendship
-* or a pending request in either direction, so the pair is left clean.
-*/
-async function removeFriend(viewerId, targetId) {
-	if (viewerId === targetId) return {
-		ok: false,
-		status: 400,
-		message: "You cannot do that to yourself."
-	};
-	await connectDatabase();
-	const requests = await db.orm.public.FriendRequest.where((fr) => or(and(fr.senderId.eq(viewerId), fr.receiverId.eq(targetId)), and(fr.senderId.eq(targetId), fr.receiverId.eq(viewerId)))).all();
-	if (!requests.length) return {
-		ok: false,
-		status: 404,
-		message: "There is nothing to remove."
-	};
-	for (const request of requests) await db.orm.public.FriendRequest.where({ id: request.id }).delete();
-	return { ok: true };
-}
-//#endregion
+import { and } from "@prisma/orm-postgres/orm-client";
 //#region src/routes/[id]/UserProfile/+page.server.ts
 var COMMUNITY_BROWSE_LIMIT = 50;
 var PROFILE_TABS = [
@@ -436,7 +297,7 @@ var actions = {
 			return fail(400, invalid);
 		}
 		await connectDatabase();
-		const updated = await db.orm.public.FriendRequest.where((fr) => and(fr.id.eq(requestId), fr.receiverId.eq(viewerId), fr.status.eq(PENDING$1))).update({ status: ACCEPTED$1 });
+		const updated = await db.orm.public.FriendRequest.where((fr) => and(fr.id.eq(requestId), fr.receiverId.eq(viewerId), fr.status.eq(PENDING))).update({ status: ACCEPTED });
 		const results = await refreshedResults(viewerId, query);
 		if (!updated || Array.isArray(updated) && updated.length === 0) return fail(404, {
 			success: false,
@@ -448,7 +309,7 @@ var actions = {
 			success: true,
 			message: "Friend request accepted.",
 			requestId,
-			status: ACCEPTED$1,
+			status: ACCEPTED,
 			query,
 			results
 		};
@@ -469,7 +330,7 @@ var actions = {
 			return fail(400, invalid);
 		}
 		await connectDatabase();
-		const updated = await db.orm.public.FriendRequest.where((fr) => and(fr.id.eq(requestId), fr.receiverId.eq(viewerId), fr.status.eq(PENDING$1))).update({ status: REJECTED });
+		const updated = await db.orm.public.FriendRequest.where((fr) => and(fr.id.eq(requestId), fr.receiverId.eq(viewerId), fr.status.eq(PENDING))).update({ status: REJECTED });
 		const results = await refreshedResults(viewerId, query);
 		if (!updated || Array.isArray(updated) && updated.length === 0) return fail(404, {
 			success: false,

@@ -92,6 +92,7 @@ function _page($$renderer, $$props) {
 						posts: data.posts,
 						stats: data.stats,
 						profileId: data.profile.id,
+						viewerId: data.viewerId ?? 0,
 						isOwner: isOwner(),
 						viewerFollowsProfile: data.viewerFollowsProfile,
 						canFollow: data.viewerId !== null && !isOwner()
@@ -102,6 +103,7 @@ function _page($$renderer, $$props) {
 						friends: data.friends,
 						followers: data.followers,
 						following: data.following,
+						viewerId: data.viewerId ?? 0,
 						isOwner: isOwner(),
 						searchResults: searchResults(),
 						searchQuery: searchQuery(),

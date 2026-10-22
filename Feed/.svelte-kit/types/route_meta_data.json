@@ -41,5 +41,8 @@
 	],
 	"/[id]/main/[chatId]": [
 		"src/routes/[id]/main/[chatId]/+page.server.ts"
+	],
+	"/[id]/main/[chatId]/messages": [
+		"src/routes/[id]/main/[chatId]/messages/+server.ts"
 	]
 }

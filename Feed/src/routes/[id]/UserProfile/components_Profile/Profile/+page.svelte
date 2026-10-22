@@ -2,6 +2,7 @@
 	import { enhance } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
 	import PostCard from '../../../../GitIgnoresTheseBitches/PostPlayGround/PostCard.svelte';
+	import ChatButton from '$lib/components/ChatButton.svelte';
 	import type { PublicProfile } from '$lib/types/public-profile';
 	import type { ProfileStats } from '$lib/types/social';
 
@@ -18,6 +19,8 @@
 		posts: ProfilePost[];
 		stats: ProfileStats;
 		profileId: number;
+		/** The account looking at the profile. */
+		viewerId: number;
 		isOwner: boolean;
 		viewerFollowsProfile: boolean;
 		canFollow: boolean;
@@ -28,6 +31,7 @@
 		posts,
 		stats,
 		profileId,
+		viewerId,
 		isOwner,
 		viewerFollowsProfile,
 		canFollow
@@ -103,6 +107,10 @@
 							</form>
 						{:else if isOwner}
 							<p class="text-xs text-surface-400">This is your profile.</p>
+						{/if}
+
+						{#if !isOwner}
+							<ChatButton {viewerId} userId={profileId} label="Message" />
 						{/if}
 					</div>
 			</div>

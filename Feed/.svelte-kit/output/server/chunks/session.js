@@ -1,4 +1,5 @@
 import { t as private_env } from "./shared-server.js";
+import { getIronSession } from "iron-session";
 //#region src/lib/server/session.ts
 var password = private_env.SESSION_PASSWORD;
 if (!password || password.length < 32) throw new Error("SESSION_PASSWORD must be set to a value of at least 32 characters.");
@@ -86,5 +87,60 @@ function getViewerId(locals) {
 	const viewerId = Number(stored);
 	return Number.isInteger(viewerId) && viewerId > 0 ? viewerId : null;
 }
+/**
+* Remembers the conversation the visitor is in, and its token.
+*
+* The token is written into the session so the socket handshake can prove
+* which conversation it is opening. The identity of the session is not
+* touched: this only records where the visitor is.
+*/
+async function rememberChat(locals, chat) {
+	locals.session.chat = chat;
+	await locals.session.save();
+}
+/**
+* Reads the session out of a raw `Cookie` header.
+*
+* A socket handshake carries the cookies of the browser but no request
+* object, so the session is read from the header directly. The jar it
+* builds never writes: a handshake cannot change a session.
+*/
+async function readSessionFromCookieHeader(header) {
+	if (!header) return null;
+	const cookies = parseCookieHeader(header);
+	const jar = {
+		read: (name) => cookies[name],
+		names: () => Object.keys(cookies),
+		write: () => {}
+	};
+	try {
+		return await getIronSession(jar, getSessionOptions(false));
+	} catch {
+		return null;
+	}
+}
+/** The id of the account a raw session belongs to, or null. */
+function getViewerIdFromSession(session) {
+	if (!session?.userId) return null;
+	const viewerId = Number(session.userId);
+	return Number.isInteger(viewerId) && viewerId > 0 ? viewerId : null;
+}
+/** Splits a `Cookie` header into its name and value pairs. */
+function parseCookieHeader(header) {
+	const cookies = {};
+	for (const part of header.split(";")) {
+		const separator = part.indexOf("=");
+		if (separator < 1) continue;
+		const name = part.slice(0, separator).trim();
+		const value = part.slice(separator + 1).trim();
+		if (!name) continue;
+		try {
+			cookies[name] = decodeURIComponent(value);
+		} catch {
+			cookies[name] = value;
+		}
+	}
+	return cookies;
+}
 //#endregion
-export { signIn as i, getViewerId as n, lockSessionIdentity as r, getSessionOptions as t };
+export { readSessionFromCookieHeader as a, lockSessionIdentity as i, getViewerId as n, rememberChat as o, getViewerIdFromSession as r, signIn as s, getSessionOptions as t };

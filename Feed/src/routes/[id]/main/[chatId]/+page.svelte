@@ -16,8 +16,13 @@
 <main class="mx-auto w-full max-w-4xl px-4 pb-28 pt-8 sm:px-6">
 	<ChatWindow
 		viewerId={data.viewerId}
+		chatId={data.chatId}
 		partner={data.partner}
-		messages={data.messages}
+		status={data.status}
+		token={data.token}
+		initialMessages={data.messages}
+		requested={data.requested}
+		canSend={data.canSend}
 	/>
 </main>
 

@@ -1,4 +1,4 @@
-import { i as signIn, n as getViewerId } from "../../../chunks/session.js";
+import { n as getViewerId, s as signIn } from "../../../chunks/session.js";
 import { n as db, t as connectDatabase } from "../../../chunks/db.js";
 import { t as hashPassword } from "../../../chunks/password.js";
 import { fail, redirect } from "@sveltejs/kit";
