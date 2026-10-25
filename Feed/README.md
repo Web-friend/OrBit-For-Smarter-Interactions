@@ -88,6 +88,26 @@ The health route reports the connection without exposing the token:
 curl http://localhost:5173/ws/health
 ```
 
+## People search
+
+The header search and `/search?q=…` find accounts by display name or username.
+Matching is a case-insensitive substring; `%` and `_` are escaped so they are
+matched literally. Email is deliberately not searchable, because matching on it
+would turn the box into an account-enumeration oracle.
+
+Guests can search and open profiles. Signed-in visitors can send, cancel,
+accept and decline friend requests directly from the results. The header field
+also focuses with `Cmd/Ctrl+K`.
+
+## Development area
+
+`/dev` is available only while Vite is serving the app (`bun run dev`). A
+production build returns 404 for every `/dev` route. It contains:
+
+- `/dev` — a redacted view of the runtime configuration and links to the probes.
+- `/dev/search` — the people search with raw relation and request ids.
+- `/dev/playground` — the development-only post list and composer prototype.
+
 ## Deploy
 
 ```bash
@@ -163,7 +183,7 @@ stage settings):
 | `ORIGIN`, `RESEND_API_KEY`, `RESET_EMAIL_FROM` | Optional feature; configure all three together | Enables password-recovery links and delivery. The sender must be verified with Resend. |
 | `SEED_TEST_ACCOUNTS` | Optional; defaults to off | Set to `true` only for a test deployment; it creates accounts with known credentials. |
 | `SEED_TEST_PASSWORD` | Optional secret | Overrides the documented seed password when test-account seeding is enabled. |
-| `SUPABASE_SERVICE_ROLE_KEY` | Required for deployed writes | Server-only Supabase key used to insert posts. Never expose it to the browser or give it a `PUBLIC_` prefix. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Required for deployed writes | Server-only project secret key (`sb_secret_...`) or legacy `service_role` JWT used to insert posts. A personal access token (`sbp_...`) is not valid here. Never expose it to the browser or give it a `PUBLIC_` prefix. |
 
 The Supabase `PUBLIC_SUPABASE_URL` and
 `PUBLIC_SUPABASE_PUBLISHABLE_KEY` are required **build-time** values, not
@@ -198,6 +218,12 @@ with that key and reads with the same client; the publishable key is no longer
 used for writes. Without the service key the app falls back to the publishable
 key and logs a warning, and the RLS policy then rejects inserts, so
 `SUPABASE_SERVICE_ROLE_KEY` is required for a working deployment.
+
+The runtime accepts the project secret key (`sb_secret_...`) or the legacy
+`service_role` JWT. A personal access token (`sbp_...`) is a CLI credential,
+not an API key: if it is placed in `SUPABASE_SERVICE_ROLE_KEY`, the app logs a
+warning and falls back to the publishable key instead of failing every read
+with `401 Invalid API key`. Use `SUPABASE_ACCESS_TOKEN` for the CLI instead.
 
 Verify the policy after applying the migration:
 

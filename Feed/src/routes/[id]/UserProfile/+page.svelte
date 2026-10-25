@@ -164,7 +164,7 @@
 				friends={data.friends}
 				followers={data.followers}
 				following={data.following}
-				viewerId={data.viewerId ?? 0}
+				viewerId={data.viewerId}
 				{isOwner}
 				{searchResults}
 				{searchQuery}

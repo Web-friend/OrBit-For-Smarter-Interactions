@@ -8,7 +8,7 @@
 		followers: SocialUser[];
 		following: SocialUser[];
 		/** The account the page belongs to, which is the one doing the looking. */
-		viewerId: number;
+		viewerId: number | null;
 		/**
 		 * Whether the profile being looked at belongs to the visitor.
 		 *

@@ -20,14 +20,18 @@
  */
 import { and, or } from '@prisma/orm-postgres/orm-client';
 import { connectDatabase, db } from '$lib/server/db';
+import {
+	FRIEND_SEARCH_LIMIT,
+	MAX_FRIEND_SEARCH_LIMIT,
+	MAX_SEARCH_QUERY_LENGTH
+} from '$lib/search';
 import type { FriendRelation, UserSearchResult } from '$lib/types/social';
 
-export const FRIEND_SEARCH_LIMIT = 20;
-export const MAX_FRIEND_SEARCH_LIMIT = 50;
-export const MAX_SEARCH_QUERY_LENGTH = 64;
+export { FRIEND_SEARCH_LIMIT, MAX_FRIEND_SEARCH_LIMIT, MAX_SEARCH_QUERY_LENGTH };
 
 const PENDING = 'pending';
 const ACCEPTED = 'accepted';
+const REJECTED = 'rejected';
 
 /**
  * Escapes the LIKE wildcards so a query is matched literally. A user
@@ -93,12 +97,15 @@ export async function resolveFriendRelations(
 /**
  * Searches the platform for people by name or username.
  *
- * The viewer is never in their own results. Email is deliberately not
- * searched: matching on it would turn the search box into an account
- * enumeration oracle.
+ * A signed-in viewer is never in their own results. A guest passes `null`
+ * and receives the public directory: the same fields, but every relation is
+ * `none` because there is no viewer to relate them to.
+ *
+ * Email is deliberately not searched: matching on it would turn the search
+ * box into an account enumeration oracle.
  */
 export async function searchUsers(
-	viewerId: number,
+	viewerId: number | null,
 	query: string,
 	limit: number = FRIEND_SEARCH_LIMIT
 ): Promise<UserSearchResult[]> {
@@ -110,16 +117,25 @@ export async function searchUsers(
 	const pattern = `%${escapeLikePattern(trimmed)}%`;
 	const take = Math.min(Math.max(1, limit), MAX_FRIEND_SEARCH_LIMIT);
 
-	const users = await db.orm.public.User.where((u) =>
-		and(
-			u.id.neq(viewerId),
-			or(u.name.ilike(pattern), u.username.ilike(pattern))
-		)
-	)
+	const users = await db.orm.public.User.where((u) => {
+		const matches = or(u.name.ilike(pattern), u.username.ilike(pattern));
+		return viewerId === null ? matches : and(u.id.neq(viewerId), matches);
+	})
 		.select('id', 'username', 'name', 'description')
 		.orderBy((u) => u.name.asc())
 		.limit(take)
 		.all();
+
+	if (viewerId === null) {
+		return users.map((user) => ({
+			id: user.id,
+			username: user.username,
+			name: user.name,
+			description: user.description,
+			relation: 'none' as const,
+			requestId: null
+		}));
+	}
 
 	const relations = await resolveFriendRelations(
 		viewerId,
@@ -185,6 +201,59 @@ export async function addFriend(
 	} catch (cause) {
 		console.error('Failed to create friend request:', cause);
 		return { ok: false, status: 500, message: 'Could not send the friend request.' };
+	}
+
+	return { ok: true };
+}
+
+/**
+ * Accepts a pending request that was sent to the viewer.
+ *
+ * The `receiverId` and `status` checks are part of the update, so a crafted
+ * form cannot accept somebody else's request or revive an answered one.
+ */
+export async function acceptFriendRequest(
+	viewerId: number,
+	requestId: number
+): Promise<{ ok: true } | { ok: false; status: number; message: string }> {
+	if (!Number.isInteger(requestId)) {
+		return { ok: false, status: 400, message: 'That friend request is not valid.' };
+	}
+
+	await connectDatabase();
+	const updated = await db.orm.public.FriendRequest.where((fr) =>
+		and(fr.id.eq(requestId), fr.receiverId.eq(viewerId), fr.status.eq(PENDING))
+	).update({ status: ACCEPTED });
+
+	if (!updated || (Array.isArray(updated) && updated.length === 0)) {
+		return { ok: false, status: 404, message: 'That friend request is no longer pending.' };
+	}
+
+	return { ok: true };
+}
+
+/**
+ * Declines a pending request that was sent to the viewer.
+ *
+ * Declining marks the row `rejected` rather than deleting it, so the sender
+ * cannot immediately recreate the same request and the pair keeps a record of
+ * the answer. A later explicit remove deletes the row.
+ */
+export async function declineFriendRequest(
+	viewerId: number,
+	requestId: number
+): Promise<{ ok: true } | { ok: false; status: number; message: string }> {
+	if (!Number.isInteger(requestId)) {
+		return { ok: false, status: 400, message: 'That friend request is not valid.' };
+	}
+
+	await connectDatabase();
+	const updated = await db.orm.public.FriendRequest.where((fr) =>
+		and(fr.id.eq(requestId), fr.receiverId.eq(viewerId), fr.status.eq(PENDING))
+	).update({ status: REJECTED });
+
+	if (!updated || (Array.isArray(updated) && updated.length === 0)) {
+		return { ok: false, status: 404, message: 'That friend request is no longer pending.' };
 	}
 
 	return { ok: true };

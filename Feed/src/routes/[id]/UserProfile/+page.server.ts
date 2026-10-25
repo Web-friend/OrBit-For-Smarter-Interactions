@@ -11,7 +11,9 @@ import { queuePostForPublish, readPendingPosts } from '$lib/server/post-write-be
 import { connectDatabase, db } from '$lib/server/db';
 import {
 	MAX_SEARCH_QUERY_LENGTH,
+	acceptFriendRequest,
 	addFriend,
+	declineFriendRequest,
 	removeFriend,
 	searchUsers
 } from '$lib/server/LoadFriends';
@@ -431,31 +433,17 @@ export const actions: Actions = {
 		const viewerId = requirePeopleViewer(locals, query, params);
 		if (typeof viewerId !== 'number') return viewerId;
 
-		if (!Number.isInteger(requestId)) {
-			const invalid: PeopleActionResult = {
-				success: false,
-				message: 'That friend request is not valid.',
-				query,
-				results: await refreshedResults(viewerId, query)
-			};
-			return fail(400, invalid);
-		}
-
-		await connectDatabase();
-		const updated = await db.orm.public.FriendRequest.where((fr) =>
-			and(fr.id.eq(requestId), fr.receiverId.eq(viewerId), fr.status.eq(PENDING))
-		).update({ status: ACCEPTED });
-
+		const result = await acceptFriendRequest(viewerId, requestId);
 		const results = await refreshedResults(viewerId, query);
 
-		if (!updated || (Array.isArray(updated) && updated.length === 0)) {
+		if (!result.ok) {
 			const gone: PeopleActionResult = {
 				success: false,
-				message: 'That friend request is no longer pending.',
+				message: result.message,
 				query,
 				results
 			};
-			return fail(404, gone);
+			return fail(result.status, gone);
 		}
 
 		return {
@@ -476,31 +464,17 @@ export const actions: Actions = {
 		const viewerId = requirePeopleViewer(locals, query, params);
 		if (typeof viewerId !== 'number') return viewerId;
 
-		if (!Number.isInteger(requestId)) {
-			const invalid: PeopleActionResult = {
-				success: false,
-				message: 'That friend request is not valid.',
-				query,
-				results: await refreshedResults(viewerId, query)
-			};
-			return fail(400, invalid);
-		}
-
-		await connectDatabase();
-		const updated = await db.orm.public.FriendRequest.where((fr) =>
-			and(fr.id.eq(requestId), fr.receiverId.eq(viewerId), fr.status.eq(PENDING))
-		).update({ status: REJECTED });
-
+		const result = await declineFriendRequest(viewerId, requestId);
 		const results = await refreshedResults(viewerId, query);
 
-		if (!updated || (Array.isArray(updated) && updated.length === 0)) {
+		if (!result.ok) {
 			const gone: PeopleActionResult = {
 				success: false,
-				message: 'That friend request is no longer pending.',
+				message: result.message,
 				query,
 				results
 			};
-			return fail(404, gone);
+			return fail(result.status, gone);
 		}
 
 		return {

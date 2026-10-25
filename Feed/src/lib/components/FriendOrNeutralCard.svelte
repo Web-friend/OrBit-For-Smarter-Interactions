@@ -12,10 +12,11 @@
 		/**
 		 * The account the card is shown to.
 		 *
-		 * The chat button needs it: a conversation is opened in the section
-		 * of whoever is looking at the list.
+		 * `null` means nobody is signed in: the card becomes a read-only
+		 * profile link, because adding, accepting, declining and chatting all
+		 * require a session.
 		 */
-		viewerId: number;
+		viewerId: number | null;
 		/**
 		 * How the signed-in viewer stands in relation to this person.
 		 * `friends` renders the chat and remove controls, `none` renders the
@@ -79,7 +80,9 @@
 	</a>
 
 	<div class="flex shrink-0 flex-wrap items-center gap-2">
-		{#if relation === null}
+		{#if viewerId === null}
+			<span class="text-xs text-surface-400">Sign in to connect</span>
+		{:else if relation === null}
 			<!-- The relationship is unknown, so no action is offered. -->
 		{:else if relation === 'friends'}
 			<ChatButton {viewerId} userId={id} />

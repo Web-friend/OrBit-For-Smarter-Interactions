@@ -7,6 +7,7 @@ import { getSessionOptions, lockSessionIdentity, type SessionData } from '$lib/s
 import { valkey } from '$lib/server/valkey';
 import { startPostWriteBehind } from '$lib/server/post-write-behind';
 import { applySecurityHeaders } from '$lib/server/security-headers';
+import { isSupabaseApiKey, isSupabasePersonalAccessToken } from '$lib/server/supabase-key';
 import { seed } from '../prisma/seed';
 // The realtime server is started with the HTTP server it lives on. See the
 // module for why it is started this way.
@@ -15,20 +16,37 @@ import '$lib/server/realtime-boot';
 /**
  * The server's Supabase client.
  *
- * Writes go through the service-role key when it is configured, so the
- * publishable key can stay read-only under row-level security. Falling back to
- * the publishable key keeps local development working, but that fallback logs
- * a warning: the migration in `supabase/migrations` denies anon writes, so a
- * deployment without the service key cannot publish posts.
+ * Writes go through the secret key when it is configured, so the publishable
+ * key can stay read-only under row-level security. The secret key is also used
+ * for reads, which is why an unusable value must be rejected here: a personal
+ * access token (`sbp_...`) or any other non-API value would make every read
+ * fail with `401 Invalid API key`, including the public feed.
+ *
+ * Falling back to the publishable key keeps reads working. The migration in
+ * `supabase/migrations` denies anonymous writes, so a deployment without the
+ * secret key can read the feed but cannot publish posts.
  */
-const supabaseKey = env.SUPABASE_SERVICE_ROLE_KEY?.trim() || PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-const supabase = createClient(PUBLIC_SUPABASE_URL, supabaseKey);
+const configuredServiceKey = env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+const serviceKey = isSupabaseApiKey(configuredServiceKey) ? configuredServiceKey : undefined;
 
-if (!env.SUPABASE_SERVICE_ROLE_KEY?.trim()) {
-	console.warn(
-		'[supabase] SUPABASE_SERVICE_ROLE_KEY is not set; falling back to the publishable key. Enable the service key before deploying so RLS can deny anonymous writes.'
-	);
+if (!serviceKey) {
+	if (isSupabasePersonalAccessToken(configuredServiceKey)) {
+		console.warn(
+			'[supabase] SUPABASE_SERVICE_ROLE_KEY looks like a personal access token (sbp_...). Move it to SUPABASE_ACCESS_TOKEN; the runtime needs the project secret key (sb_secret_...) or the legacy service_role JWT. Falling back to the publishable key: reads will work, but writes are rejected once row-level security is applied.'
+		);
+	} else if (configuredServiceKey) {
+		console.warn(
+			'[supabase] SUPABASE_SERVICE_ROLE_KEY is not a recognised Supabase API key. Expected sb_secret_..., sb_publishable_..., or a legacy JWT. Falling back to the publishable key: reads will work, but writes are rejected once row-level security is applied.'
+		);
+	} else {
+		console.warn(
+			'[supabase] SUPABASE_SERVICE_ROLE_KEY is not set; falling back to the publishable key. Set the project secret key before deploying so the app can publish posts under row-level security.'
+		);
+	}
 }
+
+const supabaseKey = serviceKey ?? PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+const supabase = createClient(PUBLIC_SUPABASE_URL, supabaseKey);
 
 /**
  * Seeds the deterministic test accounts when the deployment explicitly asks

@@ -1,7 +1,11 @@
 <script lang="ts">
+	import { page } from '$app/state';
+	import { dev } from '$app/environment';
 	import AddButton from '$lib/components/AddButton.svelte';
+	import { MAX_SEARCH_QUERY_LENGTH } from '$lib/search';
 
 	let menuOpen = $state(false);
+	let searchInput: HTMLInputElement | undefined;
 
 	type Props = { data: { isGuest: boolean; userId?: string | null } };
 	let { data }: Props = $props();
@@ -9,7 +13,17 @@
 	function tabHref(tab: string) {
 		return data.userId ? `/${data.userId}/UserProfile?tab=${tab}` : '/Auth';
 	}
+
+	/** Cmd/Ctrl+K focuses the search field from anywhere in the app. */
+	function focusSearch(event: KeyboardEvent) {
+		if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+			event.preventDefault();
+			searchInput?.focus();
+		}
+	}
 </script>
+
+<svelte:window onkeydown={focusSearch} />
 
 <header class="mx-auto w-full max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
 	<nav
@@ -34,27 +48,33 @@
 			<span class="hidden text-sm font-semibold tracking-[0.22em] text-slate-100 sm:block">ORBIT</span>
 		</a>
 
-		<div
-			class="mx-auto flex h-11 min-w-0 max-w-xl flex-1 cursor-not-allowed items-center gap-3 rounded-xl border border-white/5 bg-slate-900/50 px-3.5 text-slate-500"
-			title="Search is not available in this build"
+		<form
+			method="GET"
+			action="/search"
+			role="search"
+			class="mx-auto flex h-11 min-w-0 max-w-xl flex-1 items-center gap-3 rounded-xl border border-white/10 bg-slate-900/50 px-3.5 text-slate-300 transition focus-within:border-cyan-300/40 focus-within:bg-slate-900/70"
 		>
-			<svg viewBox="0 0 24 24" fill="none" class="size-[18px] shrink-0" aria-hidden="true">
+			<svg viewBox="0 0 24 24" fill="none" class="size-[18px] shrink-0 text-slate-500" aria-hidden="true">
 				<circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" stroke-width="1.6" />
 				<path d="m16 16 4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
 			</svg>
+			<label for="header-search" class="sr-only">Search people</label>
 			<input
+				bind:this={searchInput}
+				id="header-search"
+				name="q"
 				type="search"
-				placeholder="Search unavailable in this build"
-				aria-label="Search (not available in this build)"
-				disabled
-				class="w-full min-w-0 cursor-not-allowed bg-transparent text-sm text-slate-400 outline-none placeholder:text-slate-500 disabled:opacity-100"
+				value={page.url.searchParams.get('q') ?? ''}
+				maxlength={MAX_SEARCH_QUERY_LENGTH}
+				placeholder="Search people"
+				autocomplete="off"
+				class="w-full min-w-0 bg-transparent text-sm text-slate-100 outline-none placeholder:text-slate-500"
 			/>
-			<span
+			<kbd
 				class="hidden shrink-0 rounded-md border border-white/10 bg-slate-950 px-1.5 py-0.5 text-[10px] tracking-[0.16em] text-slate-500 uppercase sm:inline"
-				aria-hidden="true">Unavailable</span
+				aria-hidden="true">⌘ K</kbd
 			>
-			<span class="sr-only">Search is not available in this build.</span>
-		</div>
+		</form>
 
 		<div class="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
 			{#if data.isGuest}
@@ -98,6 +118,16 @@
 				</svg>
 				<span class="sr-only">Inbox is not available in this build.</span>
 			</button>
+
+			{#if dev}
+				<a
+					href="/dev"
+					title="Development tools (dev server only)"
+					class="hidden h-10 items-center justify-center rounded-xl border border-amber-300/25 bg-amber-300/10 px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-amber-200 transition hover:bg-amber-300/15 sm:inline-flex"
+				>
+					Dev
+				</a>
+			{/if}
 
 			<AddButton />
 

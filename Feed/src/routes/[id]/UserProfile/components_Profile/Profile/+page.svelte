@@ -2,7 +2,7 @@
 	import { enhance } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
-	import PostCard from '../../../../GitIgnoresTheseBitches/PostPlayGround/PostCard.svelte';
+	import PostCard from '$lib/components/PostCard.svelte';
 	import ChatButton from '$lib/components/ChatButton.svelte';
 	import type { PublicProfile } from '$lib/types/public-profile';
 	import type { ProfileStats } from '$lib/types/social';
