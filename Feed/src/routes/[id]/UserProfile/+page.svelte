@@ -151,6 +151,7 @@
 			<Profile
 				profile={data.profile}
 				posts={data.posts}
+				hasMoreProfilePosts={data.hasMoreProfilePosts}
 				stats={data.stats}
 				profileId={data.profile.id}
 				viewerId={data.viewerId ?? 0}
@@ -181,7 +182,7 @@
 		{:else if activeContent === 'requests'}
 			<Requests friendRequests={data.friendRequests} />
 		{:else}
-			<Settings />
+			<Settings profile={data.profile} {form} />
 		{/if}
 	</SideCard>
 </div>

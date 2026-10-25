@@ -2,7 +2,20 @@
 
 ## Summary
 
-Added Tailwind CSS 4 to the SvelteKit app, replaced the temporary header placeholder with a responsive, neon-accented navigation bar, built an empty feed page with recommended-post and recommended-community carousels, and converted the linked account-creation design into a local Svelte onboarding flow. The onboarding is frontend-only and does not call backend services. Added Valkey-backed profile caching and delayed post publishing through a write-behind queue.
+Added Tailwind CSS 4 to the SvelteKit app, replaced the temporary header placeholder with a responsive, neon-accented navigation bar, built an empty feed page with recommended-post and recommended-community carousels, and converted the linked account-creation design into a working three-step signup flow at `/sign-up` that creates an account and signs the user in. Added Valkey-backed profile caching and delayed post publishing through a write-behind queue.
+
+### Signup and auth cleanup
+
+- Made `/sign-up` the canonical three-step Orbit onboarding. The final step posts to the `register` action, which validates the profile, hashes the password, creates the user, starts the session, and redirects to the new profile.
+- Moved the onboarding UI into `src/lib/components/SignupFlow.svelte` so there is one signup implementation. `/sign-in` and `/log-in` are now legacy paths that redirect to `/sign-up` and `/Auth`, with fallback pages so they cannot render an empty 500.
+- Added shared password rules in `src/lib/password-policy.ts`: at least 12 characters, one uppercase letter, one number, and one special character. The browser enforces the same rule with a `pattern`, and the server action checks it again.
+- Kept `/Auth` as the login page, linked it to the new signup flow, corrected the login autocomplete to `current-password`, and standardised the page on the Orbit name.
+
+### Post composer
+
+- Removed the attachment pickers, Flair selector, and privacy selector from `src/lib/components/PostComposer.svelte`. The Supabase `UserPosts32` table has no columns for flair or privacy and no storage bucket is provisioned, while the server action and write-behind payload only carry `userId`, `title`, and `content`. The controls were promising behaviour that did not exist.
+- Added a clear “Posts are visible to everyone on Orbit” note so the remaining title/content composer does not imply a privacy choice.
+- Kept the publish action and write-behind payload unchanged; they now match the fields the composer actually submits.
 
 ### Profile page social graph
 
@@ -45,11 +58,11 @@ Finished the `/[id]/UserProfile` page. The nav, the Friends panel, the Communiti
 
 ### Account setup page
 
-- Added a SvelteKit `/sign-in` route based on the linked React account-creation page's three-step onboarding design and adapted its interaction state to Svelte 5.
+- Added a SvelteKit `/sign-up` route based on the linked React account-creation page's three-step onboarding design and adapted its interaction state to Svelte 5.
 - Added profile/workspace selection, terms acceptance, selectable skills, a 100-word bio counter and validation, and selectable membership plans with their displayed feature lists.
-- Added back/continue navigation, a step indicator, query-string username prefill, responsive styling, keyboard focus indicators, and cyan/violet/amber lighting consistent with the app.
-- Added a frontend-only completion state. Removed the reference component's API request, save-status/error handling, and redirect to its dashboard; choices remain transient in browser memory and the page tells the user that data is not saved.
-- Added a **Sign in** navigation link from the main header to `/sign-in`, and a return-to-feed link from the setup page.
+- Added back/continue navigation, a step indicator, responsive styling, keyboard focus indicators, and cyan/violet/amber lighting consistent with the app.
+- Added password requirements to both the browser form and the server action, and added an explicit login link from the setup page.
+- The final step submits to the server, which creates the account, hashes the password, starts the session, and redirects to the new profile. The old `/sign-in` path remains as a redirect so existing links keep working.
 
 ### Valkey profile cache and delayed post publishing
 
@@ -97,7 +110,7 @@ Finished the `/[id]/UserProfile` page. The nav, the Friends panel, the Communiti
 - Removed the client-side filter that previously narrowed the connection tabs in the browser. The search now runs on the server and covers the whole platform, so the browser-side filter was redundant.
 - De-duplicated `getFriendRequests` by counterpart. The contract places no unique constraint on the `FriendRequest` pair, so a duplicated request would otherwise list the same person twice.
 - Deleted `src/routes/[id]/UserProfile/components_Profile/Friends/+page.server.ts`. It registered the component directory as the live route `/[id]/UserProfile/components_Profile/Friends`, and the actions it would have held could not have been reached by the panel, which is rendered inside the parent profile route.
-- Fixed the completion heading in `src/routes/sign-in/+page.svelte`. It read `form.username`, but the register action only ever returns a `message`, so the expression was a type error and always fell through to the local state. The heading now reads the local `username` state directly.
+- Fixed the completion heading in the signup flow (now `src/lib/components/SignupFlow.svelte`). It read `form.username`, but the register action only ever returns a `message`, so the expression was a type error and always fell through to the local state. The heading now reads the local `username` state directly.
 
 ### Posts on the main page
 
@@ -112,11 +125,23 @@ Finished the `/[id]/UserProfile` page. The nav, the Friends panel, the Communiti
 - Replaced the six blank placeholder cards in the "Recommended posts" and "Recommended communities" carousels with real content on both the feed route and the root guest route, and added a "Latest posts" feed below them.
 - The root guest route and the feed route shared an identical block of placeholder markup. Both now render the same three shared components, so the two pages can no longer drift apart.
 
+### Seed data and cross-store integrity
+
+- Replaced the unused lazy seed with an idempotent `prisma/seed.ts` that creates five deterministic test accounts with hashed passwords. The accounts are `alice`, `bob`, `carol`, `dave`, and `erin`, with ids 1-5 and the documented password `OrbitTest!2026` (override with `SEED_TEST_PASSWORD`).
+- Added `bun run seed` and `scripts/seed.ts`. The deployment seeds automatically only when `SEED_TEST_ACCOUNTS=true`, through a SvelteKit `init` hook, so a production database is never seeded by accident.
+- Added `bun run check:data` and `scripts/check-data-integrity.ts`. The check paginates `UserPosts32`, compares each author id with PostgreSQL, and exits non-zero when it finds an orphan.
+- Added `dave` and `erin` at ids 4 and 5 to reconcile the Supabase demo posts that referenced those missing ids. The seed fixes the PostgreSQL sequence after inserting explicit ids so later signups cannot collide.
+- Added `authorExists` to `FeedPost` and changed `FeedPostCard` to show a non-clickable “Unknown author” label when a post points at a missing account, instead of linking to a profile route that redirects home.
+- Updated the README to remove the false claim that starter users are inserted on the first query, document the test accounts, and describe the startup and manual seed paths.
+
 ## Verification
 
 - `bun add -d tailwindcss @tailwindcss/vite` completed successfully and saved the Bun lockfile.
-- `bun run check` passed after the account setup page update with 0 errors and 0 warnings.
-- `bun run build` completed successfully after the account setup page update with the SvelteKit Node adapter.
+- `bun run check` passes with 0 errors and 2 pre-existing warnings in `PostFeed.svelte` and `ChatWindow.svelte` after the signup changes.
+- `bun run build` completes successfully with the SvelteKit Node adapter.
+- Exercised the signup flow in development and in a production build: a valid submission created the account and session, duplicate email and username were rejected, each password rule returned its specific error, and the production build rejected a cross-origin POST with 403.
+- Confirmed `/sign-in` redirects to `/sign-up` and `/log-in` redirects to `/Auth`, and removed the temporary signup test account afterwards.
+- Removed the composer controls that had no backing fields or storage, and verified the composer now submits only `title` and `content`. Added the “Posts are visible to everyone on Orbit” note to make the remaining behaviour explicit.
 - Opened the development route in a browser and confirmed the navigation, search field, inbox, profile, and menu trigger render.
 - Started the Podman Valkey service and confirmed `feed-valkey-1` was running with port `6379` published.
 - No checks or tests were run for the profile cache and delayed post-publishing changes.
@@ -127,6 +152,12 @@ Finished the `/[id]/UserProfile` page. The nav, the Friends panel, the Communiti
 - Confirmed the rejected paths return the expected failures: accepting a request addressed to somebody else, re-accepting a resolved request, following yourself, leaving a community you own, posting to a community you have not joined, and a post title under five words.
 - Opened the profile page in a headless browser as the profile owner and as a guest and confirmed the statistics, the panel switching, the Add menu, the create-community modal, the accept and decline buttons, and the follow and unfollow buttons all behave as expected.
 
+- Confirmed the seed is idempotent: running it twice left the five test accounts at ids 1-5, verified all five hashes against `OrbitTest!2026`, and confirmed the next signup id was 9 (no collision with the explicit ids 4 and 5).
+- Created a disposable empty `feed_seed_fresh` database, applied the contract with `prisma db update`, and ran `bun run seed` against it. It produced ids 1-5 and an `is_called` sequence value of 5, so the next signup would use id 6. Dropped the disposable database afterwards.
+- Ran the integrity check before seeding and saw the four expected orphan posts for user ids 4 and 5; after seeding, the check reported that all 12 posts resolve to real users.
+- Started the production build with `SEED_TEST_ACCOUNTS=true`, confirmed the `init` hook logged `Seeded deterministic test accounts.`, and logged in as `alice@prisma.io` with the documented password. The login action returned a 303 redirect to `/1`.
+- `bun run check` reports 0 errors and the two pre-existing warnings; `bun run build` succeeds.
+
 ## Files changed
 
 - `package.json`
@@ -135,7 +166,15 @@ Finished the `/[id]/UserProfile` page. The nav, the Friends panel, the Communiti
 - `src/routes/app.css` (new)
 - `src/routes/+layout.svelte`
 - `src/routes/+page.svelte`
-- `src/routes/sign-in/+page.svelte` (new)
+- `src/lib/components/SignupFlow.svelte` (moved from `src/routes/sign-in/+page.svelte`)
+- `src/routes/sign-up/+page.svelte`
+- `src/routes/sign-up/+page.server.ts`
+- `src/routes/sign-in/+page.server.ts`
+- `src/routes/sign-in/+page.svelte`
+- `src/routes/log-in/+page.server.ts`
+- `src/routes/log-in/+page.svelte`
+- `src/routes/Auth/+page.svelte`
+- `src/lib/password-policy.ts` (new)
 - `src/routes/Header.svelte`
 - `src/routes/Header.svelte` (renamed from `header.svelte`)
 - `compose.yaml` (added Valkey service)
@@ -165,6 +204,7 @@ Finished the `/[id]/UserProfile` page. The nav, the Friends panel, the Communiti
 - `src/lib/components/PostCarousel.svelte` (new)
 - `src/lib/components/CommunityCarousel.svelte` (new)
 - `src/lib/components/PostFeed.svelte` (new)
+- `src/lib/components/PostComposer.svelte`
 - `src/lib/components/AddButton.svelte`
 - `src/routes/Header.svelte`
 - `src/routes/[id]/+page.server.ts`
@@ -183,4 +223,13 @@ Finished the `/[id]/UserProfile` page. The nav, the Friends panel, the Communiti
 - `src/routes/[id]/UserProfile/components_Profile/CommunityPostComposer.svelte` (new)
 - `src/routes/[id]/UserProfile/components_Profile/Add-Button/` (deleted)
 - `scripts/seed-social.ts` (new)
-- `src/routes/sign-in/+page.svelte`
+- `prisma/seed.ts`
+- `scripts/seed.ts` (new)
+- `scripts/check-data-integrity.ts` (new)
+- `src/lib/types/social.ts`
+- `src/lib/server/social.ts`
+- `src/lib/components/FeedPostCard.svelte`
+- `src/hooks.server.ts`
+- `package.json`
+- `README.md`
+- `CHANGES.md`

@@ -23,19 +23,20 @@
 	// Pages after the first are held here, so the feed can grow without the
 	// first page being reloaded and the list restarting.
 	let extraPosts = $state<FeedPost[]>([]);
-	let moreAvailable = $state(hasMore);
+	let reachedEnd = $state(false);
 
 	const feedPosts = $derived([...posts, ...extraPosts]);
 	const nextOffset = $derived(feedPosts.length);
+	const moreAvailable = $derived(hasMore && !reachedEnd);
 
 	async function loadMore({ result }: { result: { type: string; data?: unknown } }) {
 		if (result.type === 'success') {
 			const payload = result.data as { more?: FeedPost[]; hasMore?: boolean } | undefined;
 			if (payload?.more?.length) {
 				extraPosts = [...extraPosts, ...payload.more];
-				moreAvailable = payload.hasMore ?? false;
+				if (!(payload.hasMore ?? false)) reachedEnd = true;
 			} else {
-				moreAvailable = false;
+				reachedEnd = true;
 			}
 		}
 	}

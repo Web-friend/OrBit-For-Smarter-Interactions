@@ -1,8 +1,11 @@
-import { error, fail, redirect, type ActionFailure } from '@sveltejs/kit';
+import { error, fail, type ActionFailure } from '@sveltejs/kit';
 import { and } from '@prisma/orm-postgres/orm-client';
 import type { Actions, PageServerLoad } from './$types';
-import { getCachedProfile } from '$lib/server/profile-cache';
+import { getCachedProfile, invalidateCachedProfile } from '$lib/server/profile-cache';
 import { getViewerId } from '$lib/server/session';
+import { hashPassword, verifyPassword } from '$lib/server/password';
+import { passwordProblem } from '$lib/password-policy';
+import { MAX_DESCRIPTION_LENGTH, MAX_USERNAME_LENGTH } from '$lib/limits';
 import type { UserPost } from '$lib/types/user-post';
 import { queuePostForPublish, readPendingPosts } from '$lib/server/post-write-behind';
 import { connectDatabase, db } from '$lib/server/db';
@@ -35,6 +38,9 @@ type PendingProfilePost = Pick<UserPost, 'userId' | 'title' | 'content'> & {
 };
 
 const COMMUNITY_BROWSE_LIMIT = 50;
+
+/** How many saved profile posts the page opens with, and loads per request. */
+const PROFILE_POST_PAGE_SIZE = 10;
 
 const PROFILE_TABS = ['profile', 'friends', 'communities', 'requests', 'settings'] as const;
 
@@ -144,22 +150,27 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
 	// viewer is whoever the session says it is, and the two are kept apart for
 	// the whole request.
 	const profileId = Number(params.id);
-	if (!Number.isInteger(profileId)) throw redirect(303, '/');
+	if (!Number.isInteger(profileId)) error(404, 'Profile not found');
 
 	const profile = await getCachedProfile(locals.valkey, profileId);
-	if (!profile) throw redirect(303, '/');
+	if (!profile) error(404, 'Profile not found');
 
+	// One extra row tells us whether another page exists without a count.
 	const { data: savedPosts, error: postsError } = await locals.supabase
 		.from('UserPosts32')
 		.select('id,userId,title,content')
 		.eq('userId', profileId)
 		.order('id', { ascending: false })
+		.limit(PROFILE_POST_PAGE_SIZE + 1)
 		.overrideTypes<UserPost[]>();
 
 	if (postsError) {
 		console.error('Failed to load user posts:', postsError);
 		error(500, 'Could not load profile posts');
 	}
+
+	const savedPage = (savedPosts ?? []).slice(0, PROFILE_POST_PAGE_SIZE);
+	const hasMoreProfilePosts = (savedPosts ?? []).length > PROFILE_POST_PAGE_SIZE;
 
 	const pendingPosts = (await readPendingPosts(locals.valkey, String(profileId))).map(
 		({ id, post }) =>
@@ -174,7 +185,7 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
 
 	const posts = [
 		...pendingPosts,
-		...(savedPosts ?? []).map((post) => ({ ...post, pending: false }))
+		...savedPage.map((post) => ({ ...post, pending: false }))
 	];
 
 	const viewerId = getViewerId(locals);
@@ -199,6 +210,7 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
 	return {
 		profile,
 		posts,
+		hasMoreProfilePosts,
 		stats,
 		friends,
 		followers,
@@ -371,6 +383,43 @@ export const actions: Actions = {
 		} catch (cause) {
 			console.error('Failed to queue profile post in Valkey:', cause);
 			return fail(503, { success: false, message: 'Could not queue your post. Please try again.' });
+		}
+	},
+
+	/** Loads the next page of saved posts for a profile. */
+	loadMoreProfilePosts: async ({ request, locals }) => {
+		const formData = await request.formData();
+		const offset = Number(formData.get('offset'));
+		const profileId = Number(formData.get('profileId'));
+
+		if (!Number.isInteger(offset) || offset < 0 || !Number.isInteger(profileId) || profileId <= 0) {
+			return fail(400, { success: false, posts: [], hasMore: false });
+		}
+
+		try {
+			const { data, error: postsError } = await locals.supabase
+				.from('UserPosts32')
+				.select('id,userId,title,content')
+				.eq('userId', profileId)
+				.order('id', { ascending: false })
+				.range(offset, offset + PROFILE_POST_PAGE_SIZE)
+				.overrideTypes<UserPost[]>();
+
+			if (postsError) {
+				console.error('Failed to load more profile posts:', postsError);
+				return fail(503, { success: false, posts: [], hasMore: false });
+			}
+
+			// One extra row tells us whether another page exists, so the last
+			// page of an exact multiple does not offer an empty "Load more".
+			const rows = data ?? [];
+			const posts = rows
+				.slice(0, PROFILE_POST_PAGE_SIZE)
+				.map((post) => ({ ...post, pending: false }));
+			return { success: true, posts, hasMore: rows.length > PROFILE_POST_PAGE_SIZE };
+		} catch (cause) {
+			console.error('Failed to load more profile posts:', cause);
+			return fail(503, { success: false, posts: [], hasMore: false });
 		}
 	},
 
@@ -641,6 +690,111 @@ export const actions: Actions = {
 		} catch (cause) {
 			console.error('Failed to publish community post:', cause);
 			return fail(500, { success: false, message: 'Could not publish your post.' });
+		}
+	},
+
+	/** Saves the account fields the settings page can really change. */
+	updateAccount: async ({ request, params, locals }) => {
+		const viewerId = getViewerId(locals);
+		if (viewerId === null) {
+			return fail(401, { success: false, message: 'Sign in to change your account.' });
+		}
+		if (Number(params.id) !== viewerId) {
+			return fail(403, { success: false, message: 'You can only change your own account.' });
+		}
+
+		const formData = await request.formData();
+		const username = String(formData.get('username') ?? '').trim();
+		const name = String(formData.get('name') ?? '').trim();
+		const description = String(formData.get('description') ?? '').trim();
+
+		if (!username || !name) {
+			return fail(400, { success: false, message: 'A username and a display name are required.' });
+		}
+		if (username.length > MAX_USERNAME_LENGTH) {
+			return fail(400, {
+				success: false,
+				message: `Your username must be ${MAX_USERNAME_LENGTH} characters or fewer.`
+			});
+		}
+		if (description.length > MAX_DESCRIPTION_LENGTH) {
+			return fail(400, {
+				success: false,
+				message: `Your bio must be ${MAX_DESCRIPTION_LENGTH} characters or fewer.`
+			});
+		}
+
+		await connectDatabase();
+		const taken = await db.orm.public.User.where({ username }).first();
+		if (taken && taken.id !== viewerId) {
+			return fail(409, { success: false, message: 'That username is already taken.' });
+		}
+
+		try {
+			await db.orm.public.User.where({ id: viewerId }).update({
+				username,
+				name,
+				description: description || null
+			});
+			await invalidateCachedProfile(locals.valkey, viewerId);
+			return { success: true, message: 'Profile updated.' };
+		} catch (cause) {
+			console.error('Failed to update the account:', cause);
+			return fail(500, { success: false, message: 'Could not save your profile.' });
+		}
+	},
+
+	/** Changes the viewer's password after re-checking the current one. */
+	changePassword: async ({ request, params, locals }) => {
+		const viewerId = getViewerId(locals);
+		if (viewerId === null) {
+			return fail(401, { success: false, message: 'Sign in to change your password.' });
+		}
+		if (Number(params.id) !== viewerId) {
+			return fail(403, { success: false, message: 'You can only change your own password.' });
+		}
+
+		const formData = await request.formData();
+		const currentPassword = String(formData.get('currentPassword') ?? '');
+		const newPassword = String(formData.get('newPassword') ?? '');
+		const confirmPassword = String(formData.get('confirmPassword') ?? '');
+
+		if (!currentPassword || !newPassword) {
+			return fail(400, { success: false, message: 'Enter your current and new password.' });
+		}
+		if (newPassword !== confirmPassword) {
+			return fail(400, { success: false, message: 'The new passwords do not match.' });
+		}
+
+		const problem = passwordProblem(newPassword);
+		if (problem) {
+			return fail(400, { success: false, message: problem });
+		}
+		if (newPassword === currentPassword) {
+			return fail(400, { success: false, message: 'Choose a password you have not used here before.' });
+		}
+
+		await connectDatabase();
+		const account = await db.orm.public.User.where({ id: viewerId }).select('password').first();
+		if (!account?.password) {
+			return fail(409, {
+				success: false,
+				message: 'This account has no password set. Use the password reset flow instead.'
+			});
+		}
+
+		try {
+			if (!(await verifyPassword(currentPassword, account.password))) {
+				return fail(400, { success: false, message: 'Your current password is incorrect.' });
+			}
+
+			await db.orm.public.User.where({ id: viewerId }).update({
+				password: await hashPassword(newPassword)
+			});
+			return { success: true, message: 'Password changed.' };
+		} catch (cause) {
+			console.error('Failed to change the password:', cause);
+			return fail(500, { success: false, message: 'Could not change your password.' });
 		}
 	}
 };

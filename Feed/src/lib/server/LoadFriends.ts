@@ -195,6 +195,10 @@ export async function addFriend(
  *
  * Every row between the two is deleted, whether it is an accepted friendship
  * or a pending request in either direction, so the pair is left clean.
+ *
+ * Product decision: existing conversations stay open when a friendship is
+ * removed. Unfriending only changes the relation; it does not delete or lock
+ * any chat threads between the two people.
  */
 export async function removeFriend(
 	viewerId: number,

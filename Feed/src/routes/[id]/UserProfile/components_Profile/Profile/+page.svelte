@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
+	import { page } from '$app/state';
 	import PostCard from '../../../../GitIgnoresTheseBitches/PostPlayGround/PostCard.svelte';
 	import ChatButton from '$lib/components/ChatButton.svelte';
 	import type { PublicProfile } from '$lib/types/public-profile';
@@ -17,6 +18,8 @@
 	type Props = {
 		profile: PublicProfile;
 		posts: ProfilePost[];
+		/** Whether saved posts exist beyond the first page. */
+		hasMoreProfilePosts?: boolean;
 		stats: ProfileStats;
 		profileId: number;
 		/** The account looking at the profile. */
@@ -29,6 +32,7 @@
 	let {
 		profile,
 		posts,
+		hasMoreProfilePosts = false,
 		stats,
 		profileId,
 		viewerId,
@@ -38,6 +42,44 @@
 	}: Props = $props();
 
 	let bioExpanded = $state(false);
+
+	// Pages after the first are kept here, so loading more grows the list
+	// without reloading the first page. The availability flag is seeded from
+	// the prop in an effect rather than during state initialisation, which
+	// would trigger Svelte's `state_referenced_locally` warning.
+	let extraPosts = $state<ProfilePost[]>([]);
+	let moreAvailable = $state(false);
+	let loadedProfileId: number | null = null;
+
+	// The route's load function returns the flag. It normally arrives through
+	// the `hasMoreProfilePosts` prop; the page data is the fallback for the
+	// parent that does not pass it through yet.
+	const pageHasMoreProfilePosts = $derived(
+		Boolean((page.data as { hasMoreProfilePosts?: boolean }).hasMoreProfilePosts)
+	);
+
+	$effect.pre(() => {
+		if (loadedProfileId !== profileId) {
+			loadedProfileId = profileId;
+			extraPosts = [];
+			moreAvailable = hasMoreProfilePosts || pageHasMoreProfilePosts;
+		}
+	});
+
+	const feedPosts = $derived([...posts, ...extraPosts]);
+	const nextOffset = $derived(posts.filter((post) => !post.pending).length + extraPosts.length);
+
+	async function loadMore({ result }: { result: { type: string; data?: unknown } }) {
+		if (result.type === 'success') {
+			const payload = result.data as { posts?: ProfilePost[]; hasMore?: boolean } | undefined;
+			if (payload?.posts?.length) {
+				extraPosts = [...extraPosts, ...payload.posts];
+				moreAvailable = payload.hasMore ?? false;
+			} else {
+				moreAvailable = false;
+			}
+		}
+	}
 
 	const statItems = $derived([
 		{ label: 'Friends', value: stats.friends },
@@ -128,14 +170,26 @@
 	<section aria-labelledby="personal-posts-heading" class="flex flex-col gap-5 rounded-xl border border-white/10 bg-white/5 p-4 backdrop-blur-md sm:p-6">
 		<div class="flex items-center justify-between gap-4 border-b border-white/10 pb-4">
 			<h2 id="personal-posts-heading" class="h4">Personal Posts</h2>
-			<span class="text-xs text-surface-400">{posts.length} {posts.length === 1 ? 'post' : 'posts'}</span>
+			<span class="text-xs text-surface-400">{feedPosts.length} {feedPosts.length === 1 ? 'post' : 'posts'}</span>
 		</div>
-		{#if posts.length}
+		{#if feedPosts.length}
 			<div class="flex flex-col gap-5">
-				{#each posts as post (post.id)}
+				{#each feedPosts as post (post.id)}
 					<PostCard {...post} />
 				{/each}
 			</div>
+			{#if moreAvailable}
+				<form
+					method="POST"
+					action="?/loadMoreProfilePosts"
+					class="flex justify-center pt-2"
+					use:enhance={() => loadMore}
+				>
+					<input type="hidden" name="profileId" value={profileId} />
+					<input type="hidden" name="offset" value={nextOffset} />
+					<button type="submit" class="btn btn-sm preset-tonal">Load more posts</button>
+				</form>
+			{/if}
 		{:else}
 			<p class="py-8 text-center text-sm text-surface-400">No personal posts yet.</p>
 		{/if}

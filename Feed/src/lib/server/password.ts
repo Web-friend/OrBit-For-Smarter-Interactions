@@ -22,8 +22,9 @@ export async function hashPassword(password: string): Promise<string> {
 export async function verifyPassword(password: string, stored: string): Promise<boolean> {
 	const [algorithm, iterationText, saltHex, keyHex] = stored.split('$');
 	if (algorithm !== 'pbkdf2' || !iterationText || !saltHex || !keyHex) {
-		// Support accounts created before password hashing was added.
-		return password === stored;
+		// Legacy plaintext values are rejected. They cannot be verified safely,
+		// so the account must be reset through the password-reset flow.
+		return false;
 	}
 
 	const iterations = Number(iterationText);

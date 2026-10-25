@@ -5,6 +5,7 @@
     "": {
       "name": "feed",
       "dependencies": {
+        "arktype": "^2.2.3",
         "@prisma/composer": "0.24.0",
         "@prisma/composer-prisma-cloud": "0.24.0",
         "@prisma/orm-postgres": "8.0.0-rc.12",

@@ -18,6 +18,13 @@ type QueuedPost = {
 	content: string;
 };
 
+/**
+ * What is actually stored in Valkey. The `clientId` makes publishing
+ * idempotent: it maps to the unique index on UserPosts32."clientId", so a
+ * replayed insert is rejected as a duplicate instead of creating a second row.
+ */
+type QueuedPostPayload = QueuedPost & { clientId: string };
+
 let workerStarted = false;
 
 /**
@@ -29,7 +36,7 @@ let workerStarted = false;
  */
 export async function queuePostForPublish(valkey: typeof ValkeyClient, post: QueuedPost) {
 	const id = randomUUID();
-	const payload = JSON.stringify(post);
+	const payload = JSON.stringify({ ...post, clientId: id } satisfies QueuedPostPayload);
 	const dueAt = Date.now() + POST_CACHE_TTL_SECONDS * 1_000;
 
 	// The expiring key is the short-lived cache entry. The pending key and sorted
@@ -83,6 +90,36 @@ export async function readPendingPosts(
 	return posts.filter((post): post is { id: string; post: QueuedPost } => post !== null);
 }
 
+/**
+ * Whether an insert failed because the row already exists.
+ *
+ * Supabase/PostgREST reports a unique-index violation as SQLSTATE 23505; the
+ * message fallback covers drivers or proxies that drop the code.
+ */
+function isDuplicateKeyError(error: {
+	code?: string | null;
+	message?: string | null;
+	details?: string | null;
+}): boolean {
+	if (error.code === '23505') return true;
+	const text = `${error.message ?? ''} ${error.details ?? ''}`.toLowerCase();
+	return text.includes('duplicate key') || text.includes('unique constraint');
+}
+
+/**
+ * Removes a published post from the pending key and both sorted sets.
+ */
+async function clearQueuedPost(valkey: typeof ValkeyClient, id: string, userId: string) {
+	await valkeyCall('post worker commit', async () => {
+		await valkey
+			.multi()
+			.del(`${PENDING_POST_PREFIX}${id}`)
+			.zrem(PUBLISH_QUEUE_KEY, id)
+			.zrem(`${USER_PENDING_POST_PREFIX}${userId}`, id)
+			.exec();
+	});
+}
+
 async function publishExpiredPosts(valkey: typeof ValkeyClient, supabase: SupabaseClient) {
 	// Nothing to do while the connection is down or still being made. The
 	// next poll (two seconds from now) will pick the queue up.
@@ -108,18 +145,31 @@ async function publishExpiredPosts(valkey: typeof ValkeyClient, supabase: Supaba
 			}
 
 			try {
-				const post = JSON.parse(payload) as QueuedPost;
+				const parsed = JSON.parse(payload) as QueuedPostPayload;
+				// Queue entries written before clientId existed still get a
+				// stable idempotency key: the queue id never changes.
+				const post: QueuedPostPayload = { ...parsed, clientId: parsed.clientId ?? id };
 				const { error } = await supabase.from('UserPosts32').insert(post);
-				if (error) throw error;
 
-				await valkeyCall('post worker commit', async () => {
-					await valkey
-						.multi()
-						.del(pendingKey)
-						.zrem(PUBLISH_QUEUE_KEY, id)
-						.zrem(`${USER_PENDING_POST_PREFIX}${post.userId}`, id)
-						.exec();
-				});
+				if (error) {
+					if (!isDuplicateKeyError(error)) throw error;
+
+					// The row is already there, which means a previous attempt
+					// inserted it but did not finish its cleanup. Treat it as
+					// published and clear the queue entry.
+					console.info(`Cached post ${id} (clientId ${post.clientId}) is already published.`);
+					try {
+						await clearQueuedPost(valkey, id, post.userId);
+					} catch (cleanupError) {
+						console.error(
+							`Published post ${id} but could not clear its queue entry; the next attempt is harmless:`,
+							cleanupError
+						);
+					}
+					continue;
+				}
+
+				await clearQueuedPost(valkey, id, post.userId);
 				console.info(`Published cached post ${id} to Supabase.`);
 			} catch (error) {
 				// Keep the post queued and back off briefly before retrying.

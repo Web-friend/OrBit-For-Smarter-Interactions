@@ -203,6 +203,20 @@ export const actions: Actions = {
 		if (!conversation.ok) return conversation.failure;
 		const { viewerId, chat } = conversation;
 
+		if (chat.requesterId === viewerId) {
+			return fail(403, {
+				success: false,
+				message: 'You cannot accept your own request.'
+			});
+		}
+
+		if (chat.status !== 'pending') {
+			return fail(409, {
+				success: false,
+				message: 'That conversation is no longer waiting for an answer.'
+			});
+		}
+
 		const updated = await acceptChat(chat.id, viewerId);
 		if (!updated) {
 			return fail(404, { success: false, message: 'That conversation is no longer there.' });
@@ -216,6 +230,20 @@ export const actions: Actions = {
 		const conversation = await conversationFor(params, locals);
 		if (!conversation.ok) return conversation.failure;
 		const { viewerId, chat } = conversation;
+
+		if (chat.requesterId === viewerId) {
+			return fail(403, {
+				success: false,
+				message: 'You cannot decline your own request.'
+			});
+		}
+
+		if (chat.status !== 'pending') {
+			return fail(409, {
+				success: false,
+				message: 'That conversation is no longer waiting for an answer.'
+			});
+		}
 
 		const updated = await declineChat(chat.id, viewerId);
 		if (!updated) {

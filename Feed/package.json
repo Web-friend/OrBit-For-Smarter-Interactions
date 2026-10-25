@@ -3,11 +3,17 @@
   "private": true,
   "version": "0.0.1",
   "packageManager": "bun@1.4.1",
+  "engines": {
+    "node": ">=20.0.0"
+  },
   "type": "module",
   "scripts": {
-    "build": "vite build",
+    "build": "vite build && bun build composer-entry.ts --outfile build/composer-entry.js --target=node --external ./index.js",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
+    "check:data": "bun run scripts/check-data-integrity.ts",
+    "check:chat": "bun scripts/run-with-vite.ts scripts/check-chat-consent.ts",
+    "check:auth": "bun scripts/run-with-vite.ts scripts/check-auth-hardening.ts",
     "composer:deploy": "prisma deploy module.ts",
     "composer:dev": "prisma dev module.ts",
     "contract:emit": "prisma contract emit",
@@ -23,10 +29,13 @@
     "migration:status": "prisma migration status",
     "prepare": "svelte-kit sync || echo ''",
     "preview": "vite preview",
+    "seed": "bun run scripts/seed.ts",
+    "start": "bun build/index.js",
     "seed:social": "bun run scripts/seed-social.ts",
     "ws:check": "bun run scripts/check-ws.ts",
     "skills:sync": "prisma skills sync || exit 0",
-    "postinstall": "prisma skills sync || exit 0"
+    "postinstall": "prisma skills sync || exit 0",
+    "test": "bun test"
   },
   "devDependencies": {
     "@prisma/dev": "0.25.2",
@@ -50,6 +59,7 @@
     "@prisma/composer-prisma-cloud": "0.24.0",
     "@prisma/orm-postgres": "8.0.0-rc.12",
     "@supabase/supabase-js": "^2.117.3",
+    "arktype": "^2.2.3",
     "alchemy": "2.0.0-beta.78",
     "iovalkey": "^0.4.0",
     "iron-session": "^9.0.1",

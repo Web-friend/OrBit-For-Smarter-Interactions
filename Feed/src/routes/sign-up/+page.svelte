@@ -1,8 +1,8 @@
 <script lang="ts">
-	import AuthPage from '../Auth/+page.svelte';
+	import SignupFlow from '$lib/components/SignupFlow.svelte';
 	import type { PageProps } from './$types';
 
 	let { form }: PageProps = $props();
 </script>
 
-<AuthPage {form} />
+<SignupFlow {form} />

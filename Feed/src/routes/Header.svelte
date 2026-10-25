@@ -34,10 +34,9 @@
 			<span class="hidden text-sm font-semibold tracking-[0.22em] text-slate-100 sm:block">ORBIT</span>
 		</a>
 
-		<form
-			role="search"
-			onsubmit={(event) => event.preventDefault()}
-			class="mx-auto flex h-11 min-w-0 max-w-xl flex-1 items-center gap-3 rounded-xl border border-white/10 bg-slate-900/80 px-3.5 text-slate-400 transition focus-within:border-cyan-300/50 focus-within:shadow-[0_0_20px_rgba(34,211,238,0.12)]"
+		<div
+			class="mx-auto flex h-11 min-w-0 max-w-xl flex-1 cursor-not-allowed items-center gap-3 rounded-xl border border-white/5 bg-slate-900/50 px-3.5 text-slate-500"
+			title="Search is not available in this build"
 		>
 			<svg viewBox="0 0 24 24" fill="none" class="size-[18px] shrink-0" aria-hidden="true">
 				<circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" stroke-width="1.6" />
@@ -45,16 +44,17 @@
 			</svg>
 			<input
 				type="search"
-				name="search"
-				placeholder="Search anything..."
-				aria-label="Search anything"
-				class="w-full min-w-0 bg-transparent text-sm text-slate-100 outline-none placeholder:text-slate-500"
+				placeholder="Search unavailable in this build"
+				aria-label="Search (not available in this build)"
+				disabled
+				class="w-full min-w-0 cursor-not-allowed bg-transparent text-sm text-slate-400 outline-none placeholder:text-slate-500 disabled:opacity-100"
 			/>
-			<kbd
-				class="hidden shrink-0 rounded-md border border-white/10 bg-slate-950 px-1.5 py-0.5 font-sans text-[10px] text-slate-500 sm:inline"
-				>⌘ K</kbd
+			<span
+				class="hidden shrink-0 rounded-md border border-white/10 bg-slate-950 px-1.5 py-0.5 text-[10px] tracking-[0.16em] text-slate-500 uppercase sm:inline"
+				aria-hidden="true">Unavailable</span
 			>
-		</form>
+			<span class="sr-only">Search is not available in this build.</span>
+		</div>
 
 		<div class="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
 			{#if data.isGuest}
@@ -77,8 +77,10 @@
 
 			<button
 				type="button"
-				aria-label="Inbox"
-				class="relative flex size-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.03] text-slate-300 transition hover:border-cyan-300/40 hover:bg-cyan-300/[0.08] hover:text-cyan-100 hover:shadow-[0_0_18px_rgba(34,211,238,0.14)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
+				disabled
+				aria-label="Inbox (not available in this build)"
+				title="Inbox is not available in this build"
+				class="flex size-10 cursor-not-allowed items-center justify-center rounded-xl border border-white/5 bg-white/[0.02] text-slate-500 opacity-60"
 			>
 				<svg viewBox="0 0 24 24" fill="none" class="size-5" aria-hidden="true">
 					<path
@@ -94,10 +96,7 @@
 						stroke-linejoin="round"
 					/>
 				</svg>
-				<span
-					class="absolute right-2 top-2 size-1.5 rounded-full bg-cyan-300 shadow-[0_0_8px_rgba(103,232,249,0.9)]"
-					aria-hidden="true"
-				></span>
+				<span class="sr-only">Inbox is not available in this build.</span>
 			</button>
 
 			<AddButton />
@@ -144,7 +143,15 @@
 						<li><a href={tabHref('friends')} class="block px-4 py-2 text-sm text-slate-300 hover:bg-violet-300/10 hover:text-violet-100">Friends</a></li>
 						<li><a href={tabHref('communities')} class="block px-4 py-2 text-sm text-slate-300 hover:bg-violet-300/10 hover:text-violet-100">Communities</a></li>
 						<li><a href={tabHref('settings')} class="block px-4 py-2 text-sm text-slate-300 hover:bg-violet-300/10 hover:text-violet-100">Settings</a></li>
-						<li><a href="/services" class="block px-4 py-2 text-sm text-slate-300 hover:bg-violet-300/10 hover:text-violet-100">Client Service</a></li>
+						<li>
+							<span
+								class="block cursor-not-allowed px-4 py-2 text-sm text-slate-500"
+								title="Client Service is not available in this build"
+							>
+								Client Service
+								<span class="block text-[11px] text-slate-500">(not available in this build)</span>
+							</span>
+						</li>
 						<li class="border-t border-violet-300/20 items-center justify-center px-4 py-2 text-sm text-slate-300 hover:bg-violet-300/10 hover:text-violet-100">
 						{#if data.isGuest}
 						<a

@@ -12,20 +12,10 @@
 	let { form, action = '?/publish', onPublished, onCancel }: Props = $props();
 	let title = $state('');
 	let body = $state('');
-	let flair = $state('');
-	let textVideoFiles = $state<File[]>([]);
-	let attachments = $state<File[]>([]);
 	let submitting = $state(false);
 	let actionMessage = $state('');
 
 	let titleWordCount = $derived(title.trim() ? title.trim().split(/\s+/).length : 0);
-
-	function collectFiles(event: Event, destination: 'textVideo' | 'attachments') {
-		const input = event.currentTarget as HTMLInputElement;
-		const files = Array.from(input.files ?? []);
-		if (destination === 'textVideo') textVideoFiles = [...textVideoFiles, ...files];
-		else attachments = [...attachments, ...files];
-	}
 </script>
 
 <form
@@ -76,34 +66,6 @@
 			<label for="post-body" class="sr-only">Optional post text</label>
 			<textarea id="post-body" name="content" class="textarea min-h-40 w-full resize-y" bind:value={body} placeholder="Write a little more, if you like..."></textarea>
 		</div>
-
-		<div class="flex flex-wrap items-center gap-3" aria-label="Add attachments">
-			<span class="mr-1 text-sm text-surface-400">Add to your post</span>
-			<label for="text-video-files" class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-sky-400/20 bg-sky-400/10 px-3 py-2 text-sm text-sky-300 transition hover:bg-sky-400/20">Text</label>
-			<input id="text-video-files" type="file" accept="text/*" multiple class="sr-only" onchange={(event) => collectFiles(event, 'textVideo')} />
-			<label for="video-files" class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-violet-400/20 bg-violet-400/10 px-3 py-2 text-sm text-violet-300 transition hover:bg-violet-400/20">Video</label>
-			<input id="video-files" type="file" accept="video/*" multiple class="sr-only" onchange={(event) => collectFiles(event, 'textVideo')} />
-			<label for="post-files" class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-amber-400/20 bg-amber-400/10 px-3 py-2 text-sm text-amber-300 transition hover:bg-amber-400/20">Files</label>
-			<input id="post-files" type="file" multiple class="sr-only" onchange={(event) => collectFiles(event, 'attachments')} />
-		</div>
-		{#if textVideoFiles.length || attachments.length}
-			<div class="flex flex-wrap gap-2" aria-live="polite">
-				{#each textVideoFiles as file, i (`${file.name}-${i}`)}<span class="max-w-full truncate rounded-full bg-surface-800 px-3 py-1 text-xs text-surface-200">{file.name}</span>{/each}
-				{#each attachments as file, i (`${file.name}-${i}`)}<span class="max-w-full truncate rounded-full bg-surface-800 px-3 py-1 text-xs text-surface-200">{file.name}</span>{/each}
-			</div>
-		{/if}
-	</section>
-
-	<section class="flex flex-col gap-2" aria-labelledby="post-flair-label">
-		<label id="post-flair-label" for="post-flair" class="font-semibold text-surface-100">Flair <span class="font-normal text-surface-400">(optional)</span></label>
-		<select id="post-flair" class="select w-full" bind:value={flair}>
-			<option value="">Choose a category</option>
-			<option value="discussion">Discussion</option>
-			<option value="question">Question</option>
-			<option value="showcase">Showcase</option>
-			<option value="resource">Resource</option>
-			<option value="other">Other</option>
-		</select>
 	</section>
 
 	{#if form?.success}
@@ -115,13 +77,7 @@
 	{/if}
 
 	<footer class="flex flex-col gap-3 border-t border-white/10 pt-5 sm:flex-row sm:items-center sm:justify-between">
-		<label for="post-privacy" class="text-sm font-medium text-surface-200">Who can see this?
-			<select id="post-privacy" class="select ml-2 px-2 py-0.5">
-				<option value="public">Everyone</option>
-				<option value="community">Community members</option>
-				<option value="private">Only me</option>
-			</select>
-		</label>
+		<p class="text-sm text-surface-400">Posts are visible to everyone on Orbit.</p>
 		<div class="flex gap-3">
 			{#if onCancel}<button type="button" class="btn btn-ghost" onclick={onCancel}>Cancel</button>{/if}
 			<button type="submit" class="btn bg-blue-500 text-white hover:bg-blue-600" disabled={submitting}>

@@ -64,6 +64,8 @@ export type FeedPost = {
 	userId: number;
 	title: string;
 	content: string | null;
+	/** False when Supabase points at a user id that PostgreSQL does not have. */
+	authorExists: boolean;
 	authorName: string | null;
 	authorUsername: string | null;
 };

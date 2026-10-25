@@ -104,17 +104,17 @@ export async function findChatBetween(
 		.all();
 	if (!mine.length) return null;
 
-	const theirs = await db.orm.public.ChatParticipant.where((p) => p.userId.eq(second))
+	// Only the chats the first person is in can be shared, so the second
+	// person's rows are narrowed to that set instead of loading them all.
+	const mineIds = mine.map((row) => row.chatId);
+	const shared = await db.orm.public.ChatParticipant.where((p) =>
+		and(p.userId.eq(second), p.chatId.in(mineIds))
+	)
 		.select('chatId')
-		.all();
-	if (!theirs.length) return null;
+		.first();
+	if (!shared) return null;
 
-	const shared = mine
-		.map((row) => row.chatId)
-		.find((chatId) => theirs.some((row) => row.chatId === chatId));
-	if (shared === undefined) return null;
-
-	return db.orm.public.Chat.where({ id: shared }).first();
+	return db.orm.public.Chat.where({ id: shared.chatId }).first();
 }
 
 /** The conversation a token opens, if the token is one of ours. */
@@ -240,12 +240,14 @@ export async function getOrCreateChat(
  */
 export function canSeeMessages(chat: ChatRow, viewerId: number): boolean {
 	if (toStatus(chat.status) === 'active') return true;
+	if (toStatus(chat.status) === 'declined') return false;
 	return chat.requesterId === viewerId;
 }
 
 /** Whether the visitor may write in a conversation. */
 export function canSendMessages(chat: ChatRow, viewerId: number): boolean {
 	if (toStatus(chat.status) === 'active') return true;
+	if (toStatus(chat.status) === 'declined') return false;
 	return chat.requesterId === viewerId;
 }
 
@@ -299,8 +301,15 @@ export async function readMessages(
 }
 
 /** The newest message of a conversation, when there is one. */
-export async function readLastMessage(chatId: number): Promise<ChatMessage | null> {
+export async function readLastMessage(
+	chatId: number,
+	viewerId: number
+): Promise<ChatMessage | null> {
 	await connectDatabase();
+
+	const chat = await db.orm.public.Chat.where({ id: chatId }).first();
+	if (!chat) return null;
+	if (!canSeeMessages(chat, viewerId)) return null;
 
 	const row = await db.orm.public.Message.where((m) => m.chatId.eq(chatId))
 		.orderBy((m) => m.id.desc())
@@ -353,6 +362,10 @@ export async function writeMessage(
 ): Promise<ChatMessage> {
 	await connectDatabase();
 
+	if (!canSendMessages(chat, senderId)) {
+		throw new Error('Cannot send messages in this conversation.');
+	}
+
 	const row = await db.orm.public.Message.create({
 		chatId: chat.id,
 		senderId,
@@ -393,15 +406,22 @@ export async function writeMessage(
 export async function acceptChat(chatId: number, viewerId: number): Promise<ChatRow | null> {
 	await connectDatabase();
 
+	const chat = await db.orm.public.Chat.where({ id: chatId }).first();
+	if (!chat) return null;
+
+	// Only a pending conversation can be accepted.
+	if (toStatus(chat.status) !== PENDING) return null;
+
+	// Only the person who was asked may accept; the requester cannot accept
+	// their own request.
+	if (chat.requesterId === viewerId) return null;
+
 	const participant = await db.orm.public.ChatParticipant.where((p) =>
 		and(p.chatId.eq(chatId), p.userId.eq(viewerId))
 	)
 		.select('id')
 		.first();
 	if (!participant) return null;
-
-	const chat = await db.orm.public.Chat.where({ id: chatId }).first();
-	if (!chat) return null;
 
 	const updated = await db.orm.public.Chat.where({ id: chatId }).update({ status: ACTIVE });
 
@@ -416,6 +436,18 @@ export async function acceptChat(chatId: number, viewerId: number): Promise<Chat
 /** Turns a conversation down. */
 export async function declineChat(chatId: number, viewerId: number): Promise<ChatRow | null> {
 	await connectDatabase();
+
+	const chat = await db.orm.public.Chat.where({ id: chatId }).first();
+	if (!chat) return null;
+
+	// Only a pending conversation can be declined. An active conversation is
+	// not a request any more, and declining it twice would overwrite the
+	// original answer.
+	if (toStatus(chat.status) !== PENDING) return null;
+
+	// Only the person who was asked may decline; the requester cannot decline
+	// their own request.
+	if (chat.requesterId === viewerId) return null;
 
 	const participant = await db.orm.public.ChatParticipant.where((p) =>
 		and(p.chatId.eq(chatId), p.userId.eq(viewerId))
@@ -454,19 +486,72 @@ export async function listConversations(viewerId: number): Promise<ChatSummary[]
 	const chatIds = participants.map((row) => row.chatId);
 	const chats = await db.orm.public.Chat.where((c) => c.id.in(chatIds)).all();
 
+	// Every other participant of every chat, in one query. The viewer is
+	// excluded so each row names the partner of that chat.
+	const partnerRows = await db.orm.public.ChatParticipant.where((p) =>
+		and(p.chatId.in(chatIds), p.userId.neq(viewerId))
+	)
+		.select('chatId', 'userId')
+		.all();
+
+	const partnerIdByChat = new Map<number, number>();
+	for (const row of partnerRows) {
+		if (!partnerIdByChat.has(row.chatId)) partnerIdByChat.set(row.chatId, row.userId);
+	}
+
+	// The accounts behind those participants, again in one query.
+	const partnerIds = [...new Set(partnerIdByChat.values())];
+	const partnerUsers = partnerIds.length
+		? await db.orm.public.User.where((u) => u.id.in(partnerIds))
+				.select('id', 'username', 'name')
+				.all()
+		: [];
+	const partners = new Map<number, ChatPartner>();
+	for (const user of partnerUsers) {
+		partners.set(user.id, { id: user.id, username: user.username, name: user.name });
+	}
+
+	// The last message per chat. The contract cannot express DISTINCT ON, so
+	// one query reads the messages of every visible chat newest first and the
+	// first row for each chat is kept below. Pending chats where the viewer is
+	// not the requester are left out: their messages are not visible to them.
+	const visibleChatIds = chats
+		.filter((chat) => {
+			const status = toStatus(chat.status);
+			if (status === 'declined') return false;
+			if (!canSeeMessages(chat, viewerId)) return false;
+			const partnerId = partnerIdByChat.get(chat.id);
+			return partnerId !== undefined && partners.has(partnerId);
+		})
+		.map((chat) => chat.id);
+
+	const lastMessages = new Map<number, ChatMessage>();
+	if (visibleChatIds.length) {
+		const messageRows = await db.orm.public.Message.where((m) => m.chatId.in(visibleChatIds))
+			.orderBy((m) => m.id.desc())
+			.all();
+
+		for (const row of messageRows) {
+			if (!lastMessages.has(row.chatId)) lastMessages.set(row.chatId, toMessage(row));
+		}
+	}
+
 	const summaries: ChatSummary[] = [];
 	for (const chat of chats) {
 		const status = toStatus(chat.status);
 		if (status === 'declined') continue;
 
-		const partner = await getPartner(chat.id, viewerId);
+		const partnerId = partnerIdByChat.get(chat.id);
+		if (partnerId === undefined) continue;
+
+		const partner = partners.get(partnerId);
 		if (!partner) continue;
 
 		summaries.push({
 			id: chat.id,
 			status,
 			partner,
-			lastMessage: await readLastMessage(chat.id),
+			lastMessage: lastMessages.get(chat.id) ?? null,
 			requested: chat.requesterId === viewerId
 		});
 	}

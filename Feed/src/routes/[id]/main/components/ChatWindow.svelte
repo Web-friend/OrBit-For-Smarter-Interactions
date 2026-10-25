@@ -2,7 +2,13 @@
 	import { enhance } from '$app/forms';
 	import { tick } from 'svelte';
 	import type { SubmitFunction } from '@sveltejs/kit';
-	import type { ChatMessage, ChatPageData, ClientFrame, ServerFrame } from '$lib/types/chat';
+	import type {
+		ChatMessage,
+		ChatPageData,
+		ChatStatus,
+		ClientFrame,
+		ServerFrame
+	} from '$lib/types/chat';
 	import { MAX_MESSAGE_LENGTH } from '$lib/limits';
 
 	type Props = {
@@ -50,7 +56,8 @@
 	/** How long a ping waits for its pong before the socket is abandoned. */
 	const PONG_TIMEOUT = 10_000;
 
-	let messages = $state<ChatMessage[]>([...initialMessages]);
+	let messages = $state<ChatMessage[]>([]);
+	let seeded = false;
 	let body = $state('');
 	let sending = $state(false);
 	let loadingOlder = $state(false);
@@ -98,6 +105,22 @@
 	const visible = $derived(
 		anchoredToTop ? messages.slice(0, MAX_RENDERED) : messages.slice(-MAX_RENDERED)
 	);
+
+	/** Why the composer is disabled, when it is. */
+	const composerHint = $derived(
+		status === 'declined'
+			? 'This conversation was declined. Messages can no longer be sent.'
+			: 'You cannot write in this conversation yet.'
+	);
+
+	// The server sends the first page of messages with the page. They seed the
+	// transcript once; everything after that arrives over the socket or the
+	// fallback, so a later load does not overwrite what is already on screen.
+	$effect.pre(() => {
+		if (seeded) return;
+		seeded = true;
+		messages = [...initialMessages];
+	});
 
 	$effect(() => {
 		// Keep the newest message in view when the page is at the bottom.
@@ -420,10 +443,11 @@
 	const answer: SubmitFunction = () => {
 		return async ({ result, update }) => {
 			await update();
-			if (result.type === 'success') {
-				notice = '';
-				status = 'active';
-			}
+			if (result.type !== 'success') return;
+
+			notice = '';
+			const next = (result.data as { status?: ChatStatus } | null | undefined)?.status;
+			if (next === 'active' || next === 'pending' || next === 'declined') status = next;
 		};
 	};
 
@@ -489,6 +513,20 @@
 				</form>
 			{/if}
 		</div>
+	{:else if status === 'declined'}
+		<div
+			class="flex flex-wrap items-center gap-3 border-b border-rose-300/20 bg-rose-400/10 px-4 py-3 text-sm text-rose-100"
+		>
+			{#if requested}
+				<p class="min-w-0 flex-1">
+					{displayName} declined your request. This conversation is closed.
+				</p>
+			{:else}
+				<p class="min-w-0 flex-1">
+					You declined this request. This conversation is closed.
+				</p>
+			{/if}
+		</div>
 	{/if}
 
 	{#if notice}
@@ -546,13 +584,20 @@
 		use:enhance={send}
 	>
 		<label class="sr-only" for="chat-message">Write a message</label>
+		{#if !canSend}
+			<p class="text-xs text-surface-400">{composerHint}</p>
+		{/if}
 		<textarea
 			id="chat-message"
 			name="body"
 			rows="2"
 			maxlength={MAX_MESSAGE_LENGTH}
 			disabled={!canSend}
-			placeholder={canSend ? 'Write a message…' : 'You cannot write in this conversation yet'}
+			placeholder={canSend
+				? 'Write a message…'
+				: status === 'declined'
+					? 'This conversation was declined'
+					: 'You cannot write in this conversation yet'}
 			class="textarea w-full resize-y bg-slate-950/60 text-sm text-white placeholder:text-surface-400 disabled:opacity-60"
 			bind:value={body}
 			onkeydown={(event) => {

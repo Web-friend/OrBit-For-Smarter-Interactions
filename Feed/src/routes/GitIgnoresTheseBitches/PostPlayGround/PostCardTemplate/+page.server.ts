@@ -1,10 +1,13 @@
-import { fail } from '@sveltejs/kit'
+import { error, fail } from '@sveltejs/kit'
 import type{ Actions } from './$types'
+import { dev } from '$app/environment';
 import { queuePostForPublish } from '$lib/server/post-write-behind';
 import { getViewerId } from '$lib/server/session';
 
 export const actions: Actions = {
   publish: async ({ request, locals }) => {
+    if (!dev) error(404, 'Not found');
+
     const formData = await request.formData();
     const title = String(formData.get('title') ?? '').trim();
     const content = String(formData.get('content') ?? '').trim();

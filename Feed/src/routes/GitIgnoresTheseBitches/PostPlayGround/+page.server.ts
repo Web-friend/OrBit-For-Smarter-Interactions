@@ -1,9 +1,18 @@
-import { error } from '@sveltejs/kit'
-import type { ServerLoad } from '@sveltejs/kit'
-import type { UserPost } from '$lib/types/user-post'
+import { error, redirect } from '@sveltejs/kit'
+import type { ServerLoad } from '@sveltejs/kit';
+import { dev } from '$app/environment';
+import type { UserPost } from '$lib/types/user-post';
+import { getViewerId } from '$lib/server/session';
 
-export const load: ServerLoad = async ({ locals: { supabase } }) => {
-  const { data: posts, error: dbError } = await supabase
+export const load: ServerLoad = async ({ locals }) => {
+  // The playground is a development aid, not part of the product. A
+  // production build must not expose it at all.
+  if (!dev) error(404, 'Not found');
+
+  const viewerId = getViewerId(locals);
+  if (viewerId === null) throw redirect(303, '/Auth');
+
+  const { data: posts, error: dbError } = await locals.supabase
     .from('UserPosts32')
     .select('id,userId,title,content')
     .order('id', { ascending: true })

@@ -1,43 +1,46 @@
 <script lang="ts">
 	type Props = {
+		data: { passwordReset: boolean };
 		form?: { message?: string } | null;
 	};
 
-	let { form }: Props = $props();
+	let { data, form }: Props = $props();
 </script>
 
 <svelte:head>
-	<title>Create your account · Webly</title>
-	<meta name="description" content="Create an account and bring your ideas into focus." />
+	<title>Log in · Orbit</title>
+	<meta name="description" content="Log in to your Orbit account and pick up where you left off." />
 </svelte:head>
 
 <main class="auth-page">
 	<div class="flicker-grid" aria-hidden="true"></div>
 	<div class="auth-frame">
-		<section class="visual-panel" aria-label="Welcome to Webly">
+		<section class="visual-panel" aria-label="Welcome to Orbit">
 			<div class="coastline-art" aria-hidden="true"><div class="sun"></div><div class="rocks"></div></div>
 			<div class="visual-copy">
-				<h1>Webly</h1>
+				<h1>ORBIT</h1>
 				<p class="eyebrow">Begin your journey</p>
 				<h2>Make space for what matters.</h2>
 			</div>
 		</section>
 
-		<section class="form-panel" aria-labelledby="signup-heading">
+		<section class="form-panel" aria-labelledby="login-heading">
 			<div class="form-content">
 				<div class="heading-block">
 					<p class="welcome">Welcome back</p>
-					<h2 id="signup-heading">Log into your <span> account</span></h2>
-					<p>Start a  next chapter in just a few minutes.</p>
+					<h2 id="login-heading">Log into your <span>Orbit</span> account</h2>
+					<p>Start your next chapter in just a few minutes.</p>
 				</div>
 
 				<form class="auth-form" method="POST" action="?/log-in">
 					<label>Email address<input type="email" name="email" placeholder="you@example.com" autocomplete="email" required /></label>
-					<label>Password<input type="password" name="password" placeholder="At least 8 characters" autocomplete="new-password" minlength="8" required /></label>
+					<label>Password<input type="password" name="password" placeholder="Your password" autocomplete="current-password" required /></label>
 					<button class="bg-cyan-500 hover:bg-cyan-600 text-white font-bold py-2 px-4 rounded" type="submit">Log in</button>
 				</form>
 
+				{#if data.passwordReset}<p class="success-message" role="status">Your password has been changed. Log in with your new password.</p>{/if}
 				{#if form?.message}<p class="error-message" role="alert">{form.message}</p>{/if}
+				<p class="mode-switch"><a href="/reset-password">Forgot your password?</a></p>
 				<p class="mode-switch">New here, create a new account <a href="/sign-up">Sign up</a></p>
 			</div>
 		</section>
@@ -71,20 +74,16 @@
 	.heading-block h2 span { color: #2563eb; }
 	.heading-block > p:last-child { margin: .8rem 0 0; color: #64748b; font-size: .9rem; line-height: 1.6; }
 	.auth-form { display: grid; gap: 1.15rem; }
-	.name-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
 	.auth-form label { display: grid; gap: .5rem; color: #334155; font-size: .85rem; font-weight: 600; }
 	.auth-form input:not([type='checkbox']) { width: 100%; height: 3rem; box-sizing: border-box; border: 1px solid #e2e8f0; border-radius: .75rem; padding: 0 1rem; outline: none; background: #f8fafc; color: #0f172a; font: inherit; font-weight: 400; }
 	.auth-form input:focus { border-color: #0d9488; box-shadow: 0 0 0 4px #0d94881a; }
-	.terms { display: flex !important; align-items: flex-start; gap: .7rem !important; color: #64748b !important; font-size: .75rem !important; font-weight: 400 !important; line-height: 1.5; }
-	.terms input { width: 1rem; height: 1rem; margin: .12rem 0 0; accent-color: #0f766e; }
-	.submit-button { height: 3rem; border: 0; border-radius: .75rem; background: #0f172a; color: white; font: inherit; font-size: .9rem; font-weight: 650; cursor: pointer; }
-	.submit-button:hover { background: #115e59; }
 	.mode-switch { margin: 1.7rem 0 0; color: #64748b; font-size: .85rem; text-align: center; }
 	.mode-switch a { color: #0f766e; font-weight: 700; text-decoration: none; }
 	.mode-switch a:hover { color: #134e4a; text-decoration: underline; }
 	.error-message { margin: 1rem 0 0; color: #dc2626; font-size: .85rem; text-align: center; }
+	.success-message { margin: 1rem 0 0; color: #0f766e; font-size: .85rem; text-align: center; }
 	@media (max-width: 900px) { .auth-frame { width: min(100%, 42rem); grid-template-columns: 1fr; } .visual-panel { min-height: 18rem; } .visual-copy { right: 1.5rem; bottom: 1.5rem; left: 1.5rem; } .visual-copy h1 { margin-bottom: .7rem; font-size: 2rem; } .visual-copy h2 { max-width: 25rem; font-size: 2rem; } .visual-copy > p:last-child { margin-top: .5rem; } }
-	@media (max-width: 480px) { .auth-page { padding: .5rem; } .auth-frame { min-height: calc(100vh - 1rem); border-radius: 1.4rem; } .visual-panel { min-height: 14rem; } .visual-copy { right: 1.2rem; bottom: 1rem; left: 1.2rem; } .visual-copy h1 { margin-bottom: .4rem; font-size: 1.65rem; } .visual-copy h2 { font-size: 1.65rem; } .visual-copy > p:last-child { font-size: .8rem; } .form-panel { padding: 2rem 1.2rem; } .name-fields { grid-template-columns: 1fr; gap: 1.15rem; } }
-	@media (prefers-color-scheme: dark) { .auth-page { background: #020617; } .auth-frame, .auth-frame::after { background: #0f172a; } .heading-block h2 { color: white; } .heading-block > p:last-child, .auth-form label { color: #cbd5e1; } .auth-form input:not([type='checkbox']) { border-color: #ffffff1a; background: #1e293b; color: white; } .terms { color: #94a3b8 !important; } .mode-switch { color: #94a3b8; } }
+	@media (max-width: 480px) { .auth-page { padding: .5rem; } .auth-frame { min-height: calc(100vh - 1rem); border-radius: 1.4rem; } .visual-panel { min-height: 14rem; } .visual-copy { right: 1.2rem; bottom: 1rem; left: 1.2rem; } .visual-copy h1 { margin-bottom: .4rem; font-size: 1.65rem; } .visual-copy h2 { font-size: 1.65rem; } .visual-copy > p:last-child { font-size: .8rem; } .form-panel { padding: 2rem 1.2rem; } }
+	@media (prefers-color-scheme: dark) { .auth-page { background: #020617; } .auth-frame, .auth-frame::after { background: #0f172a; } .heading-block h2 { color: white; } .heading-block > p:last-child, .auth-form label { color: #cbd5e1; } .auth-form input:not([type='checkbox']) { border-color: #ffffff1a; background: #1e293b; color: white; } .mode-switch { color: #94a3b8; } }
 	@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
 </style>

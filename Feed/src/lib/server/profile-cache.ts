@@ -5,6 +5,20 @@ import type { PublicProfile } from '$lib/types/public-profile';
 
 const PROFILE_CACHE_TTL_SECONDS = 300;
 
+/**
+ * Drops the cached copy of a profile.
+ *
+ * Account settings change the same fields the profile cache holds. Without
+ * this, the profile page would keep showing the old name or bio for up to the
+ * cache lifetime after a successful save.
+ */
+export async function invalidateCachedProfile(
+	valkey: typeof ValkeyClient,
+	profileId: number
+): Promise<void> {
+	await valkeySafe('profile cache delete', () => valkey.del(`profile:${profileId}`), 0);
+}
+
 export async function getCachedProfile(valkey: typeof ValkeyClient, profileId: number) {
 	const cacheKey = `profile:${profileId}`;
 

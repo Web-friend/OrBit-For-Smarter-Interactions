@@ -1,9 +1,13 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import type { PageProps } from './$types';
 	import { MAX_DESCRIPTION_LENGTH, MAX_EMAIL_LENGTH, MAX_USERNAME_LENGTH } from '$lib/limits';
+	import { PASSWORD_HINT, PASSWORD_MIN_LENGTH, PASSWORD_PATTERN } from '$lib/password-policy';
 
-	let { form }: PageProps = $props();
+	type Props = {
+		form?: { success?: boolean; message?: string } | null;
+	};
+
+	let { form }: Props = $props();
 
 	const skills = [
 		'Design',
@@ -237,11 +241,18 @@
 							type="password"
 							name="password"
 							bind:value={password}
-							placeholder="Choose a password"
-							minlength="12"
+							placeholder="Choose a strong password"
+							autocomplete="new-password"
+							minlength={PASSWORD_MIN_LENGTH}
+							pattern={PASSWORD_PATTERN.source}
+							title={PASSWORD_HINT}
+							aria-describedby="password-hint"
 							required
 							class="mt-2 h-12 w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 text-white outline-none transition placeholder:text-slate-600 focus:border-cyan-300/60 focus:ring-4 focus:ring-cyan-300/10"
 						/>
+						<span id="password-hint" class="mt-1 block text-xs font-normal leading-5 text-slate-500">
+							{PASSWORD_HINT}
+						</span>
 					</label>
 
 					<label class="block text-sm font-medium text-slate-200">
@@ -424,5 +435,15 @@
 				</p>
 			{/if}
 		{/if}
+
+		<p class="mt-8 text-center text-sm text-slate-400">
+			Already have an account?
+			<a
+				href="/Auth"
+				class="font-semibold text-cyan-300 transition hover:text-cyan-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-300"
+			>
+				Log in
+			</a>
+		</p>
 	</section>
 </main>

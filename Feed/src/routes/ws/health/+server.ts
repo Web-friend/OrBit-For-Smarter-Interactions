@@ -12,9 +12,9 @@ import { valkeyInfo } from '$lib/server/valkey';
  * found the HTTP server in this deploy? A normal HTTP request can report the
  * second, which leaves the first as the only explanation.
  *
- * The Valkey fields report which server the process is talking to and
- * whether the connection is ready. The host is safe to show; the token is
- * not part of it.
+ * The Valkey fields report where the connection is configured from and
+ * whether it is ready. Neither the host nor the credentials are part of the
+ * response.
  */
 export const GET: RequestHandler = () => {
 	const valkey = valkeyInfo();
@@ -24,7 +24,6 @@ export const GET: RequestHandler = () => {
 		path: '/ws',
 		valkey: {
 			source: valkey.source,
-			host: valkey.host,
 			status: valkey.status
 		}
 	});

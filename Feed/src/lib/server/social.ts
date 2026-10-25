@@ -328,6 +328,7 @@ export async function loadPosts(
 			userId: row.userId,
 			title: row.title,
 			content: row.content,
+			authorExists: authors.has(row.userId),
 			authorName: authors.get(row.userId)?.name ?? null,
 			authorUsername: authors.get(row.userId)?.username ?? null
 		})),

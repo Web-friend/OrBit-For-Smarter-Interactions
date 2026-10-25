@@ -61,14 +61,21 @@ function unquote(value: string | undefined): string {
 /**
  * The endpoint the client connects to.
  *
- * Upstash is preferred when it is configured, because that is the hosted
- * server this app is meant to use. A local `VALKEY_URL` is the fallback so
- * `podman compose up` keeps working for development.
+ * An explicit `VALKEY_URL` wins, so a developer can point the whole app at
+ * the local container even when the Upstash values are also present in
+ * `.env`. Without it, the Upstash credentials are used; those are what a
+ * deployment configures. `UPSTASH_REDIS_TCP_URL` overrides only the TCP
+ * endpoint derived from the Upstash REST URL.
  */
 function resolveConnection(): Connection {
 	const explicitTcp = unquote(env.UPSTASH_REDIS_TCP_URL);
 	if (explicitTcp) {
 		return { url: explicitTcp, source: 'upstash-tcp', host: hostOf(explicitTcp) };
+	}
+
+	const localUrl = unquote(env.VALKEY_URL);
+	if (localUrl) {
+		return { url: localUrl, source: 'valkey-url', host: hostOf(localUrl) };
 	}
 
 	const restUrl = unquote(env.UPSTASH_REDIS_REST_URL);
@@ -79,11 +86,6 @@ function resolveConnection(): Connection {
 		const port = parsed.port || '6379';
 		const url = `${protocol}//default:${encodeURIComponent(restToken)}@${parsed.hostname}:${port}`;
 		return { url, source: 'upstash-rest', host: parsed.hostname };
-	}
-
-	const localUrl = unquote(env.VALKEY_URL);
-	if (localUrl) {
-		return { url: localUrl, source: 'valkey-url', host: hostOf(localUrl) };
 	}
 
 	throw new Error(

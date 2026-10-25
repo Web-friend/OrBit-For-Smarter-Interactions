@@ -1,5 +1,4 @@
-import { redirect } from '@sveltejs/kit';
-import { fail } from '@sveltejs/kit';
+import { error, fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { getCachedProfile } from '$lib/server/profile-cache';
 import { getViewerId } from '$lib/server/session';
@@ -19,7 +18,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	// signed in, it does not turn the visitor into that person.
 	const viewerId = getViewerId(locals);
 
-	if (!Number.isInteger(Number(params.id))) throw redirect(303, '/');
+	if (!Number.isInteger(Number(params.id))) error(404, 'Not found');
 
 	// The profile on this page is the viewer's own, never the one named in the
 	// URL.
