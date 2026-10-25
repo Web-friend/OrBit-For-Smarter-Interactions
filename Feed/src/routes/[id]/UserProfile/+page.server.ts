@@ -10,6 +10,20 @@ import type { UserPost } from '$lib/types/user-post';
 import { queuePostForPublish, readPendingPosts } from '$lib/server/post-write-behind';
 import { connectDatabase, db } from '$lib/server/db';
 import {
+	createVerificationToken,
+	discardVerificationToken,
+	listVerifiedEmails,
+	verifyEmailToken
+} from '$lib/server/email-verification';
+import {
+	isValidVerificationEmail,
+	normaliseVerificationEmail,
+	normaliseVerificationKey
+} from '$lib/email-verification';
+import { isMailConfigured } from '$lib/server/mailer';
+import { sendVerificationEmail } from '$lib/server/verification-mail';
+import { verifyTurnstile } from '$lib/server/turnstile';
+import {
 	MAX_SEARCH_QUERY_LENGTH,
 	acceptFriendRequest,
 	addFriend,
@@ -193,6 +207,22 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
 	const viewerId = getViewerId(locals);
 	const isOwner = viewerId !== null && viewerId === profileId;
 
+	// Only the owner sees account data. It is read separately from the cached
+	// public profile so an address never leaks into the cache or another
+	// visitor's page.
+	const [accountEmail, verifiedEmails] = isOwner
+		? await Promise.all([
+				(async () => {
+					await connectDatabase();
+					const account = await db.orm.public.User.where({ id: profileId })
+						.select('email')
+						.first();
+					return account?.email ?? null;
+				})(),
+				listVerifiedEmails(profileId)
+			])
+		: [null, [] as string[]];
+
 	const [stats, friends, followers, following, communities, ownedCommunities, browse] =
 		await Promise.all([
 			getProfileStats(profileId),
@@ -224,7 +254,10 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
 		viewerFollowsProfile: viewerFollows,
 		viewerId,
 		tab: resolveTab(url.searchParams.get('tab')),
-		canCreatePost: isOwner
+		canCreatePost: isOwner,
+		accountEmail,
+		verifiedEmails,
+		mailConfigured: isOwner ? isMailConfigured() : false
 	};
 };
 
@@ -770,5 +803,107 @@ export const actions: Actions = {
 			console.error('Failed to change the password:', cause);
 			return fail(500, { success: false, message: 'Could not change your password.' });
 		}
+	},
+
+	/** Sends a ten-minute code to an address the viewer wants to verify. */
+	sendEmailVerification: async ({ request, params, locals, getClientAddress }) => {
+		const viewerId = getViewerId(locals);
+		if (viewerId === null) {
+			return fail(401, { success: false, message: 'Sign in to verify an email address.' });
+		}
+		if (Number(params.id) !== viewerId) {
+			return fail(403, {
+				success: false,
+				message: 'You can only verify addresses on your own account.'
+			});
+		}
+
+		const formData = await request.formData();
+		const email = normaliseVerificationEmail(String(formData.get('email') ?? ''));
+		if (!isValidVerificationEmail(email)) {
+			return fail(400, { success: false, message: 'Enter a valid email address.' });
+		}
+
+		const captcha = await verifyTurnstile(
+			formData.get('cf-turnstile-response'),
+			getClientAddress()
+		);
+		if (!captcha.ok) return fail(captcha.status, { success: false, message: captcha.message });
+
+		if (!isMailConfigured()) {
+			return fail(503, {
+				success: false,
+				message:
+					'Email delivery is not configured on this server. Ask the operator to set GMAIL_USER and GMAIL_APP_PASSWORD.'
+			});
+		}
+
+		const alreadyVerified = await listVerifiedEmails(viewerId);
+		if (alreadyVerified.includes(email)) {
+			return fail(409, {
+				success: false,
+				message: 'That address is already verified on your account.'
+			});
+		}
+
+		const created = await createVerificationToken(viewerId, email);
+		if (!created.ok) {
+			return fail(429, {
+				success: false,
+				message: `A code was just sent. Wait ${created.retryAfterSeconds} seconds before requesting another.`
+			});
+		}
+
+		try {
+			await connectDatabase();
+			const account = await db.orm.public.User.where({ id: viewerId }).select('name').first();
+			await sendVerificationEmail({
+				code: created.token.verificationKey,
+				email,
+				name: account?.name ?? null
+			});
+		} catch (cause) {
+			console.error('Failed to send the verification email:', cause);
+			// A token nobody received would only block the cooldown.
+			await discardVerificationToken(created.token.id);
+			return fail(502, {
+				success: false,
+				message: 'The verification email could not be sent. Please try again shortly.'
+			});
+		}
+
+		return {
+			success: true,
+			message: `A six-digit code was sent to ${email}. It expires in 10 minutes.`
+		};
+	},
+
+	/** Checks the code and records the address as verified. */
+	verifyEmail: async ({ request, params, locals }) => {
+		const viewerId = getViewerId(locals);
+		if (viewerId === null) {
+			return fail(401, { success: false, message: 'Sign in to verify an email address.' });
+		}
+		if (Number(params.id) !== viewerId) {
+			return fail(403, {
+				success: false,
+				message: 'You can only verify addresses on your own account.'
+			});
+		}
+
+		const formData = await request.formData();
+		const email = normaliseVerificationEmail(String(formData.get('email') ?? ''));
+		const verificationKey = normaliseVerificationKey(
+			String(formData.get('verificationKey') ?? '')
+		);
+
+		if (!isValidVerificationEmail(email)) {
+			return fail(400, { success: false, message: 'Enter the address the code was sent to.' });
+		}
+
+		const result = await verifyEmailToken(viewerId, email, verificationKey);
+		if (!result.ok) return fail(result.status, { success: false, message: result.message });
+
+		return { success: true, message: `${email} is now verified on your account.` };
 	}
 };

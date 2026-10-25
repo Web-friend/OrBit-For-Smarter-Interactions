@@ -22,11 +22,12 @@ const CONTENT_SECURITY_POLICY = [
 	"object-src 'none'",
 	"frame-ancestors 'none'",
 	"form-action 'self'",
-	"script-src 'self' 'unsafe-inline'",
+	"script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com",
 	"style-src 'self' 'unsafe-inline'",
 	"img-src 'self' data: blob: https:",
 	"font-src 'self' data:",
 	"connect-src 'self' https: wss:",
+	"frame-src https://challenges.cloudflare.com",
 	"media-src 'self' https: blob:",
 	"worker-src 'self' blob:"
 ].join('; ');

@@ -49,6 +49,7 @@
     "prisma": "8.0.0-rc.18",
     "svelte": "^5.51.0",
     "svelte-check": "^4.4.2",
+    "svelte-turnstile": "^0.11.0",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.7.1",
     "typescript": "^5.9.3",
@@ -59,8 +60,9 @@
     "@prisma/composer-prisma-cloud": "0.24.0",
     "@prisma/orm-postgres": "8.0.0-rc.12",
     "@supabase/supabase-js": "^2.117.3",
-    "arktype": "^2.2.3",
     "alchemy": "2.0.0-beta.78",
+    "arktype": "^2.2.3",
+    "imapflow": "^2.9.1",
     "iovalkey": "^0.4.0",
     "iron-session": "^9.0.1",
     "temporal-polyfill": "^1.0.4"

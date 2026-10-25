@@ -1,6 +1,8 @@
 import { env } from '$env/dynamic/private';
 import { PUBLIC_SUPABASE_URL } from '$env/static/public';
 import { isSupabaseApiKey, isSupabasePersonalAccessToken } from '$lib/server/supabase-key';
+import { isMailConfigured } from '$lib/server/mailer';
+import { isTurnstileConfigured } from '$lib/server/turnstile';
 import type { PageServerLoad } from './$types';
 
 /**
@@ -23,6 +25,8 @@ export const load: PageServerLoad = async () => {
 				(env.UPSTASH_REDIS_REST_URL && env.UPSTASH_REDIS_REST_TOKEN)
 		),
 		hasPasswordRecovery: Boolean(env.RESEND_API_KEY && env.RESET_EMAIL_FROM && env.ORIGIN),
+		hasMailDelivery: isMailConfigured(),
+		hasTurnstile: isTurnstileConfigured(),
 		seedsTestAccounts: env.SEED_TEST_ACCOUNTS === 'true',
 		hasDatabaseUrl: Boolean(env.DATABASE_URL),
 		nodeEnv: process.env.NODE_ENV ?? 'development'

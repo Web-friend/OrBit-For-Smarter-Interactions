@@ -1,4 +1,5 @@
 <script lang="ts">
+	import TurnstileWidget from '$lib/components/TurnstileWidget.svelte';
 	import { PASSWORD_HINT, PASSWORD_PATTERN } from '$lib/password-policy';
 
 	type Props = {
@@ -41,6 +42,7 @@
 					Email address
 					<input type="email" name="email" autocomplete="email" maxlength="254" required />
 				</label>
+				<TurnstileWidget resetKey={form} theme="light" action="password-reset" />
 				<button type="submit">Send reset link</button>
 			</form>
 		{/if}

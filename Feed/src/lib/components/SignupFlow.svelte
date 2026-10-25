@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import TurnstileWidget from '$lib/components/TurnstileWidget.svelte';
 	import { MAX_DESCRIPTION_LENGTH, MAX_EMAIL_LENGTH, MAX_USERNAME_LENGTH } from '$lib/limits';
 	import { PASSWORD_HINT, PASSWORD_MIN_LENGTH, PASSWORD_PATTERN } from '$lib/password-policy';
 
@@ -412,6 +413,8 @@
 					{#if !selectedPlan}
 						<p class="mt-4 text-sm text-slate-500">Choose a membership to continue.</p>
 					{/if}
+
+					<TurnstileWidget resetKey={form} theme="dark" action="signup" />
 
 					<div class="mt-6 flex gap-3">
 						<button

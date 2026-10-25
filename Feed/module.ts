@@ -28,6 +28,16 @@ export default module("feed", ({ provision }) => {
       resetEmailFrom: envParam("RESET_EMAIL_FROM"),
       seedTestAccounts: envParam("SEED_TEST_ACCOUNTS"),
       seedTestPassword: envSecret("SEED_TEST_PASSWORD"),
+      gmailUser: envParam("GMAIL_USER"),
+      gmailAppPassword: envSecret("GMAIL_APP_PASSWORD"),
+      smtpHost: envParam("SMTP_HOST"),
+      smtpPort: envParam("SMTP_PORT"),
+      smtpSecure: envParam("SMTP_SECURE"),
+      smtpUser: envParam("SMTP_USER"),
+      smtpPass: envSecret("SMTP_PASS"),
+      mailFrom: envParam("MAIL_FROM"),
+      turnstileSiteKey: envParam("PUBLIC_TURNSTILE_SITE_KEY"),
+      turnstileSecretKey: envSecret("TURNSTILE_SECRET_KEY"),
     },
   });
 });

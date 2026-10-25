@@ -13,6 +13,7 @@ import {
 	passwordResetOrigin,
 	sendPasswordResetEmail
 } from '$lib/server/password-reset';
+import { verifyTurnstile } from '$lib/server/turnstile';
 
 export const load: PageServerLoad = ({ url }) => ({
 	token: url.searchParams.get('token') ?? ''
@@ -29,6 +30,12 @@ export const actions: Actions = {
 		) {
 			return fail(400, { message: 'Enter a valid email address.' });
 		}
+
+		const captcha = await verifyTurnstile(
+			formData.get('cf-turnstile-response'),
+			event.getClientAddress()
+		);
+		if (!captcha.ok) return fail(captcha.status, { message: captcha.message });
 
 		const limit = await checkPasswordResetRequest(event.getClientAddress(), email);
 		if (!limit.allowed) {

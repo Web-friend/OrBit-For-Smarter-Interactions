@@ -30,6 +30,20 @@
 				: 'Optional. Set ORIGIN, RESEND_API_KEY and RESET_EMAIL_FROM together to enable it.'
 		},
 		{
+			label: 'Email verification mail',
+			ok: data.hasMailDelivery,
+			detail: data.hasMailDelivery
+				? 'Gmail SMTP credentials are configured. Verification codes can be sent.'
+				: 'Set GMAIL_USER and GMAIL_APP_PASSWORD (or SMTP_USER and SMTP_PASS) to send verification codes.'
+		},
+		{
+			label: 'Cloudflare Turnstile',
+			ok: data.hasTurnstile,
+			detail: data.hasTurnstile
+				? 'Site and secret keys are configured. Login, signup and reset requests are protected.'
+				: 'Set PUBLIC_TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY. Development skips the check; production refuses it.'
+		},
+		{
 			label: 'Test-account seeding',
 			ok: data.seedsTestAccounts,
 			detail: data.seedsTestAccounts

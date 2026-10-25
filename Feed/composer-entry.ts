@@ -20,5 +20,15 @@ setOptionalEnv("RESEND_API_KEY", input.resendApiKey?.expose());
 setOptionalEnv("RESET_EMAIL_FROM", input.resetEmailFrom);
 setOptionalEnv("SEED_TEST_ACCOUNTS", input.seedTestAccounts);
 setOptionalEnv("SEED_TEST_PASSWORD", input.seedTestPassword?.expose());
+setOptionalEnv("GMAIL_USER", input.gmailUser);
+setOptionalEnv("GMAIL_APP_PASSWORD", input.gmailAppPassword?.expose());
+setOptionalEnv("SMTP_HOST", input.smtpHost);
+setOptionalEnv("SMTP_PORT", input.smtpPort);
+setOptionalEnv("SMTP_SECURE", input.smtpSecure);
+setOptionalEnv("SMTP_USER", input.smtpUser);
+setOptionalEnv("SMTP_PASS", input.smtpPass?.expose());
+setOptionalEnv("MAIL_FROM", input.mailFrom);
+setOptionalEnv("PUBLIC_TURNSTILE_SITE_KEY", input.turnstileSiteKey);
+setOptionalEnv("TURNSTILE_SECRET_KEY", input.turnstileSecretKey?.expose());
 
 await import("./index.js");

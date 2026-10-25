@@ -19,6 +19,16 @@ export default compute({
     "resetEmailFrom?": "string",
     "seedTestAccounts?": "string",
     "seedTestPassword?": secretString(),
+    "gmailUser?": "string",
+    "gmailAppPassword?": secretString(),
+    "smtpHost?": "string",
+    "smtpPort?": "string",
+    "smtpSecure?": "string",
+    "smtpUser?": "string",
+    "smtpPass?": secretString(),
+    "mailFrom?": "string",
+    "turnstileSiteKey?": "string",
+    "turnstileSecretKey?": secretString(),
   }).narrow((value, ctx) => {
     const hasRestUrl = Boolean(value.upstashRestUrl);
     const hasRestToken = Boolean(value.upstashRestToken);
@@ -27,12 +37,19 @@ export default compute({
     const recoveryValues = [value.origin, value.resendApiKey, value.resetEmailFrom];
     const recoveryCount = recoveryValues.filter(Boolean).length;
     const hasPartialRecovery = recoveryCount !== 0 && recoveryCount !== recoveryValues.length;
+    const hasPartialGmail = Boolean(value.gmailUser) !== Boolean(value.gmailAppPassword);
+    const hasPartialSmtp = Boolean(value.smtpUser) !== Boolean(value.smtpPass);
+    const hasPartialTurnstile =
+      Boolean(value.turnstileSiteKey) !== Boolean(value.turnstileSecretKey);
     return !hasPartialRestPair &&
       !hasPartialRecovery &&
+      !hasPartialGmail &&
+      !hasPartialSmtp &&
+      !hasPartialTurnstile &&
       (hasRestPair || Boolean(value.upstashTcpUrl) || Boolean(value.valkeyUrl))
       ? true
       : ctx.mustBe(
-          "a complete Valkey connection and either no password-recovery values or ORIGIN, RESEND_API_KEY, and RESET_EMAIL_FROM together",
+          "a complete Valkey connection, either no password-recovery values or ORIGIN, RESEND_API_KEY, and RESET_EMAIL_FROM together, GMAIL_USER and GMAIL_APP_PASSWORD together, SMTP_USER and SMTP_PASS together, and PUBLIC_TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY together",
         );
   }),
   deps: {

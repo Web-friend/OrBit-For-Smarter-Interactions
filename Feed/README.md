@@ -71,6 +71,45 @@ Reset requests are limited to 10 per IP and 3 per email address per hour.
 Configure a verified sender domain in Resend before enabling recovery in a
 deployed environment.
 
+### Email verification
+
+Accounts can prove ownership of a mailbox from profile Settings. The server
+sends a six-digit code that is valid for ten minutes, stores it in
+`VerificationToken`, and records the address in `VerifiedMail` once the code is
+accepted. Requesting another code replaces the previous one, with a 60-second
+cooldown and five failed attempts per user. A verified address is unique across
+the platform, so two accounts cannot claim the same mailbox.
+
+Delivery reuses the Gmail account that IMAP already reads, over SMTP with an
+app password (a normal Google password is refused):
+
+```text
+GMAIL_USER=<gmail address>
+GMAIL_APP_PASSWORD=<16-character app password>
+# MAIL_FROM=Orbit <you@gmail.com>
+```
+
+`SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER` and `SMTP_PASS` can point
+delivery at another provider instead. In development,
+`/api/Email_Services/Verification_Mail?preview=1` renders the exact template
+without sending it, and the route without `?preview` lists the newest Gmail
+messages so the code can be read.
+
+### CAPTCHA
+
+Cloudflare Turnstile protects login, signup, password-reset requests and
+verification-email requests. Set both values in the deployment environment:
+
+```text
+PUBLIC_TURNSTILE_SITE_KEY=<widget site key>
+TURNSTILE_SECRET_KEY=<widget secret key>
+```
+
+The site key is sent to browsers; the secret is server-only. When both are
+missing, development skips the check and logs a warning, while a production
+build refuses the protected requests instead of silently dropping the
+protection. The CSP allows Turnstile's script and frame origins.
+
 Valkey is treated as a cache and a message bus, never as the source of truth:
 
 - every command has a two-second timeout, and every call is raced against a
@@ -181,6 +220,9 @@ stage settings):
 | `UPSTASH_REDIS_TCP_URL` | Optional secret alternative/override | Full Redis TCP URL; if supplied alone, it is the Valkey connection. |
 | `VALKEY_URL` | Local Composer dev only | Local Valkey URL alternative; not intended for deployed stages. |
 | `ORIGIN`, `RESEND_API_KEY`, `RESET_EMAIL_FROM` | Optional feature; configure all three together | Enables password-recovery links and delivery. The sender must be verified with Resend. |
+| `GMAIL_USER`, `GMAIL_APP_PASSWORD` | Optional feature; configure both together | Enables email-verification codes over Gmail SMTP. Use an app password, not the account password. |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Optional overrides | Point verification mail at another SMTP provider or change the From line. |
+| `PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Recommended; configure both together | Protects login, signup, password reset and verification-email requests with Cloudflare Turnstile. |
 | `SEED_TEST_ACCOUNTS` | Optional; defaults to off | Set to `true` only for a test deployment; it creates accounts with known credentials. |
 | `SEED_TEST_PASSWORD` | Optional secret | Overrides the documented seed password when test-account seeding is enabled. |
 | `SUPABASE_SERVICE_ROLE_KEY` | Required for deployed writes | Server-only project secret key (`sb_secret_...`) or legacy `service_role` JWT used to insert posts. A personal access token (`sbp_...`) is not valid here. Never expose it to the browser or give it a `PUBLIC_` prefix. |

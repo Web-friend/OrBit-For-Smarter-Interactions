@@ -4,6 +4,7 @@ import { connectDatabase, db } from '$lib/server/db';
 import { verifyPassword } from '$lib/server/password';
 import { getViewerId, signIn } from '$lib/server/session';
 import { checkLoginAttempt, clearFailedLogins, recordFailedLogin } from '$lib/server/login-rate-limit';
+import { verifyTurnstile } from '$lib/server/turnstile';
 
 export const load: PageServerLoad = ({ locals, url }) => {
 	const viewerId = getViewerId(locals);
@@ -21,6 +22,12 @@ export const actions: Actions = {
 		if (!email || !password) {
 			return fail(400, { message: 'Enter your email and password.' });
 		}
+
+		const captcha = await verifyTurnstile(
+			formData.get('cf-turnstile-response'),
+			event.getClientAddress()
+		);
+		if (!captcha.ok) return fail(captcha.status, { message: captcha.message });
 
 		const limit = await checkLoginAttempt(event.getClientAddress(), email);
 		if (!limit.allowed) {

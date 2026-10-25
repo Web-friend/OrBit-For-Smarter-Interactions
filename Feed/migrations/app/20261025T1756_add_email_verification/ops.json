@@ -1,0 +1,323 @@
+[
+  {
+    "id": "table.VerificationToken",
+    "label": "Create table \"VerificationToken\"",
+    "summary": "Creates table \"VerificationToken\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "VerificationToken"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"VerificationToken\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"VerificationToken\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"VerificationToken\"",
+        "sql": "CREATE TABLE \"public\".\"VerificationToken\" (\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"destinationMail\" text NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"userId\" int4 NOT NULL,\n  \"verificationKey\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"VerificationToken\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"VerificationToken\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.VerifiedMail",
+    "label": "Create table \"VerifiedMail\"",
+    "summary": "Creates table \"VerifiedMail\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "VerifiedMail"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"VerifiedMail\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"VerifiedMail\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"VerifiedMail\"",
+        "sql": "CREATE TABLE \"public\".\"VerifiedMail\" (\n  \"email\" text NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"userId\" int4 NOT NULL,\n  \"verifiedAt\" timestamptz DEFAULT (now()) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"VerifiedMail\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"VerifiedMail\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.VerifiedMail.VerifiedMail_email_key",
+    "label": "Add unique constraint on \"VerifiedMail\" (email)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "VerifiedMail_email_key",
+        "table": "VerifiedMail"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"VerifiedMail_email_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "VerifiedMail_email_key",
+          "public",
+          "\"public\".\"VerifiedMail\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"VerifiedMail_email_key\"",
+        "sql": "ALTER TABLE \"public\".\"VerifiedMail\" ADD CONSTRAINT \"VerifiedMail_email_key\" UNIQUE (\"email\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"VerifiedMail_email_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "VerifiedMail_email_key",
+          "public",
+          "\"public\".\"VerifiedMail\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.VerificationToken.VerificationToken_destinationMail_idx_c4fb5017",
+    "label": "Create index \"VerificationToken_destinationMail_idx_c4fb5017\" on \"VerificationToken\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "VerificationToken_destinationMail_idx_c4fb5017",
+        "table": "VerificationToken"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"VerificationToken_destinationMail_idx_c4fb5017\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"VerificationToken_destinationMail_idx_c4fb5017\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"VerificationToken_destinationMail_idx_c4fb5017\"",
+        "sql": "CREATE INDEX \"VerificationToken_destinationMail_idx_c4fb5017\" ON \"public\".\"VerificationToken\" (\"destinationMail\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"VerificationToken_destinationMail_idx_c4fb5017\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"VerificationToken_destinationMail_idx_c4fb5017\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.VerificationToken.VerificationToken_userId_idx_a489d58a",
+    "label": "Create index \"VerificationToken_userId_idx_a489d58a\" on \"VerificationToken\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "VerificationToken_userId_idx_a489d58a",
+        "table": "VerificationToken"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"VerificationToken_userId_idx_a489d58a\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"VerificationToken_userId_idx_a489d58a\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"VerificationToken_userId_idx_a489d58a\"",
+        "sql": "CREATE INDEX \"VerificationToken_userId_idx_a489d58a\" ON \"public\".\"VerificationToken\" (\"userId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"VerificationToken_userId_idx_a489d58a\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"VerificationToken_userId_idx_a489d58a\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.VerifiedMail.VerifiedMail_userId_idx_a489d58a",
+    "label": "Create index \"VerifiedMail_userId_idx_a489d58a\" on \"VerifiedMail\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "VerifiedMail_userId_idx_a489d58a",
+        "table": "VerifiedMail"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"VerifiedMail_userId_idx_a489d58a\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"VerifiedMail_userId_idx_a489d58a\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"VerifiedMail_userId_idx_a489d58a\"",
+        "sql": "CREATE INDEX \"VerifiedMail_userId_idx_a489d58a\" ON \"public\".\"VerifiedMail\" (\"userId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"VerifiedMail_userId_idx_a489d58a\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"VerifiedMail_userId_idx_a489d58a\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.VerificationToken.VerificationToken_userId_fkey",
+    "label": "Add foreign key \"VerificationToken_userId_fkey\" on \"VerificationToken\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "VerificationToken_userId_fkey",
+        "table": "VerificationToken"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"VerificationToken_userId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "VerificationToken_userId_fkey",
+          "public",
+          "\"public\".\"VerificationToken\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"VerificationToken_userId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"VerificationToken\"\nADD CONSTRAINT \"VerificationToken_userId_fkey\"\nFOREIGN KEY (\"userId\")\nREFERENCES \"public\".\"User\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"VerificationToken_userId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "VerificationToken_userId_fkey",
+          "public",
+          "\"public\".\"VerificationToken\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.VerifiedMail.VerifiedMail_userId_fkey",
+    "label": "Add foreign key \"VerifiedMail_userId_fkey\" on \"VerifiedMail\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "VerifiedMail_userId_fkey",
+        "table": "VerifiedMail"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"VerifiedMail_userId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "VerifiedMail_userId_fkey",
+          "public",
+          "\"public\".\"VerifiedMail\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"VerifiedMail_userId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"VerifiedMail\"\nADD CONSTRAINT \"VerifiedMail_userId_fkey\"\nFOREIGN KEY (\"userId\")\nREFERENCES \"public\".\"User\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"VerifiedMail_userId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "VerifiedMail_userId_fkey",
+          "public",
+          "\"public\".\"VerifiedMail\""
+        ]
+      }
+    ]
+  }
+]

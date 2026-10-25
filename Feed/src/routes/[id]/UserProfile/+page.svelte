@@ -182,7 +182,13 @@
 		{:else if activeContent === 'requests'}
 			<Requests friendRequests={data.friendRequests} />
 		{:else}
-			<Settings profile={data.profile} {form} />
+			<Settings
+				profile={data.profile}
+				{form}
+				accountEmail={data.accountEmail}
+				verifiedEmails={data.verifiedEmails}
+				mailConfigured={data.mailConfigured}
+			/>
 		{/if}
 	</SideCard>
 </div>

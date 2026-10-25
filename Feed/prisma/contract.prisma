@@ -20,6 +20,8 @@ model User {
   chatParticipants ChatParticipant[] @relation("ChatParticipants")
   sentMessages     Message[]        @relation("SentMessages")
   requestedChats   Chat[]           @relation("RequestedChats")
+  verificationTokens VerificationToken[]
+  verifiedMails      VerifiedMail[]
   createdAt     TimestamptzString @default(now())
   updatedAt     temporal.updatedAtString()
 }
@@ -157,4 +159,31 @@ model Message {
 
   @@index([chatId])
   @@index([senderId])
+}
+
+// A short-lived code sent to an address the account wants to prove it owns.
+// The lifetime is enforced by the application (10 minutes from `createdAt`),
+// so an old row is simply refused and deleted on the next attempt.
+model VerificationToken {
+  id              Int               @id @default(autoincrement())
+  user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId          Int
+  destinationMail String
+  verificationKey String
+  createdAt       TimestamptzString @default(now())
+
+  @@index([userId])
+  @@index([destinationMail])
+}
+
+// An address that completed the code check. `email` is unique across the
+// platform so two accounts cannot both claim the same mailbox.
+model VerifiedMail {
+  id         Int               @id @default(autoincrement())
+  user       User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId     Int
+  email      String            @unique
+  verifiedAt TimestamptzString @default(now())
+
+  @@index([userId])
 }

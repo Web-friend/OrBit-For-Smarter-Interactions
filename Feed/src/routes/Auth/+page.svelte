@@ -1,4 +1,6 @@
 <script lang="ts">
+	import TurnstileWidget from '$lib/components/TurnstileWidget.svelte';
+
 	type Props = {
 		data: { passwordReset: boolean };
 		form?: { message?: string } | null;
@@ -35,6 +37,7 @@
 				<form class="auth-form" method="POST" action="?/log-in">
 					<label>Email address<input type="email" name="email" placeholder="you@example.com" autocomplete="email" required /></label>
 					<label>Password<input type="password" name="password" placeholder="Your password" autocomplete="current-password" required /></label>
+					<TurnstileWidget resetKey={form} theme="light" action="login" />
 					<button class="bg-cyan-500 hover:bg-cyan-600 text-white font-bold py-2 px-4 rounded" type="submit">Log in</button>
 				</form>
 

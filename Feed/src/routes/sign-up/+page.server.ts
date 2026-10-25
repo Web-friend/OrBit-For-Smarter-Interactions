@@ -11,6 +11,7 @@ import {
 	MAX_WORKSPACE_TYPE_LENGTH
 } from '$lib/limits';
 import { passwordProblem } from '$lib/password-policy';
+import { verifyTurnstile } from '$lib/server/turnstile';
 
 export const load: PageServerLoad = ({ locals }) => {
 	const viewerId = getViewerId(locals);
@@ -19,7 +20,7 @@ export const load: PageServerLoad = ({ locals }) => {
 };
 
 export const actions: Actions = {
-	register: async ({ request, locals }) => {
+	register: async ({ request, locals, getClientAddress }) => {
 		const formData = await request.formData();
 		const email = String(formData.get('email') ?? '').trim().toLowerCase();
 		const username = String(formData.get('username') ?? '').trim();
@@ -37,6 +38,12 @@ export const actions: Actions = {
 				message: 'Please complete all required fields before continuing.'
 			});
 		}
+
+		const captcha = await verifyTurnstile(
+			formData.get('cf-turnstile-response'),
+			getClientAddress()
+		);
+		if (!captcha.ok) return fail(captcha.status, { success: false, message: captcha.message });
 
 		const passwordIssue = passwordProblem(password);
 		if (passwordIssue) {
