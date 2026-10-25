@@ -57,6 +57,15 @@ export function getMailConfig(): MailConfig {
 		throw new Error('SMTP_PORT must be a valid TCP port.');
 	}
 
+	// Gmail refuses a normal account password with 534/535. Catching the
+	// wrong shape here keeps the Settings page from offering a send that
+	// cannot succeed and points the operator at the real fix.
+	if (host === 'smtp.gmail.com' && !looksLikeGoogleAppPassword(pass)) {
+		throw new Error(
+			'GMAIL_APP_PASSWORD must be the 16-character app password from https://myaccount.google.com/apppasswords, not the normal Google account password.'
+		);
+	}
+
 	const from = env.MAIL_FROM?.trim() || `Orbit <${user}>`;
 
 	return {
@@ -67,6 +76,14 @@ export function getMailConfig(): MailConfig {
 		pass,
 		from
 	};
+}
+
+/**
+ * Gmail app passwords are 16 characters; Google displays them in four groups
+ * of four, so spaces are ignored.
+ */
+export function looksLikeGoogleAppPassword(value: string): boolean {
+	return value.replace(/\s+/g, '').length === 16;
 }
 
 /** True when enough configuration exists to attempt delivery. */
@@ -112,12 +129,14 @@ class SmtpSession {
 	}
 
 	/** Sends one command line and resolves with its complete reply. */
-	async command(line: string, expected: number[]): Promise<SmtpReply> {
+	async command(line: string, expected: number[], label?: string): Promise<SmtpReply> {
 		this.socket.write(`${line}\r\n`);
 		const reply = await this.read();
 		if (!expected.includes(reply.code)) {
+			// `label` keeps credentials out of the message: the AUTH lines are
+			// base64 of the username and password, and must never be logged.
 			throw new Error(
-				`SMTP ${line.split(' ')[0] || 'command'} failed (${reply.code}): ${reply.text}`
+				`SMTP ${label ?? (line.split(' ')[0] || 'command')} failed (${reply.code}): ${reply.text}`
 			);
 		}
 		return reply;
@@ -232,8 +251,8 @@ export async function sendMail(message: MailMessage): Promise<void> {
 		await session.command(`EHLO ${config.host}`, [250]);
 
 		await session.command('AUTH LOGIN', [334]);
-		await session.command(Buffer.from(config.user, 'utf8').toString('base64'), [334]);
-		await session.command(Buffer.from(config.pass, 'utf8').toString('base64'), [235]);
+		await session.command(Buffer.from(config.user, 'utf8').toString('base64'), [334], 'AUTH username');
+		await session.command(Buffer.from(config.pass, 'utf8').toString('base64'), [235], 'AUTH password');
 
 		// Gmail authorises the authenticated account, not an arbitrary From
 		// header, so the envelope sender is the account itself.

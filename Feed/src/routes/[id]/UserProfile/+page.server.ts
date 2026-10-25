@@ -866,9 +866,18 @@ export const actions: Actions = {
 			console.error('Failed to send the verification email:', cause);
 			// A token nobody received would only block the cooldown.
 			await discardVerificationToken(created.token.id);
+
+			const detail = cause instanceof Error ? cause.message : '';
+			const credentialsRejected =
+				/\(534\)|\(535\)|application-specific password|username and password not accepted/i.test(
+					detail
+				);
+
 			return fail(502, {
 				success: false,
-				message: 'The verification email could not be sent. Please try again shortly.'
+				message: credentialsRejected
+					? 'The mail server rejected the configured credentials. Set GMAIL_APP_PASSWORD to a 16-character Google app password and restart the server.'
+					: 'The verification email could not be sent. Please try again shortly.'
 			});
 		}
 
