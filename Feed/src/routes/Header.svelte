@@ -2,12 +2,13 @@
 	import { page } from '$app/state';
 	import { dev } from '$app/environment';
 	import AddButton from '$lib/components/AddButton.svelte';
+	import Notifications from '$lib/components/Notifications.svelte';
 	import { MAX_SEARCH_QUERY_LENGTH } from '$lib/search';
 
 	let menuOpen = $state(false);
 	let searchInput: HTMLInputElement | undefined;
 
-	type Props = { data: { isGuest: boolean; userId?: string | null } };
+	type Props = { data: { isGuest: boolean; userId?: string | null; notifications?: any[]; unreadCount?: number } };
 	let { data }: Props = $props();
 
 	function tabHref(tab: string) {
@@ -95,29 +96,32 @@
 				</form>
 			{/if}
 
-			<button
-				type="button"
-				disabled
-				aria-label="Inbox (not available in this build)"
-				title="Inbox is not available in this build"
-				class="flex size-10 cursor-not-allowed items-center justify-center rounded-xl border border-white/5 bg-white/[0.02] text-slate-500 opacity-60"
-			>
-				<svg viewBox="0 0 24 24" fill="none" class="size-5" aria-hidden="true">
-					<path
-						d="M4 5.5h16v13H4v-13Z"
-						stroke="currentColor"
-						stroke-width="1.5"
-						stroke-linejoin="round"
-					/>
-					<path
-						d="M4 13h4l1.5 2h5L16 13h4"
-						stroke="currentColor"
-						stroke-width="1.5"
-						stroke-linejoin="round"
-					/>
-				</svg>
-				<span class="sr-only">Inbox is not available in this build.</span>
-			</button>
+			{#if data.isGuest}
+				<button
+					type="button"
+					disabled
+					aria-label="Inbox (sign in required)"
+					title="Sign in to see notifications"
+					class="flex size-10 cursor-not-allowed items-center justify-center rounded-xl border border-white/5 bg-white/[0.02] text-slate-500 opacity-60"
+				>
+					<svg viewBox="0 0 24 24" fill="none" class="size-5" aria-hidden="true">
+						<path
+							d="M4 5.5h16v13H4v-13Z"
+							stroke="currentColor"
+							stroke-width="1.5"
+							stroke-linejoin="round"
+						/>
+						<path
+							d="M4 13h4l1.5 2h5L16 13h4"
+							stroke="currentColor"
+							stroke-width="1.5"
+							stroke-linejoin="round"
+						/>
+					</svg>
+				</button>
+			{:else}
+				<Notifications notifications={data.notifications ?? []} unreadCount={data.unreadCount ?? 0} />
+			{/if}
 
 			{#if dev}
 				<a

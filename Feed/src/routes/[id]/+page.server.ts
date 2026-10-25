@@ -8,6 +8,7 @@ import {
 	getFriends,
 	loadPosts
 } from '$lib/server/social';
+import { getUserNotifications, markNotificationAsRead } from '$lib/server/FetchNotifications';
 
 const CAROUSEL_SIZE = 10;
 
@@ -24,9 +25,10 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	// URL.
 	const profile = viewerId === null ? null : await getCachedProfile(locals.valkey, viewerId);
 
-	const [postPage, communities] = await Promise.all([
+	const [postPage, communities, notificationsData] = await Promise.all([
 		loadPosts(locals.supabase, { limit: DEFAULT_POST_PAGE_SIZE }),
-		getAllCommunities(viewerId, CAROUSEL_SIZE)
+		getAllCommunities(viewerId, CAROUSEL_SIZE),
+		viewerId !== null ? getUserNotifications(viewerId) : Promise.resolve({ notifications: [], unreadCount: 0 })
 	]);
 
 	return {
@@ -36,11 +38,34 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		posts: postPage.posts,
 		hasMorePosts: postPage.hasMore,
 		carouselPosts: postPage.posts.slice(0, CAROUSEL_SIZE),
-		communities
+		communities,
+		notifications: notificationsData.notifications,
+		unreadCount: notificationsData.unreadCount
 	};
 };
 
 export const actions: Actions = {
+	markNotificationRead: async ({ request, locals }) => {
+		const viewerId = getViewerId(locals);
+		if (viewerId === null) {
+			return fail(401, { success: false, message: 'Sign in to continue.' });
+		}
+
+		const formData = await request.formData();
+		const notificationId = Number(formData.get('notificationId'));
+		if (!Number.isInteger(notificationId)) {
+			return fail(400, { success: false, message: 'Invalid notification.' });
+		}
+
+		try {
+			await markNotificationAsRead(viewerId, notificationId);
+			return { success: true };
+		} catch (cause) {
+			console.error('Could not mark notification as read:', cause);
+			return fail(503, { success: false, message: 'Could not update notification.' });
+		}
+	},
+
 	loadFriends: async ({ locals }) => {
 		const viewerId = getViewerId(locals);
 		if (viewerId === null) {

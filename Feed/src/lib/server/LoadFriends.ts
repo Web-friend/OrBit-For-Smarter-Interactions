@@ -26,6 +26,8 @@ import {
 	MAX_SEARCH_QUERY_LENGTH
 } from '$lib/search';
 import type { FriendRelation, UserSearchResult } from '$lib/types/social';
+import { createNotification } from './FetchNotifications';
+import { listVerifiedEmails } from './email-verification';
 
 export { FRIEND_SEARCH_LIMIT, MAX_FRIEND_SEARCH_LIMIT, MAX_SEARCH_QUERY_LENGTH };
 
@@ -198,6 +200,15 @@ export async function addFriend(
 			receiverId: targetId,
 			status: PENDING
 		});
+
+		// Notify receiver about friend request
+		const verifiedMails = await listVerifiedEmails(targetId);
+		if (verifiedMails.length === 0) {
+			// User doesn't have verified mail - send notification
+			await createNotification(targetId, 'friend_request_no_email', 'You have a pending friend request but no verified email.');
+		} else {
+			await createNotification(targetId, 'friend_request', 'You have a new friend request.');
+		}
 	} catch (cause) {
 		console.error('Failed to create friend request:', cause);
 		return { ok: false, status: 500, message: 'Could not send the friend request.' };

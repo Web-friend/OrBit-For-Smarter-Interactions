@@ -23,6 +23,7 @@ import { and } from '@prisma/orm-postgres/orm-client';
 import { connectDatabase, db } from '$lib/server/db';
 import { getFriends } from '$lib/server/social';
 import { resolveFriendRelations } from '$lib/server/LoadFriends';
+import { createNotification } from '$lib/server/FetchNotifications';
 import {
 	cacheMessages,
 	clearCachedMessages,
@@ -377,6 +378,11 @@ export async function writeMessage(
 
 	if (toStatus(chat.status) === 'active') {
 		await publishChatEvent(chat.id, { type: 'message', message });
+		// Notify the partner about unread message
+		const partner = await getPartner(chat.id, senderId);
+		if (partner) {
+			await createNotification(partner.id, 'unread_message', 'You have a new unread message.');
+		}
 	} else {
 		// The conversation is still pending, so the message is held. The other
 		// side is told that somebody asked to talk, not what was said.
