@@ -1,1 +1,0 @@
-var e=2e3,t=2e3;export{t as n,e as t};
