@@ -1,5 +1,5 @@
 <script lang="ts">
-	import FeedPostCard from '$lib/components/FeedPostCard.svelte';
+	import PostCard from '$lib/components/PostCard.svelte';
 	import type { FeedPost } from '$lib/types/social';
 
 	type Props = {
@@ -19,7 +19,12 @@
 	>
 		{#each posts as post (post.id)}
 			<div class="w-[78vw] max-w-[24rem] shrink-0 snap-start">
-				<FeedPostCard {post} compact />
+				<PostCard
+					id={post.id}
+					userId={post.userId}
+					title={post.title}
+					content={post.content}
+				/>
 			</div>
 		{/each}
 	</div>

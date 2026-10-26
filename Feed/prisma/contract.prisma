@@ -10,6 +10,8 @@ model User {
   workspaceType String?
   selectedPlan  String?
   posts         Post[]
+  comments      Comment[] @relation("AuthoredComments")
+  reactions     Reaction[]
   createdCommunities Community[] @relation("CreatedCommunities")
   communityMemberships CommunityMembership[] @relation("CommunityMemberships")
   authoredCommunityPosts CommunityPost[] @relation("AuthoredCommunityPosts")
@@ -33,10 +35,79 @@ model Post {
   content   String?
   author    User                @relation(fields: [authorId], references: [id])
   authorId  Int
+  likes     Int                 @default(0)
+  dislikes  Int                 @default(0)
+  comments  Comment[]          @relation("PostComments")
   createdAt TimestamptzString   @default(now())
   updatedAt temporal.updatedAtString()
 }
 
+// Comments form a tree. `parentId` is the adjacency list the UI recurses on;
+// `depth` and `path` are denormalised so a branch can be loaded without
+// walking row by row, and `rootId` points at the main comment of the thread.
+model Comment {
+  id        Int                 @id @default(autoincrement())
+  content   String
+  author    User                @relation("AuthoredComments", fields: [authorId], references: [id])
+  authorId  Int
+  post      Post                @relation("PostComments", fields: [postId], references: [id], onDelete: Cascade)
+  postId    Int
+
+  // Tree links.
+  parent      Comment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: SetNull)
+  parentId    Int?
+  replies     Comment[] @relation("CommentReplies")
+  root        Comment?  @relation("CommentRoot", fields: [rootId], references: [id], onDelete: Cascade)
+  rootId      Int?
+  rootReplies Comment[] @relation("CommentRoot")
+
+  // 0 for a main comment, 1 for a reply, 2 for a reply to a reply, ...
+  depth Int     @default(0)
+  // Materialised path including this row, e.g. "1/5/9/". It needs the
+  // generated id, so it is written right after the insert. Every descendant
+  // shares this prefix, which makes branch queries a single `startsWith`.
+  path  String?
+
+  createdAt TimestamptzString   @default(now())
+  updatedAt temporal.updatedAtString()
+
+  @@index([postId])
+  @@index([parentId])
+  @@index([authorId])
+  @@index([postId, depth])
+  @@index([rootId])
+  @@index([path])
+}
+
+// One reaction (like or dislike) by one user on one thing. `itemType` names
+// the kind of thing and `itemId` points at its row, so posts, comments and any
+// later entity share a single table instead of one join table per entity.
+//
+// There is no foreign key on `itemId` because the target table depends on
+// `itemType`; delete reactions in the same transaction that deletes the item,
+// or sweep them with the type-specific cleanup.
+enum InteractionType {
+  LIKE      // 0
+  DISLIKE   // 1
+  COMMENT   // 2
+}
+model Reaction {
+  id        Int             @id @default(autoincrement())
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    Int
+  itemId    Int             
+  itemType  String          
+  value     InteractionType // 0, 1, or 2
+  
+  // You NEED this field if value == 2 (COMMENT), otherwise where does the text go?
+  content   String?         
+
+  createdAt TimestamptzString @default(now())
+  updatedAt temporal.updatedAtString()
+
+  @@unique([userId, itemType, itemId])
+  @@index([itemType, itemId])
+}
 model Community {
   id          Int                   @id @default(autoincrement())
   name        String

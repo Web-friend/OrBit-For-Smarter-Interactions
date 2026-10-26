@@ -1,0 +1,287 @@
+[
+  {
+    "id": "column.public.Comment.depth",
+    "label": "Add column \"depth\" to \"Comment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "depth",
+        "table": "Comment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"depth\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Comment",
+          "depth"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"depth\"",
+        "sql": "ALTER TABLE \"public\".\"Comment\" ADD COLUMN \"depth\" int4 DEFAULT 0 NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"depth\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Comment",
+          "depth"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.Comment.path",
+    "label": "Add column \"path\" to \"Comment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "path",
+        "table": "Comment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"path\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Comment",
+          "path"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"path\"",
+        "sql": "ALTER TABLE \"public\".\"Comment\" ADD COLUMN \"path\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"path\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Comment",
+          "path"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.Comment.rootId",
+    "label": "Add column \"rootId\" to \"Comment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "rootId",
+        "table": "Comment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"rootId\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Comment",
+          "rootId"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"rootId\"",
+        "sql": "ALTER TABLE \"public\".\"Comment\" ADD COLUMN \"rootId\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"rootId\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Comment",
+          "rootId"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Comment.Comment_path_idx_a72f861c",
+    "label": "Create index \"Comment_path_idx_a72f861c\" on \"Comment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Comment_path_idx_a72f861c",
+        "table": "Comment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Comment_path_idx_a72f861c\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Comment_path_idx_a72f861c\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Comment_path_idx_a72f861c\"",
+        "sql": "CREATE INDEX \"Comment_path_idx_a72f861c\" ON \"public\".\"Comment\" (\"path\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Comment_path_idx_a72f861c\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Comment_path_idx_a72f861c\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Comment.Comment_postId_depth_idx_cc11d3c3",
+    "label": "Create index \"Comment_postId_depth_idx_cc11d3c3\" on \"Comment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Comment_postId_depth_idx_cc11d3c3",
+        "table": "Comment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Comment_postId_depth_idx_cc11d3c3\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Comment_postId_depth_idx_cc11d3c3\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Comment_postId_depth_idx_cc11d3c3\"",
+        "sql": "CREATE INDEX \"Comment_postId_depth_idx_cc11d3c3\" ON \"public\".\"Comment\" (\"postId\", \"depth\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Comment_postId_depth_idx_cc11d3c3\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Comment_postId_depth_idx_cc11d3c3\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Comment.Comment_rootId_idx_d68d7552",
+    "label": "Create index \"Comment_rootId_idx_d68d7552\" on \"Comment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Comment_rootId_idx_d68d7552",
+        "table": "Comment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Comment_rootId_idx_d68d7552\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Comment_rootId_idx_d68d7552\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Comment_rootId_idx_d68d7552\"",
+        "sql": "CREATE INDEX \"Comment_rootId_idx_d68d7552\" ON \"public\".\"Comment\" (\"rootId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Comment_rootId_idx_d68d7552\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Comment_rootId_idx_d68d7552\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Comment.Comment_rootId_fkey",
+    "label": "Add foreign key \"Comment_rootId_fkey\" on \"Comment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Comment_rootId_fkey",
+        "table": "Comment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Comment_rootId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Comment_rootId_fkey",
+          "public",
+          "\"public\".\"Comment\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Comment_rootId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Comment\"\nADD CONSTRAINT \"Comment_rootId_fkey\"\nFOREIGN KEY (\"rootId\")\nREFERENCES \"public\".\"Comment\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Comment_rootId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Comment_rootId_fkey",
+          "public",
+          "\"public\".\"Comment\""
+        ]
+      }
+    ]
+  }
+]

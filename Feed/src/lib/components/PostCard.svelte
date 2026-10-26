@@ -3,6 +3,9 @@
 		id: number | string;
 		userId: number;
 		title: string;
+		likes?: number;
+		dislikes?: number;
+		comments?: number;
 		content: string | null;
 		pending?: boolean;
 	};

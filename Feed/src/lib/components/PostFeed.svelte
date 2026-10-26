@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import FeedPostCard from '$lib/components/FeedPostCard.svelte';
+	import PostCard from '$lib/components/PostCard.svelte';
 	import type { FeedPost } from '$lib/types/social';
 
 	type Props = {
@@ -45,7 +45,12 @@
 {#if feedPosts.length}
 	<div class="flex flex-col gap-5">
 		{#each feedPosts as post (post.id)}
-			<FeedPostCard {post} />
+			<PostCard
+				id={post.id}
+				userId={post.userId}
+				title={post.title}
+				content={post.content}
+			/>
 		{/each}
 	</div>
 
