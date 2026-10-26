@@ -6,9 +6,11 @@
 		posts: FeedPost[];
 		/** Shown when there is nothing to show. */
 		emptyMessage?: string;
+		/** Guests can read comments but every write sends them to sign in. */
+		isGuest?: boolean;
 	};
 
-	let { posts, emptyMessage = 'No posts yet.' }: Props = $props();
+	let { posts, emptyMessage = 'No posts yet.', isGuest = false }: Props = $props();
 </script>
 
 {#if posts.length}
@@ -24,6 +26,11 @@
 					userId={post.userId}
 					title={post.title}
 					content={post.content}
+					likes={post.likes}
+					dislikes={post.dislikes}
+					comments={post.commentCount}
+					viewerReaction={post.viewerReaction}
+					{isGuest}
 				/>
 			</div>
 		{/each}

@@ -1,8 +1,22 @@
 <script lang="ts">
 	import PostCard from '$lib/components/PostCard.svelte';
-	import type { UserPost } from '$lib/types/user-post';
 
-	let { data }: { data: { posts: UserPost[] } } = $props();
+	type PlaygroundPost = {
+		id: number;
+		userId: number;
+		title: string;
+		content: string | null;
+		likes: number;
+		dislikes: number;
+		commentCount: number;
+		viewerReaction: 'LIKE' | 'DISLIKE' | null;
+	};
+
+	let {
+		data
+	}: {
+		data: { posts: PlaygroundPost[]; viewerId: number | null };
+	} = $props();
 </script>
 
 <svelte:head>
@@ -26,7 +40,17 @@
 	</header>
 
 	{#each data.posts as post (post.id)}
-		<PostCard {...post} />
+		<PostCard
+			id={post.id}
+			userId={post.userId}
+			title={post.title}
+			content={post.content}
+			likes={post.likes}
+			dislikes={post.dislikes}
+			comments={post.commentCount}
+			viewerReaction={post.viewerReaction}
+			isGuest={data.viewerId === null}
+		/>
 	{:else}
 		<p class="rounded-xl border border-white/10 bg-white/5 p-8 text-center text-surface-300">No posts yet.</p>
 	{/each}

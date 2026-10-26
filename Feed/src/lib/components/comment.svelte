@@ -9,11 +9,25 @@
 		depth?: number;
 		/** Stop adding indentation past this depth; deeper replies still render. */
 		maxIndent?: number;
+		/** Guests can read, but cannot react or reply. */
+		readOnly?: boolean;
+		/** Ids whose "view all replies" request is still running. */
+		expandingIds?: number[];
 		onReply?: (comment: Comment) => void;
 		onReact?: (comment: Comment, value: 'LIKE' | 'DISLIKE') => void;
+		onLoadReplies?: (comment: Comment) => void;
 	};
 
-	let { comment, depth = comment.depth, maxIndent = 3, onReply, onReact }: Props = $props();
+	let {
+		comment,
+		depth = comment.depth,
+		maxIndent = 3,
+		readOnly = false,
+		expandingIds = [],
+		onReply,
+		onReact,
+		onLoadReplies
+	}: Props = $props();
 
 	// "Main comment", "subcomment", "sub-subcomment", ...
 	const kind = $derived(depth === 0 ? 'Main comment' : `${'sub-'.repeat(depth - 1)}subcomment`);
@@ -25,6 +39,9 @@
 	const likes = $derived(comment.stats?.likes ?? 0);
 	const dislikes = $derived(comment.stats?.dislikes ?? 0);
 	const replies = $derived(comment.replies ?? []);
+	const replyCount = $derived(comment.stats?.replies ?? replies.length);
+	const hiddenReplies = $derived(Math.max(0, replyCount - replies.length));
+	const expanding = $derived(expandingIds.includes(comment.id));
 	const liked = $derived(comment.userReaction === 'LIKE');
 	const disliked = $derived(comment.userReaction === 'DISLIKE');
 	const indented = $derived(depth < maxIndent);
@@ -72,6 +89,7 @@
 				class="btn btn-sm gap-2 {liked ? 'preset-tonal-success' : 'preset-tonal-surface'}"
 				aria-pressed={liked}
 				aria-label="Like this comment"
+				disabled={readOnly}
 				onclick={() => onReact?.(comment, 'LIKE')}
 			>
 				<svg aria-hidden="true" class="size-4" viewBox="0 0 24 24" fill="currentColor">
@@ -85,6 +103,7 @@
 				class="btn btn-sm gap-2 {disliked ? 'preset-tonal-error' : 'preset-tonal-surface'}"
 				aria-pressed={disliked}
 				aria-label="Dislike this comment"
+				disabled={readOnly}
 				onclick={() => onReact?.(comment, 'DISLIKE')}
 			>
 				<svg aria-hidden="true" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
@@ -93,24 +112,39 @@
 				<span>{dislikes}</span>
 			</button>
 
-			<button
-				type="button"
-				class="btn btn-sm preset-tonal-surface gap-2"
-				aria-label="Reply to this comment"
-				onclick={() => onReply?.(comment)}
-			>
-				<svg aria-hidden="true" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-					<path stroke-linecap="round" stroke-linejoin="round" d="M9 7 4 12l5 5M4 12h9a6 6 0 0 1 6 6v1" />
-				</svg>
-				<span>Reply</span>
-			</button>
-
-			{#if replies.length}
-				<span class="ml-auto text-xs text-surface-400">
-					{replies.length}
-					{replies.length === 1 ? 'reply' : 'replies'}
-				</span>
+			{#if !readOnly}
+				<button
+					type="button"
+					class="btn btn-sm preset-tonal-surface gap-2"
+					aria-label="Reply to this comment"
+					onclick={() => onReply?.(comment)}
+				>
+					<svg aria-hidden="true" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+						<path stroke-linecap="round" stroke-linejoin="round" d="M9 7 4 12l5 5M4 12h9a6 6 0 0 1 6 6v1" />
+					</svg>
+					<span>Reply</span>
+				</button>
 			{/if}
+
+			<div class="ml-auto flex items-center gap-2">
+				{#if replyCount}
+					<span class="text-xs text-surface-400">
+						{replyCount}
+						{replyCount === 1 ? 'reply' : 'replies'}
+					</span>
+				{/if}
+
+				{#if hiddenReplies > 0}
+					<button
+						type="button"
+						class="btn btn-sm preset-tonal-surface"
+						disabled={expanding}
+						onclick={() => onLoadReplies?.(comment)}
+					>
+						{expanding ? 'Loading…' : `View all ${replyCount} replies`}
+					</button>
+				{/if}
+			</div>
 		</footer>
 	</div>
 
@@ -126,8 +160,11 @@
 					comment={reply}
 					depth={depth + 1}
 					{maxIndent}
+					{readOnly}
+					{expandingIds}
 					{onReply}
 					{onReact}
+					{onLoadReplies}
 				/>
 			{/each}
 		</div>

@@ -275,6 +275,74 @@ export { ACCEPTED, PENDING, REJECTED };
 export const DEFAULT_POST_PAGE_SIZE = 20;
 export const MAX_POST_PAGE_SIZE = 50;
 
+/** The engagement numbers a post card renders. */
+export type PostEngagement = {
+	likes: number;
+	dislikes: number;
+	commentCount: number;
+	viewerReaction: 'LIKE' | 'DISLIKE' | null;
+};
+
+/**
+ * Counts every reaction and comment for a page of posts.
+ *
+ * One query covers all the reactions, and one `count()` per post covers the
+ * comments. That is cheaper than loading the comment rows just to count them,
+ * and it keeps the card independent from whether the post itself lives in
+ * Supabase or PostgreSQL.
+ */
+export async function loadPostEngagement(
+	postIds: number[],
+	viewerId: number | null
+): Promise<Map<number, PostEngagement>> {
+	const engagement = new Map<number, PostEngagement>();
+	if (!postIds.length) return engagement;
+
+	await connectDatabase();
+
+	const [reactions, commentCounts] = await Promise.all([
+		db.orm.public.Reaction.where((reaction) =>
+			and(reaction.itemType.eq('post'), reaction.itemId.in(postIds))
+		)
+			.select('itemId', 'value', 'userId')
+			.all(),
+		Promise.all(
+			postIds.map((postId) =>
+				db.orm.public.Comment.where({ postId }).aggregate((aggregate) => ({
+					total: aggregate.count()
+				}))
+			)
+		)
+	]);
+
+	for (const postId of postIds) {
+		engagement.set(postId, { likes: 0, dislikes: 0, commentCount: 0, viewerReaction: null });
+	}
+
+	for (const reaction of reactions) {
+		const entry = engagement.get(reaction.itemId);
+		if (!entry) continue;
+
+		if (reaction.value === 'LIKE') entry.likes += 1;
+		else if (reaction.value === 'DISLIKE') entry.dislikes += 1;
+
+		if (
+			viewerId !== null &&
+			reaction.userId === viewerId &&
+			(reaction.value === 'LIKE' || reaction.value === 'DISLIKE')
+		) {
+			entry.viewerReaction = reaction.value;
+		}
+	}
+
+	postIds.forEach((postId, index) => {
+		const entry = engagement.get(postId);
+		if (entry) entry.commentCount = commentCounts[index]?.total ?? 0;
+	});
+
+	return engagement;
+}
+
 /** The name to show for an account, falling back through the fields we have. */
 export function displayNameFor(user: {
 	name: string | null;
@@ -293,7 +361,7 @@ export function displayNameFor(user: {
  */
 export async function loadPosts(
 	supabase: SupabaseClient,
-	options: { limit?: number; offset?: number } = {}
+	options: { limit?: number; offset?: number; viewerId?: number | null } = {}
 ): Promise<PostPage> {
 	const limit = Math.min(Math.max(1, options.limit ?? DEFAULT_POST_PAGE_SIZE), MAX_POST_PAGE_SIZE);
 	const offset = Math.max(0, options.offset ?? 0);
@@ -321,6 +389,10 @@ export async function loadPosts(
 	const page = hasMore ? rows.slice(0, limit) : rows;
 
 	const authors = await loadPostAuthors(page.map((row) => row.userId));
+	const engagement = await loadPostEngagement(
+		page.map((row) => row.id),
+		options.viewerId ?? null
+	);
 
 	return {
 		posts: page.map((row) => ({
@@ -330,7 +402,11 @@ export async function loadPosts(
 			content: row.content,
 			authorExists: authors.has(row.userId),
 			authorName: authors.get(row.userId)?.name ?? null,
-			authorUsername: authors.get(row.userId)?.username ?? null
+			authorUsername: authors.get(row.userId)?.username ?? null,
+			likes: engagement.get(row.id)?.likes ?? 0,
+			dislikes: engagement.get(row.id)?.dislikes ?? 0,
+			commentCount: engagement.get(row.id)?.commentCount ?? 0,
+			viewerReaction: engagement.get(row.id)?.viewerReaction ?? null
 		})),
 		hasMore
 	};

@@ -1,4 +1,5 @@
 import { connectDatabase, db } from '$lib/server/db';
+import { invalidateCommentCache } from '$lib/server/comment-cache';
 import type { Models } from '../../../prisma/contract';
 
 /** What a reaction can point at. Add the new entity name here when one is added. */
@@ -146,5 +147,11 @@ export async function addComment({ authorId, content, postId, parentId }: Commen
 	// A main comment is "1/", its reply "1/5/", and so on.
 	const path = `${parent?.path ?? (parent ? `${parent.id}/` : '')}${comment.id}/`;
 
-	return db.orm.public.Comment.where({ id: comment.id }).update({ path });
+	const created = await db.orm.public.Comment.where({ id: comment.id }).update({ path });
+
+	// The cached pages and root trees for this post no longer describe the
+	// thread, so the next read rebuilds them.
+	await invalidateCommentCache(postId);
+
+	return created;
 }

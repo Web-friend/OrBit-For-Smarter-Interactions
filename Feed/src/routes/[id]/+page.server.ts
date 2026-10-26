@@ -26,7 +26,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	const profile = viewerId === null ? null : await getCachedProfile(locals.valkey, viewerId);
 
 	const [postPage, communities, notificationsData] = await Promise.all([
-		loadPosts(locals.supabase, { limit: DEFAULT_POST_PAGE_SIZE }),
+		loadPosts(locals.supabase, { limit: DEFAULT_POST_PAGE_SIZE, viewerId }),
 		getAllCommunities(viewerId, CAROUSEL_SIZE),
 		viewerId !== null ? getUserNotifications(viewerId) : Promise.resolve({ notifications: [], unreadCount: 0 })
 	]);
@@ -92,7 +92,8 @@ export const actions: Actions = {
 		try {
 			const page = await loadPosts(locals.supabase, {
 				limit: DEFAULT_POST_PAGE_SIZE,
-				offset
+				offset,
+				viewerId: getViewerId(locals)
 			});
 			return { more: page.posts, hasMore: page.hasMore };
 		} catch (cause) {

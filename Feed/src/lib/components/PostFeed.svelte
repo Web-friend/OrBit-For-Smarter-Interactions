@@ -11,13 +11,16 @@
 		/** The action that loads the next page. */
 		loadMoreAction?: string;
 		emptyMessage?: string;
+		/** Guests can read comments but every write sends them to sign in. */
+		isGuest?: boolean;
 	};
 
 	let {
 		posts,
 		hasMore,
 		loadMoreAction = '?/loadMorePosts',
-		emptyMessage = 'No posts yet. Follow some people to fill your feed.'
+		emptyMessage = 'No posts yet. Follow some people to fill your feed.',
+		isGuest = false
 	}: Props = $props();
 
 	// Pages after the first are held here, so the feed can grow without the
@@ -50,6 +53,11 @@
 				userId={post.userId}
 				title={post.title}
 				content={post.content}
+				likes={post.likes}
+				dislikes={post.dislikes}
+				comments={post.commentCount}
+				viewerReaction={post.viewerReaction}
+				{isGuest}
 			/>
 		{/each}
 	</div>

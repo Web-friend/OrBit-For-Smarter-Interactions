@@ -43,20 +43,43 @@ export type Comment = {
 	replies: Comment[];
 };
 
+/**
+ * One page of main comments, each with its first few replies already attached.
+ *
+ * `nextCursor` is the id to pass as `cursor` for the next page, and is `null`
+ * once `hasMore` is false. `total` counts every comment on the post, replies
+ * included, so the card can show the real number even though only a page has
+ * been loaded.
+ */
+export type CommentPage = {
+	comments: Comment[];
+	nextCursor: number | null;
+	hasMore: boolean;
+	total: number;
+};
+
 // model Comment {
 //   id        Int                 @id @default(autoincrement())
 //   content   String
 //   author    User                @relation("AuthoredComments", fields: [authorId], references: [id])
 //   authorId  Int
-//   post      Post                @relation("PostComments", fields: [postId], references: [id], onDelete: Cascade)
+//   // No foreign key: the post lives in Supabase `UserPosts32`.
 //   postId    Int
 //   parent    Comment?            @relation("CommentReplies", fields: [parentId], references: [id], onDelete: SetNull)
 //   parentId  Int?
 //   replies   Comment[]           @relation("CommentReplies")
+//   root      Comment?            @relation("CommentRoot", fields: [rootId], references: [id], onDelete: Cascade)
+//   rootId    Int?
+//   rootReplies Comment[]         @relation("CommentRoot")
+//   depth     Int                 @default(0)
+//   path      String?
 //   createdAt TimestamptzString   @default(now())
 //   updatedAt temporal.updatedAtString()
 
 //   @@index([postId])
 //   @@index([parentId])
 //   @@index([authorId])
+//   @@index([postId, depth])
+//   @@index([rootId])
+//   @@index([path])
 // }

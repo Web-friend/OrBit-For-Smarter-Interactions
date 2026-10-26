@@ -34,7 +34,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'a8c2f57da220291e1633007c5c5904e8a5e66b1a11de4c27a7721742f6c816f1'>;
+  StorageHashBase<'4411a675dbbcf71b50f916fd79f95cb418ea578f23c67edff534d378b67bf393'>;
 export type ExecutionHash =
   ExecutionHashBase<'0615cd85e04573d99bd78d6186d1ca9c5de5faf0f584b1712694977818e6f4c8'>;
 export type ProfileHash =
@@ -829,11 +829,10 @@ export namespace Models {
     updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
     author: public_User;
     parent: public_Comment | null;
-    post: public_Post;
     replies: public_Comment[];
     root: public_Comment | null;
     rootReplies: public_Comment[];
-    readonly [RelationKeys]?: 'author' | 'parent' | 'post' | 'replies' | 'root' | 'rootReplies';
+    readonly [RelationKeys]?: 'author' | 'parent' | 'replies' | 'root' | 'rootReplies';
   };
   export type public_Community = {
     createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
@@ -925,8 +924,7 @@ export namespace Models {
     title: CodecTypes['pg/text@1']['output'];
     updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
     author: public_User;
-    comments: public_Comment[];
-    readonly [RelationKeys]?: 'author' | 'comments';
+    readonly [RelationKeys]?: 'author';
   };
   export type public_Reaction = {
     content: CodecTypes['pg/text@1']['output'] | null;
@@ -1302,18 +1300,6 @@ type ContractBase = Omit<
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'User';
-                    readonly columns: readonly ['id'];
-                  };
-                },
-                {
-                  readonly source: {
-                    readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'Comment';
-                    readonly columns: readonly ['postId'];
-                  };
-                  readonly target: {
-                    readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'Post';
                     readonly columns: readonly ['id'];
                   };
                 },
@@ -2534,15 +2520,6 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['id'];
                 };
               };
-              readonly post: {
-                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Post' };
-                readonly cardinality: 'N:1';
-                readonly nullable: false;
-                readonly on: {
-                  readonly localFields: readonly ['postId'];
-                  readonly targetFields: readonly ['id'];
-                };
-              };
               readonly replies: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -3131,17 +3108,6 @@ type ContractBase = Omit<
                 readonly on: {
                   readonly localFields: readonly ['authorId'];
                   readonly targetFields: readonly ['id'];
-                };
-              };
-              readonly comments: {
-                readonly to: {
-                  readonly namespace: 'public' & NamespaceId;
-                  readonly model: 'Comment';
-                };
-                readonly cardinality: '1:N';
-                readonly on: {
-                  readonly localFields: readonly ['id'];
-                  readonly targetFields: readonly ['postId'];
                 };
               };
             };

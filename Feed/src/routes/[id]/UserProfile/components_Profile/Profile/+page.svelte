@@ -13,6 +13,10 @@
 		title: string;
 		content: string | null;
 		pending: boolean;
+		likes?: number;
+		dislikes?: number;
+		commentCount?: number;
+		viewerReaction?: 'LIKE' | 'DISLIKE' | null;
 	};
 
 	type Props = {
@@ -175,7 +179,7 @@
 		{#if feedPosts.length}
 			<div class="flex flex-col gap-5">
 				{#each feedPosts as post (post.id)}
-					<PostCard {...post} />
+					<PostCard {...post} isGuest={viewerId === 0} />
 				{/each}
 			</div>
 			{#if moreAvailable}

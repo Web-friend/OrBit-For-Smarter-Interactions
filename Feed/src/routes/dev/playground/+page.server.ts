@@ -1,6 +1,8 @@
 import { error } from '@sveltejs/kit'
 import type { ServerLoad } from '@sveltejs/kit';
 import { dev } from '$app/environment';
+import { getViewerId } from '$lib/server/session';
+import { loadPostEngagement } from '$lib/server/social';
 import type { UserPost } from '$lib/types/user-post';
 
 export const load: ServerLoad = async ({ locals }) => {
@@ -20,5 +22,21 @@ export const load: ServerLoad = async ({ locals }) => {
     error(500, 'Could not load posts')
   }
 
-  return { posts: posts ?? [] }
+  const viewerId = getViewerId(locals)
+  const rows = posts ?? []
+
+  // The card renders live counts, so the prototype is fed the same engagement
+  // data the feed uses instead of showing every post with zero reactions.
+  const engagement = await loadPostEngagement(rows.map((post) => post.id), viewerId)
+
+  return {
+    posts: rows.map((post) => ({
+      ...post,
+      likes: engagement.get(post.id)?.likes ?? 0,
+      dislikes: engagement.get(post.id)?.dislikes ?? 0,
+      commentCount: engagement.get(post.id)?.commentCount ?? 0,
+      viewerReaction: engagement.get(post.id)?.viewerReaction ?? null
+    })),
+    viewerId
+  }
 }

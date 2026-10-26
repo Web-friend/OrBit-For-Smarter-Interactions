@@ -427,22 +427,6 @@
                   "namespace": "public"
                 }
               },
-              "post": {
-                "cardinality": "N:1",
-                "nullable": false,
-                "on": {
-                  "localFields": [
-                    "postId"
-                  ],
-                  "targetFields": [
-                    "id"
-                  ]
-                },
-                "to": {
-                  "model": "Post",
-                  "namespace": "public"
-                }
-              },
               "replies": {
                 "cardinality": "1:N",
                 "on": {
@@ -1362,21 +1346,6 @@
                 },
                 "to": {
                   "model": "User",
-                  "namespace": "public"
-                }
-              },
-              "comments": {
-                "cardinality": "1:N",
-                "on": {
-                  "localFields": [
-                    "id"
-                  ],
-                  "targetFields": [
-                    "postId"
-                  ]
-                },
-                "to": {
-                  "model": "Comment",
                   "namespace": "public"
                 }
               }
@@ -2316,23 +2285,6 @@
                     ],
                     "namespaceId": "public",
                     "tableName": "User"
-                  }
-                },
-                {
-                  "onDelete": "cascade",
-                  "source": {
-                    "columns": [
-                      "postId"
-                    ],
-                    "namespaceId": "public",
-                    "tableName": "Comment"
-                  },
-                  "target": {
-                    "columns": [
-                      "id"
-                    ],
-                    "namespaceId": "public",
-                    "tableName": "Post"
                   }
                 },
                 {
@@ -3629,7 +3581,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "a8c2f57da220291e1633007c5c5904e8a5e66b1a11de4c27a7721742f6c816f1"
+    "storageHash": "4411a675dbbcf71b50f916fd79f95cb418ea578f23c67edff534d378b67bf393"
   },
   "execution": {
     "executionHash": "0615cd85e04573d99bd78d6186d1ca9c5de5faf0f584b1712694977818e6f4c8",

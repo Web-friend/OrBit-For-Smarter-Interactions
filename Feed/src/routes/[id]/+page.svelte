@@ -30,7 +30,7 @@
 			<span class="mb-1 hidden text-xs tracking-wide text-slate-500 sm:block">FOR YOU</span>
 		</div>
 
-		<PostCarousel posts={data.carouselPosts} />
+		<PostCarousel posts={data.carouselPosts} isGuest={data.isGuest} />
 	</section>
 
 	<section aria-labelledby="recommended-communities-heading" class="space-y-5">
@@ -62,6 +62,6 @@
 			<span class="mb-1 hidden text-xs tracking-wide text-slate-500 sm:block">EVERYONE</span>
 		</div>
 
-		<PostFeed posts={data.posts} hasMore={data.hasMorePosts} />
+		<PostFeed posts={data.posts} hasMore={data.hasMorePosts} isGuest={data.isGuest} />
 	</section>
 </main>

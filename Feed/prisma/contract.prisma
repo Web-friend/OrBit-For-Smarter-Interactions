@@ -37,7 +37,6 @@ model Post {
   authorId  Int
   likes     Int                 @default(0)
   dislikes  Int                 @default(0)
-  comments  Comment[]          @relation("PostComments")
   createdAt TimestamptzString   @default(now())
   updatedAt temporal.updatedAtString()
 }
@@ -50,7 +49,9 @@ model Comment {
   content   String
   author    User                @relation("AuthoredComments", fields: [authorId], references: [id])
   authorId  Int
-  post      Post                @relation("PostComments", fields: [postId], references: [id], onDelete: Cascade)
+  // The post lives in Supabase `UserPosts32`, not in this database, so there is
+  // no foreign key here. `postId` is the Supabase row id, exactly as
+  // `Reaction.itemId` points at whatever table `itemType` names.
   postId    Int
 
   // Tree links.

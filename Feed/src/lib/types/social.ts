@@ -68,6 +68,13 @@ export type FeedPost = {
 	authorExists: boolean;
 	authorName: string | null;
 	authorUsername: string | null;
+	/** Live like/dislike counts from the generic `Reaction` table. */
+	likes: number;
+	dislikes: number;
+	/** Every comment on the post, replies included. */
+	commentCount: number;
+	/** The viewer's own reaction, if the page was loaded with a session. */
+	viewerReaction: 'LIKE' | 'DISLIKE' | null;
 };
 
 /** A page of posts, with a flag for whether more exist beyond it. */

@@ -45,7 +45,8 @@ import {
 	getOwnedCommunities,
 	getProfileStats,
 	getUserCommunities,
-	isFollowing
+	isFollowing,
+	loadPostEngagement
 } from '$lib/server/social';
 
 type PendingProfilePost = Pick<UserPost, 'userId' | 'title' | 'content'> & {
@@ -185,6 +186,8 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
 		error(500, 'Could not load profile posts');
 	}
 
+	const viewerId = getViewerId(locals);
+
 	const savedPage = (savedPosts ?? []).slice(0, PROFILE_POST_PAGE_SIZE);
 	const hasMoreProfilePosts = (savedPosts ?? []).length > PROFILE_POST_PAGE_SIZE;
 
@@ -199,12 +202,23 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
 			}) satisfies PendingProfilePost
 	);
 
+	const engagement = await loadPostEngagement(
+		savedPage.map((post) => post.id),
+		viewerId
+	);
+
 	const posts = [
 		...pendingPosts,
-		...savedPage.map((post) => ({ ...post, pending: false }))
+		...savedPage.map((post) => ({
+			...post,
+			pending: false,
+			likes: engagement.get(post.id)?.likes ?? 0,
+			dislikes: engagement.get(post.id)?.dislikes ?? 0,
+			commentCount: engagement.get(post.id)?.commentCount ?? 0,
+			viewerReaction: engagement.get(post.id)?.viewerReaction ?? null
+		}))
 	];
 
-	const viewerId = getViewerId(locals);
 	const isOwner = viewerId !== null && viewerId === profileId;
 
 	// Only the owner sees account data. It is read separately from the cached
@@ -448,9 +462,19 @@ export const actions: Actions = {
 			// One extra row tells us whether another page exists, so the last
 			// page of an exact multiple does not offer an empty "Load more".
 			const rows = data ?? [];
-			const posts = rows
-				.slice(0, PROFILE_POST_PAGE_SIZE)
-				.map((post) => ({ ...post, pending: false }));
+			const page = rows.slice(0, PROFILE_POST_PAGE_SIZE);
+			const engagement = await loadPostEngagement(
+				page.map((post) => post.id),
+				getViewerId(locals)
+			);
+			const posts = page.map((post) => ({
+				...post,
+				pending: false,
+				likes: engagement.get(post.id)?.likes ?? 0,
+				dislikes: engagement.get(post.id)?.dislikes ?? 0,
+				commentCount: engagement.get(post.id)?.commentCount ?? 0,
+				viewerReaction: engagement.get(post.id)?.viewerReaction ?? null
+			}));
 			return { success: true, posts, hasMore: rows.length > PROFILE_POST_PAGE_SIZE };
 		} catch (cause) {
 			console.error('Failed to load more profile posts:', cause);
