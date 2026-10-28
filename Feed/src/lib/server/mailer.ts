@@ -68,12 +68,18 @@ export function getMailConfig(): MailConfig {
 
 	const from = env.MAIL_FROM?.trim() || `Orbit <${user}>`;
 
+	// Google displays app passwords in four groups of four, so whitespace is
+	// formatting rather than part of the secret. Normalise before authenticating
+	// and before the shape check, otherwise a pasted value like
+	// `xxxx xxxx xxxx xxxx` fails both the check and the AUTH LOGIN itself.
+	const normalisedPass = pass.replace(/\s+/g, '');
+
 	return {
 		host,
 		port,
 		secure: env.SMTP_SECURE?.trim() !== 'false',
 		user,
-		pass,
+		pass: normalisedPass,
 		from
 	};
 }

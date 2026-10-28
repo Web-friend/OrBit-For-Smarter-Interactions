@@ -1,12 +1,18 @@
-import { createHash, createHmac, randomBytes } from 'node:crypto';
+import { createHash, createHmac, randomBytes, randomInt } from 'node:crypto';
 import { dev } from '$app/environment';
 import { env } from '$env/dynamic/private';
+import { render } from 'svelte/server';
+import { getMailConfig, sendMail } from '$lib/server/mailer';
+import PasswordResetMail from '../../routes/api/Email_Services/password_reset/mail.svelte';
 import { valkey, valkeyCall } from '$lib/server/valkey';
 
 const RESET_TOKEN_TTL_SECONDS = 30 * 60;
+const RESET_TOKEN_TTL_MINUTES = Math.round(RESET_TOKEN_TTL_SECONDS / 60);
 const RESET_WINDOW_SECONDS = 60 * 60;
 const RESET_IP_LIMIT = 10;
 const RESET_EMAIL_LIMIT = 3;
+const RESET_CODE_ATTEMPT_LIMIT = 5;
+const RESET_CODE_IP_ATTEMPT_LIMIT = 30;
 const KEY_PREFIX = 'feed:password-reset:v1';
 
 const INCREMENT_LIMITS = `
@@ -23,6 +29,22 @@ if user_id then redis.call('DEL', KEYS[1]) end
 return user_id
 `;
 
+const CONSUME_CODE = `
+local pair_attempts = redis.call('INCR', KEYS[2])
+if pair_attempts == 1 then redis.call('EXPIRE', KEYS[2], ARGV[1]) end
+local ip_attempts = redis.call('INCR', KEYS[3])
+if ip_attempts == 1 then redis.call('EXPIRE', KEYS[3], ARGV[1]) end
+if pair_attempts > tonumber(ARGV[2]) or ip_attempts > tonumber(ARGV[3]) then
+	return nil
+end
+local user_id = redis.call('GET', KEYS[1])
+if user_id then
+	redis.call('DEL', KEYS[1])
+	return user_id
+end
+return nil
+`;
+
 function secret(): string {
 	const value = env.SESSION_PASSWORD;
 	if (!value || value.length < 32) {
@@ -31,7 +53,10 @@ function secret(): string {
 	return value;
 }
 
-function hashedKey(kind: 'request-ip' | 'request-email' | 'token', value: string): string {
+function hashedKey(
+	kind: 'request-ip' | 'request-email' | 'token' | 'reset-code' | 'code-attempts',
+	value: string
+): string {
 	const digest =
 		kind === 'token'
 			? createHash('sha256').update(value).digest('hex')
@@ -55,20 +80,8 @@ export function passwordResetOrigin(requestOrigin: string): string {
 	return url.origin;
 }
 
-function getPasswordResetEmailConfig(): { apiKey: string; from: string; endpoint: string } {
-	const apiKey = env.RESEND_API_KEY?.trim();
-	const from = env.RESET_EMAIL_FROM?.trim();
-	if (!apiKey || !from) {
-		throw new Error('RESEND_API_KEY and RESET_EMAIL_FROM must be configured for password recovery.');
-	}
-	// The endpoint override exists for tests: a local server can accept the
-	// request without delivering mail. Deployments leave it unset.
-	const endpoint = env.RESEND_API_URL?.trim() || 'https://api.resend.com/emails';
-	return { apiKey, from, endpoint };
-}
-
 export function assertPasswordResetEmailConfigured(): void {
-	getPasswordResetEmailConfig();
+	getMailConfig();
 }
 
 export async function checkPasswordResetRequest(
@@ -117,6 +130,15 @@ export async function createPasswordResetToken(userId: number): Promise<string> 
 	return token;
 }
 
+export async function createPasswordResetCode(userId: number, email: string): Promise<string> {
+	const code = String(randomInt(0, 100_000_000)).padStart(8, '0');
+	const codeKey = hashedKey('reset-code', `${email}\0${code}`);
+	await valkeyCall('password reset code creation', () =>
+		valkey.set(codeKey, String(userId), 'EX', RESET_TOKEN_TTL_SECONDS)
+	);
+	return code;
+}
+
 export async function consumePasswordResetToken(token: string): Promise<number | null> {
 	const key = hashedKey('token', token);
 	const result = await valkeyCall('password reset token consumption', () =>
@@ -127,31 +149,70 @@ export async function consumePasswordResetToken(token: string): Promise<number |
 	return Number.isSafeInteger(userId) && userId > 0 ? userId : null;
 }
 
-export async function sendPasswordResetEmail(to: string, resetUrl?: string): Promise<void> {
-	const { apiKey, from, endpoint } = getPasswordResetEmailConfig();
+export async function consumePasswordResetCode(
+	email: string,
+	code: string,
+	ipAddress: string
+): Promise<number | null> {
+	const codeKey = hashedKey('reset-code', `${email}\0${code}`);
+	const pairAttemptsKey = hashedKey('code-attempts', `${email}\0${ipAddress}`);
+	const ipAttemptsKey = hashedKey('code-attempts', ipAddress);
+	const result = await valkeyCall('password reset code consumption', () =>
+		valkey.eval(
+			CONSUME_CODE,
+			3,
+			codeKey,
+			pairAttemptsKey,
+			ipAttemptsKey,
+			RESET_TOKEN_TTL_SECONDS,
+			RESET_CODE_ATTEMPT_LIMIT,
+			RESET_CODE_IP_ATTEMPT_LIMIT
+		)
+	);
+	if (result === null) return null;
+	const userId = Number(result);
+	return Number.isSafeInteger(userId) && userId > 0 ? userId : null;
+}
 
-	const text = resetUrl
-		? `A password reset was requested for this address. Reset your password within 30 minutes: ${resetUrl}\n\nIf you did not request this, ignore this email.`
-		: 'A password reset was requested for this address. If an account is associated with it, a separate email will contain a reset link. If you did not request this, ignore this email.';
-	const html = resetUrl
-		? `<p>A password reset was requested for this address.</p><p><a href="${resetUrl}">Reset your password</a>. This link expires in 30 minutes.</p><p>If you did not request this, ignore this email.</p>`
-		: '<p>A password reset was requested for this address. If an account is associated with it, a separate email will contain a reset link.</p><p>If you did not request this, ignore this email.</p>';
-
-	const response = await fetch(endpoint, {
-		method: 'POST',
-		headers: {
-			Authorization: `Bearer ${apiKey}`,
-			'Content-Type': 'application/json'
-		},
-		body: JSON.stringify({
-			from,
-			to: [to],
-			subject: 'Reset your Orbit password',
-			text,
-			html
-		})
+export async function sendPasswordResetEmail(
+	to: string,
+	resetUrl: string,
+	resetCode: string,
+	name?: string | null
+): Promise<void> {
+	const resetPageUrl = new URL('/reset-password', resetUrl).toString();
+	const { body } = render(PasswordResetMail, {
+		props: {
+			resetUrl,
+			resetPageUrl,
+			resetCode,
+			email: to,
+			name: name ?? null,
+			expiresInMinutes: RESET_TOKEN_TTL_MINUTES
+		}
 	});
-	if (!response.ok) {
-		throw new Error(`Resend rejected the password reset email with HTTP ${response.status}.`);
-	}
+
+	const greeting = name ? `Hi ${name},` : 'Hi,';
+	const text = [
+		greeting,
+		'',
+		`A password reset was requested for this address. Reset your password within ${RESET_TOKEN_TTL_MINUTES} minutes.`,
+		'',
+		`Reset your password: ${resetUrl}`,
+		'',
+		`Or visit ${resetPageUrl} and enter this recovery code: ${resetCode}`,
+		'',
+		'If the button didn’t work, copy and paste the link into your browser.',
+		'',
+		'If you did not request this, you can safely ignore this email. Your password won’t change.',
+		'',
+		'Orbit - Make space for what matters.'
+	].join('\n');
+
+	await sendMail({
+		to,
+		subject: 'Reset your Orbit password',
+		text,
+		html: body
+	});
 }

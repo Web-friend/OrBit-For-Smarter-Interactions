@@ -78,6 +78,28 @@
 		</form>
 
 		<div class="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
+			<a
+				href={data.userId ? `/${data.userId}/Stratosphere` : '/Auth'}
+				aria-label="Stratosphere communities"
+				title="Stratosphere communities"
+				class="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-violet-300/25 bg-violet-400/10 px-2.5 text-xs font-semibold text-violet-100 shadow-[0_0_16px_rgba(167,139,250,0.1)] transition hover:border-violet-200/50 hover:bg-violet-300/15 hover:shadow-[0_0_22px_rgba(167,139,250,0.2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300 sm:px-4 sm:text-sm"
+			>
+				<svg viewBox="0 0 24 24" fill="none" class="size-[18px] shrink-0" aria-hidden="true">
+					<circle cx="12" cy="12" r="5.25" stroke="currentColor" stroke-width="1.5" />
+					<ellipse
+						cx="12"
+						cy="12"
+						rx="9.5"
+						ry="4.1"
+						stroke="currentColor"
+						stroke-width="1.25"
+						transform="rotate(-22 12 12)"
+					/>
+					<circle cx="19.7" cy="6.1" r="1.1" fill="currentColor" />
+				</svg>
+				<span class="hidden sm:inline">Stratosphere</span>
+			</a>
+
 			{#if data.isGuest}
 				<a
 					href="/Auth"

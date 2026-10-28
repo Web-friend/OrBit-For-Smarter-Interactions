@@ -26,8 +26,8 @@
 			label: 'Password recovery',
 			ok: data.hasPasswordRecovery,
 			detail: data.hasPasswordRecovery
-				? 'Resend sender and origin are configured.'
-				: 'Optional. Set ORIGIN, RESEND_API_KEY and RESET_EMAIL_FROM together to enable it.'
+				? 'Gmail SMTP sender and origin are configured.'
+				: 'Optional. Set GMAIL_USER and GMAIL_APP_PASSWORD (or SMTP_USER and SMTP_PASS) and ORIGIN together to enable it.'
 		},
 		{
 			label: 'Email verification mail',

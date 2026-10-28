@@ -18,6 +18,23 @@
 		viewerReaction?: Reaction | null;
 		/** Guests can read, but every write sends them to sign in. */
 		isGuest?: boolean;
+		/**
+		 * Presentational override for the author name.
+		 *
+		 * The feed only stores the author id, so without this the card shows
+		 * "User 12". Pages that already know the name (mock previews now, joined
+		 * author rows later) can pass it in.
+		 */
+		authorName?: string | null;
+		/** The author's `@handle`, shown under the name when known. */
+		authorHandle?: string | null;
+		/**
+		 * Disables reactions and comments.
+		 *
+		 * Used by preview/mock surfaces that do not have a real post id yet, so
+		 * clicking a button cannot fire a request that is guaranteed to fail.
+		 */
+		readOnly?: boolean;
 	};
 
 	let {
@@ -30,13 +47,18 @@
 		dislikes = 0,
 		comments = 0,
 		viewerReaction = null,
-		isGuest = false
+		isGuest = false,
+		authorName = null,
+		authorHandle = null,
+		readOnly = false
 	}: PostCardProps = $props();
 
 	// A queued post has a string id until it is published, so it cannot own
 	// comments or reactions yet.
 	const numericId = $derived(typeof id === 'number' ? id : Number(id));
-	const interactive = $derived(Number.isInteger(numericId) && numericId > 0 && !pending);
+	const interactive = $derived(
+		Number.isInteger(numericId) && numericId > 0 && !pending && !readOnly
+	);
 
 	let likeCount = $state(untrack(() => likes));
 	let dislikeCount = $state(untrack(() => dislikes));
@@ -144,7 +166,12 @@
 			</svg>
 		</div>
 		<div class="flex min-w-0 flex-1 items-center justify-between gap-3">
-			<p class="font-semibold text-surface-50">User {userId}</p>
+			<div class="flex min-w-0 flex-col">
+				<p class="truncate font-semibold text-surface-50">{authorName ?? `User ${userId}`}</p>
+				{#if authorHandle}
+					<span class="truncate text-xs text-surface-400">@{authorHandle}</span>
+				{/if}
+			</div>
 			{#if pending}
 				<span class="shrink-0 rounded-full border border-amber-300/20 bg-amber-300/10 px-2.5 py-1 text-xs text-amber-200">Waiting to publish</span>
 			{/if}

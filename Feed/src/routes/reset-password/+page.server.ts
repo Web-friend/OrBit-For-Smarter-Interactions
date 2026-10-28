@@ -8,7 +8,9 @@ import { clearFailedLogins } from '$lib/server/login-rate-limit';
 import {
 	assertPasswordResetEmailConfigured,
 	checkPasswordResetRequest,
+	consumePasswordResetCode,
 	consumePasswordResetToken,
+	createPasswordResetCode,
 	createPasswordResetToken,
 	passwordResetOrigin,
 	sendPasswordResetEmail
@@ -65,8 +67,10 @@ export const actions: Actions = {
 		const user = await runtimeDb.orm.public.User.where({ email }).first();
 		if (user) {
 			let token: string;
+			let code: string;
 			try {
 				token = await createPasswordResetToken(user.id);
+				code = await createPasswordResetCode(user.id, email);
 			} catch (error) {
 				console.error('[auth] Password reset token creation failed.', error);
 				event.setHeaders({ 'Retry-After': '30' });
@@ -78,7 +82,7 @@ export const actions: Actions = {
 			const url = new URL('/reset-password', origin);
 			url.searchParams.set('token', token);
 			try {
-				await sendPasswordResetEmail(email, url.toString());
+				await sendPasswordResetEmail(email, url.toString(), code, user.name ?? null);
 			} catch (error) {
 				console.error('[auth] Password reset email delivery failed.', error);
 				event.setHeaders({ 'Retry-After': '30' });
@@ -96,11 +100,21 @@ export const actions: Actions = {
 	'reset-password': async (event) => {
 		const formData = await event.request.formData();
 		const token = String(formData.get('token') ?? '');
+		const email = String(formData.get('email') ?? '').trim().toLowerCase();
+		const code = String(formData.get('code') ?? '').trim();
 		const password = String(formData.get('password') ?? '');
 		const confirmation = String(formData.get('confirmPassword') ?? '');
 
-		if (!/^[A-Za-z0-9_-]{43}$/.test(token)) {
-			return fail(400, { message: 'This reset link is invalid or expired. Request a new one.' });
+		const usingToken = /^[A-Za-z0-9_-]{43}$/.test(token);
+		const usingCode =
+			!token &&
+			email.length <= MAX_EMAIL_LENGTH &&
+			/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) &&
+			/^\d{8}$/.test(code);
+		if (!usingToken && !usingCode) {
+			return fail(400, {
+				message: 'This reset link or recovery code is invalid or expired. Request a new one.'
+			});
 		}
 		const passwordIssue = passwordProblem(password);
 		if (passwordIssue) return fail(400, { message: passwordIssue });
@@ -110,23 +124,29 @@ export const actions: Actions = {
 
 		let userId: number | null;
 		try {
-			userId = await consumePasswordResetToken(token);
+			userId = usingToken
+				? await consumePasswordResetToken(token)
+				: await consumePasswordResetCode(email, code, event.getClientAddress());
 		} catch (error) {
-			console.error('[auth] Password reset token validation failed.', error);
+			console.error('[auth] Password reset credential validation failed.', error);
 			event.setHeaders({ 'Retry-After': '5' });
 			return fail(503, {
 				message: 'Password recovery is temporarily unavailable. Please try again shortly.'
 			});
 		}
 		if (userId === null) {
-			return fail(400, { message: 'This reset link is invalid or expired. Request a new one.' });
+			return fail(400, {
+				message: 'This reset link or recovery code is invalid or expired. Request a new one.'
+			});
 		}
 
 		await connectDatabase();
 		const runtimeDb = db as any;
 		const user = await runtimeDb.orm.public.User.where({ id: userId }).first();
 		if (!user) {
-			return fail(400, { message: 'This reset link is invalid or expired. Request a new one.' });
+			return fail(400, {
+				message: 'This reset link or recovery code is invalid or expired. Request a new one.'
+			});
 		}
 		await runtimeDb.orm.public.User.where({ id: userId }).update({
 			password: await hashPassword(password)

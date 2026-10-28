@@ -24,7 +24,7 @@ export const load: PageServerLoad = async () => {
 				env.UPSTASH_REDIS_TCP_URL ||
 				(env.UPSTASH_REDIS_REST_URL && env.UPSTASH_REDIS_REST_TOKEN)
 		),
-		hasPasswordRecovery: Boolean(env.RESEND_API_KEY && env.RESET_EMAIL_FROM && env.ORIGIN),
+		hasPasswordRecovery: isMailConfigured() && Boolean(env.ORIGIN),
 		hasMailDelivery: isMailConfigured(),
 		hasTurnstile: isTurnstileConfigured(),
 		seedsTestAccounts: env.SEED_TEST_ACCOUNTS === 'true',
