@@ -15,6 +15,10 @@ model User {
   createdCommunities Community[] @relation("CreatedCommunities")
   communityMemberships CommunityMembership[] @relation("CommunityMemberships")
   authoredCommunityPosts CommunityPost[] @relation("AuthoredCommunityPosts")
+  communityAdmins        Admin[]                 @relation("CommunityAdmins")
+  communityJoinRequests  CommunityJoinRequest[]  @relation("CommunityJoinRequests")
+  reportedCommunityContent CommunityReport[]     @relation("ReportedCommunityContent")
+  resolvedCommunityReports CommunityReport[]     @relation("ResolvedCommunityReports")
   sentFriendRequests     FriendRequest[] @relation("SentFriendRequests")
   receivedFriendRequests FriendRequest[] @relation("ReceivedFriendRequests")
   following    Follow[] @relation("Following")
@@ -117,6 +121,9 @@ model Community {
   creatorId   Int
   memberships CommunityMembership[]
   posts       CommunityPost[]
+  admins        Admin[]                @relation("CommunityAdmins")
+  joinRequests  CommunityJoinRequest[] @relation("CommunityJoinRequests")
+  reports       CommunityReport[]      @relation("CommunityReports")
   createdAt   TimestamptzString     @default(now())
   updatedAt   temporal.updatedAtString()
 
@@ -145,6 +152,17 @@ enum CommunityRole {
   owner      = "owner"
 }
 
+// How much of a community an admin looks after. `absolute` is the seat the
+// creator of the community holds by default: only it may name new admins.
+// `partial` watches the content and the reports. `view_only` looks in and
+// may pin its own written posts as super posts.
+enum AdminMode {
+  @@type("pg/text@1")
+  absolute  = "absolute"
+  partial   = "partial"
+  view_only = "view_only"
+}
+
 model CommunityPost {
   id          Int       @id @default(autoincrement())
   title       String
@@ -153,11 +171,75 @@ model CommunityPost {
   authorId    Int
   community   Community @relation(fields: [communityId], references: [id])
   communityId Int
+  // A super post. Null while the post has no special standing; a timestamp
+  // once a view-only admin has pinned it, and the community feed sorts
+  // pinned posts ahead of everything else.
+  pinnedAt    TimestamptzString?
+  reports     CommunityReport[] @relation("CommunityPostReports")
   createdAt   TimestamptzString   @default(now())
   updatedAt   temporal.updatedAtString()
 
   @@index([communityId])
   @@index([authorId])
+}
+
+// The powers of a member inside one community. The person who created the
+// community holds the absolute seat by default, and only the absolute may
+// hand out, change or take away the other two.
+model Admin {
+  id          Int               @id @default(autoincrement())
+  user        User              @relation("CommunityAdmins", fields: [userId], references: [id])
+  userId      Int
+  community   Community         @relation("CommunityAdmins", fields: [communityId], references: [id])
+  communityId Int
+  mode        AdminMode
+  createdAt   TimestamptzString @default(now())
+  updatedAt   temporal.updatedAtString()
+
+  @@unique([userId, communityId])
+  @@index([communityId])
+}
+
+// A request to become a member. Joining is not a membership right away: the
+// request waits for the absolute admin, and the row goes away when it is
+// answered, so the unique pair only ever holds the requests still pending.
+model CommunityJoinRequest {
+  id          Int               @id @default(autoincrement())
+  user        User              @relation("CommunityJoinRequests", fields: [userId], references: [id])
+  userId      Int
+  community   Community         @relation("CommunityJoinRequests", fields: [communityId], references: [id])
+  communityId Int
+  note        String?
+  createdAt   TimestamptzString @default(now())
+  updatedAt   temporal.updatedAtString()
+
+  @@unique([userId, communityId])
+  @@index([communityId])
+}
+
+// A member reporting a post for the admins to review. When the absolute
+// admin removes the post the row survives with no post left on it, marked
+// `removed`; nothing here is thrown away, so the board keeps its history.
+model CommunityReport {
+  id              Int               @id @default(autoincrement())
+  reporter        User              @relation("ReportedCommunityContent", fields: [reporterId], references: [id])
+  reporterId      Int
+  community       Community         @relation("CommunityReports", fields: [communityId], references: [id])
+  communityId     Int
+  post            CommunityPost?    @relation("CommunityPostReports", fields: [communityPostId], references: [id], onDelete: SetNull)
+  communityPostId Int?
+  status          String            @default("open") // open, dismissed, removed
+  // A word or two from the member about what is wrong with the post.
+  reason          String?
+  resolvedBy      User?             @relation("ResolvedCommunityReports", fields: [resolvedById], references: [id])
+  resolvedById    Int?
+  resolvedAt      TimestamptzString?
+  createdAt       TimestamptzString @default(now())
+  updatedAt       temporal.updatedAtString()
+
+  @@unique([reporterId, communityPostId])
+  @@index([communityId])
+  @@index([communityPostId])
 }
 
 model FriendRequest {

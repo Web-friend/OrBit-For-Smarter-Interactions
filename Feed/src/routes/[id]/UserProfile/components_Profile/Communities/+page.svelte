@@ -83,7 +83,7 @@
 						<div class="flex min-w-0 flex-col">
 							<div class="flex flex-wrap items-center gap-2">
 								<p class="truncate text-sm font-medium text-white">{community.name}</p>
-								{#if community.role !== 'none' && community.role !== 'member'}
+								{#if community.role !== 'none' && community.role !== 'member' && community.role !== 'request-pending'}
 									<span class="rounded-full border border-violet-300/20 bg-violet-300/10 px-2 py-0.5 text-xs capitalize text-violet-100">
 										{community.role}
 									</span>
@@ -98,8 +98,18 @@
 						{#if listedIsViewerScoped && viewerId !== null && community.role === 'none'}
 							<form method="POST" action="?/joinCommunity" use:enhance={refresh}>
 								<input type="hidden" name="communityId" value={community.id} />
-								<button type="submit" class="btn btn-sm preset-filled-primary-500">Join</button>
+								<button type="submit" class="btn btn-sm preset-filled-primary-500">Request</button>
 							</form>
+						{:else if listedIsViewerScoped && viewerId !== null && community.role === 'request-pending'}
+							<span class="inline-flex items-center gap-1.5 text-xs text-surface-400">
+								<span class="relative flex size-1.5" aria-hidden="true">
+									<span
+										class="absolute inline-flex size-1.5 animate-ping rounded-full bg-primary-500 opacity-60"
+									></span>
+									<span class="relative inline-flex size-1.5 rounded-full bg-primary-500"></span>
+								</span>
+								Request pending
+							</span>
 						{:else if listedIsViewerScoped && viewerId !== null && community.role === 'member' && community.creatorId !== viewerId}
 							<form method="POST" action="?/leaveCommunity" use:enhance={refresh}>
 								<input type="hidden" name="communityId" value={community.id} />

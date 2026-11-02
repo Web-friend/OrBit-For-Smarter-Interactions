@@ -1,0 +1,964 @@
+[
+  {
+    "id": "table.Admin",
+    "label": "Create table \"Admin\"",
+    "summary": "Creates table \"Admin\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Admin"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Admin\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Admin\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Admin\"",
+        "sql": "CREATE TABLE \"public\".\"Admin\" (\n  \"communityId\" int4 NOT NULL,\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"mode\" text NOT NULL,\n  \"updatedAt\" timestamptz NOT NULL,\n  \"userId\" int4 NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"Admin_mode_check_1b52413b\" CHECK (\"mode\" IN ('absolute', 'partial', 'view_only'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Admin\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Admin\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.CommunityJoinRequest",
+    "label": "Create table \"CommunityJoinRequest\"",
+    "summary": "Creates table \"CommunityJoinRequest\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "CommunityJoinRequest"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"CommunityJoinRequest\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CommunityJoinRequest\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"CommunityJoinRequest\"",
+        "sql": "CREATE TABLE \"public\".\"CommunityJoinRequest\" (\n  \"communityId\" int4 NOT NULL,\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"note\" text,\n  \"updatedAt\" timestamptz NOT NULL,\n  \"userId\" int4 NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"CommunityJoinRequest\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CommunityJoinRequest\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.CommunityReport",
+    "label": "Create table \"CommunityReport\"",
+    "summary": "Creates table \"CommunityReport\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "CommunityReport"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"CommunityReport\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CommunityReport\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"CommunityReport\"",
+        "sql": "CREATE TABLE \"public\".\"CommunityReport\" (\n  \"communityId\" int4 NOT NULL,\n  \"communityPostId\" int4,\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"reporterId\" int4 NOT NULL,\n  \"resolvedAt\" timestamptz,\n  \"resolvedById\" int4,\n  \"status\" text DEFAULT 'open' NOT NULL,\n  \"updatedAt\" timestamptz NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"CommunityReport\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CommunityReport\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.CommunityPost.pinnedAt",
+    "label": "Add column \"pinnedAt\" to \"CommunityPost\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "pinnedAt",
+        "table": "CommunityPost"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"pinnedAt\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "CommunityPost",
+          "pinnedAt"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"pinnedAt\"",
+        "sql": "ALTER TABLE \"public\".\"CommunityPost\" ADD COLUMN \"pinnedAt\" timestamptz"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"pinnedAt\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "CommunityPost",
+          "pinnedAt"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.Admin.Admin_userId_communityId_key",
+    "label": "Add unique constraint on \"Admin\" (userId, communityId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "Admin_userId_communityId_key",
+        "table": "Admin"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"Admin_userId_communityId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Admin_userId_communityId_key",
+          "public",
+          "\"public\".\"Admin\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"Admin_userId_communityId_key\"",
+        "sql": "ALTER TABLE \"public\".\"Admin\" ADD CONSTRAINT \"Admin_userId_communityId_key\" UNIQUE (\"userId\", \"communityId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"Admin_userId_communityId_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Admin_userId_communityId_key",
+          "public",
+          "\"public\".\"Admin\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.CommunityJoinRequest.CommunityJoinRequest_userId_communityId_key",
+    "label": "Add unique constraint on \"CommunityJoinRequest\" (userId, communityId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "CommunityJoinRequest_userId_communityId_key",
+        "table": "CommunityJoinRequest"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"CommunityJoinRequest_userId_communityId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CommunityJoinRequest_userId_communityId_key",
+          "public",
+          "\"public\".\"CommunityJoinRequest\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"CommunityJoinRequest_userId_communityId_key\"",
+        "sql": "ALTER TABLE \"public\".\"CommunityJoinRequest\" ADD CONSTRAINT \"CommunityJoinRequest_userId_communityId_key\" UNIQUE (\"userId\", \"communityId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"CommunityJoinRequest_userId_communityId_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CommunityJoinRequest_userId_communityId_key",
+          "public",
+          "\"public\".\"CommunityJoinRequest\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.CommunityReport.CommunityReport_reporterId_communityPostId_key",
+    "label": "Add unique constraint on \"CommunityReport\" (reporterId, communityPostId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "CommunityReport_reporterId_communityPostId_key",
+        "table": "CommunityReport"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"CommunityReport_reporterId_communityPostId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CommunityReport_reporterId_communityPostId_key",
+          "public",
+          "\"public\".\"CommunityReport\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"CommunityReport_reporterId_communityPostId_key\"",
+        "sql": "ALTER TABLE \"public\".\"CommunityReport\" ADD CONSTRAINT \"CommunityReport_reporterId_communityPostId_key\" UNIQUE (\"reporterId\", \"communityPostId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"CommunityReport_reporterId_communityPostId_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CommunityReport_reporterId_communityPostId_key",
+          "public",
+          "\"public\".\"CommunityReport\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Admin.Admin_communityId_idx_e2c72225",
+    "label": "Create index \"Admin_communityId_idx_e2c72225\" on \"Admin\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Admin_communityId_idx_e2c72225",
+        "table": "Admin"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Admin_communityId_idx_e2c72225\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Admin_communityId_idx_e2c72225\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Admin_communityId_idx_e2c72225\"",
+        "sql": "CREATE INDEX \"Admin_communityId_idx_e2c72225\" ON \"public\".\"Admin\" (\"communityId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Admin_communityId_idx_e2c72225\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Admin_communityId_idx_e2c72225\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Admin.Admin_userId_idx_a489d58a",
+    "label": "Create index \"Admin_userId_idx_a489d58a\" on \"Admin\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Admin_userId_idx_a489d58a",
+        "table": "Admin"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Admin_userId_idx_a489d58a\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Admin_userId_idx_a489d58a\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Admin_userId_idx_a489d58a\"",
+        "sql": "CREATE INDEX \"Admin_userId_idx_a489d58a\" ON \"public\".\"Admin\" (\"userId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Admin_userId_idx_a489d58a\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Admin_userId_idx_a489d58a\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.CommunityJoinRequest.CommunityJoinRequest_communityId_idx_e2c72225",
+    "label": "Create index \"CommunityJoinRequest_communityId_idx_e2c72225\" on \"CommunityJoinRequest\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "CommunityJoinRequest_communityId_idx_e2c72225",
+        "table": "CommunityJoinRequest"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"CommunityJoinRequest_communityId_idx_e2c72225\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CommunityJoinRequest_communityId_idx_e2c72225\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"CommunityJoinRequest_communityId_idx_e2c72225\"",
+        "sql": "CREATE INDEX \"CommunityJoinRequest_communityId_idx_e2c72225\" ON \"public\".\"CommunityJoinRequest\" (\"communityId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"CommunityJoinRequest_communityId_idx_e2c72225\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CommunityJoinRequest_communityId_idx_e2c72225\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.CommunityJoinRequest.CommunityJoinRequest_userId_idx_a489d58a",
+    "label": "Create index \"CommunityJoinRequest_userId_idx_a489d58a\" on \"CommunityJoinRequest\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "CommunityJoinRequest_userId_idx_a489d58a",
+        "table": "CommunityJoinRequest"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"CommunityJoinRequest_userId_idx_a489d58a\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CommunityJoinRequest_userId_idx_a489d58a\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"CommunityJoinRequest_userId_idx_a489d58a\"",
+        "sql": "CREATE INDEX \"CommunityJoinRequest_userId_idx_a489d58a\" ON \"public\".\"CommunityJoinRequest\" (\"userId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"CommunityJoinRequest_userId_idx_a489d58a\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CommunityJoinRequest_userId_idx_a489d58a\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.CommunityReport.CommunityReport_communityId_idx_e2c72225",
+    "label": "Create index \"CommunityReport_communityId_idx_e2c72225\" on \"CommunityReport\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "CommunityReport_communityId_idx_e2c72225",
+        "table": "CommunityReport"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"CommunityReport_communityId_idx_e2c72225\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CommunityReport_communityId_idx_e2c72225\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"CommunityReport_communityId_idx_e2c72225\"",
+        "sql": "CREATE INDEX \"CommunityReport_communityId_idx_e2c72225\" ON \"public\".\"CommunityReport\" (\"communityId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"CommunityReport_communityId_idx_e2c72225\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CommunityReport_communityId_idx_e2c72225\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.CommunityReport.CommunityReport_communityPostId_idx_554fb6f0",
+    "label": "Create index \"CommunityReport_communityPostId_idx_554fb6f0\" on \"CommunityReport\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "CommunityReport_communityPostId_idx_554fb6f0",
+        "table": "CommunityReport"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"CommunityReport_communityPostId_idx_554fb6f0\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CommunityReport_communityPostId_idx_554fb6f0\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"CommunityReport_communityPostId_idx_554fb6f0\"",
+        "sql": "CREATE INDEX \"CommunityReport_communityPostId_idx_554fb6f0\" ON \"public\".\"CommunityReport\" (\"communityPostId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"CommunityReport_communityPostId_idx_554fb6f0\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CommunityReport_communityPostId_idx_554fb6f0\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.CommunityReport.CommunityReport_reporterId_idx_aa245831",
+    "label": "Create index \"CommunityReport_reporterId_idx_aa245831\" on \"CommunityReport\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "CommunityReport_reporterId_idx_aa245831",
+        "table": "CommunityReport"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"CommunityReport_reporterId_idx_aa245831\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CommunityReport_reporterId_idx_aa245831\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"CommunityReport_reporterId_idx_aa245831\"",
+        "sql": "CREATE INDEX \"CommunityReport_reporterId_idx_aa245831\" ON \"public\".\"CommunityReport\" (\"reporterId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"CommunityReport_reporterId_idx_aa245831\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CommunityReport_reporterId_idx_aa245831\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.CommunityReport.CommunityReport_resolvedById_idx_fc75edc7",
+    "label": "Create index \"CommunityReport_resolvedById_idx_fc75edc7\" on \"CommunityReport\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "CommunityReport_resolvedById_idx_fc75edc7",
+        "table": "CommunityReport"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"CommunityReport_resolvedById_idx_fc75edc7\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CommunityReport_resolvedById_idx_fc75edc7\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"CommunityReport_resolvedById_idx_fc75edc7\"",
+        "sql": "CREATE INDEX \"CommunityReport_resolvedById_idx_fc75edc7\" ON \"public\".\"CommunityReport\" (\"resolvedById\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"CommunityReport_resolvedById_idx_fc75edc7\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CommunityReport_resolvedById_idx_fc75edc7\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Admin.Admin_userId_fkey",
+    "label": "Add foreign key \"Admin_userId_fkey\" on \"Admin\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Admin_userId_fkey",
+        "table": "Admin"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Admin_userId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Admin_userId_fkey",
+          "public",
+          "\"public\".\"Admin\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Admin_userId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Admin\"\nADD CONSTRAINT \"Admin_userId_fkey\"\nFOREIGN KEY (\"userId\")\nREFERENCES \"public\".\"User\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Admin_userId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Admin_userId_fkey",
+          "public",
+          "\"public\".\"Admin\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Admin.Admin_communityId_fkey",
+    "label": "Add foreign key \"Admin_communityId_fkey\" on \"Admin\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Admin_communityId_fkey",
+        "table": "Admin"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Admin_communityId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Admin_communityId_fkey",
+          "public",
+          "\"public\".\"Admin\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Admin_communityId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Admin\"\nADD CONSTRAINT \"Admin_communityId_fkey\"\nFOREIGN KEY (\"communityId\")\nREFERENCES \"public\".\"Community\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Admin_communityId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Admin_communityId_fkey",
+          "public",
+          "\"public\".\"Admin\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.CommunityJoinRequest.CommunityJoinRequest_userId_fkey",
+    "label": "Add foreign key \"CommunityJoinRequest_userId_fkey\" on \"CommunityJoinRequest\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "CommunityJoinRequest_userId_fkey",
+        "table": "CommunityJoinRequest"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"CommunityJoinRequest_userId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CommunityJoinRequest_userId_fkey",
+          "public",
+          "\"public\".\"CommunityJoinRequest\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"CommunityJoinRequest_userId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"CommunityJoinRequest\"\nADD CONSTRAINT \"CommunityJoinRequest_userId_fkey\"\nFOREIGN KEY (\"userId\")\nREFERENCES \"public\".\"User\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"CommunityJoinRequest_userId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CommunityJoinRequest_userId_fkey",
+          "public",
+          "\"public\".\"CommunityJoinRequest\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.CommunityJoinRequest.CommunityJoinRequest_communityId_fkey",
+    "label": "Add foreign key \"CommunityJoinRequest_communityId_fkey\" on \"CommunityJoinRequest\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "CommunityJoinRequest_communityId_fkey",
+        "table": "CommunityJoinRequest"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"CommunityJoinRequest_communityId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CommunityJoinRequest_communityId_fkey",
+          "public",
+          "\"public\".\"CommunityJoinRequest\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"CommunityJoinRequest_communityId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"CommunityJoinRequest\"\nADD CONSTRAINT \"CommunityJoinRequest_communityId_fkey\"\nFOREIGN KEY (\"communityId\")\nREFERENCES \"public\".\"Community\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"CommunityJoinRequest_communityId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CommunityJoinRequest_communityId_fkey",
+          "public",
+          "\"public\".\"CommunityJoinRequest\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.CommunityReport.CommunityReport_reporterId_fkey",
+    "label": "Add foreign key \"CommunityReport_reporterId_fkey\" on \"CommunityReport\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "CommunityReport_reporterId_fkey",
+        "table": "CommunityReport"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"CommunityReport_reporterId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CommunityReport_reporterId_fkey",
+          "public",
+          "\"public\".\"CommunityReport\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"CommunityReport_reporterId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"CommunityReport\"\nADD CONSTRAINT \"CommunityReport_reporterId_fkey\"\nFOREIGN KEY (\"reporterId\")\nREFERENCES \"public\".\"User\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"CommunityReport_reporterId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CommunityReport_reporterId_fkey",
+          "public",
+          "\"public\".\"CommunityReport\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.CommunityReport.CommunityReport_communityId_fkey",
+    "label": "Add foreign key \"CommunityReport_communityId_fkey\" on \"CommunityReport\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "CommunityReport_communityId_fkey",
+        "table": "CommunityReport"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"CommunityReport_communityId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CommunityReport_communityId_fkey",
+          "public",
+          "\"public\".\"CommunityReport\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"CommunityReport_communityId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"CommunityReport\"\nADD CONSTRAINT \"CommunityReport_communityId_fkey\"\nFOREIGN KEY (\"communityId\")\nREFERENCES \"public\".\"Community\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"CommunityReport_communityId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CommunityReport_communityId_fkey",
+          "public",
+          "\"public\".\"CommunityReport\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.CommunityReport.CommunityReport_communityPostId_fkey",
+    "label": "Add foreign key \"CommunityReport_communityPostId_fkey\" on \"CommunityReport\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "CommunityReport_communityPostId_fkey",
+        "table": "CommunityReport"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"CommunityReport_communityPostId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CommunityReport_communityPostId_fkey",
+          "public",
+          "\"public\".\"CommunityReport\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"CommunityReport_communityPostId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"CommunityReport\"\nADD CONSTRAINT \"CommunityReport_communityPostId_fkey\"\nFOREIGN KEY (\"communityPostId\")\nREFERENCES \"public\".\"CommunityPost\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"CommunityReport_communityPostId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CommunityReport_communityPostId_fkey",
+          "public",
+          "\"public\".\"CommunityReport\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.CommunityReport.CommunityReport_resolvedById_fkey",
+    "label": "Add foreign key \"CommunityReport_resolvedById_fkey\" on \"CommunityReport\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "CommunityReport_resolvedById_fkey",
+        "table": "CommunityReport"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"CommunityReport_resolvedById_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CommunityReport_resolvedById_fkey",
+          "public",
+          "\"public\".\"CommunityReport\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"CommunityReport_resolvedById_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"CommunityReport\"\nADD CONSTRAINT \"CommunityReport_resolvedById_fkey\"\nFOREIGN KEY (\"resolvedById\")\nREFERENCES \"public\".\"User\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"CommunityReport_resolvedById_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CommunityReport_resolvedById_fkey",
+          "public",
+          "\"public\".\"CommunityReport\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "data_migration.backfill-absolute-admins",
+    "label": "Data transform: backfill-absolute-admins",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres"
+    },
+    "precheck": [
+      {
+        "description": "Check backfill-absolute-admins has work to do",
+        "sql": "SELECT EXISTS (select c.\"id\" from \"public\".\"Community\" c where not exists (\n              select 1 from \"public\".\"Admin\" a\n              where a.\"communityId\" = c.\"id\" and a.\"userId\" = c.\"creatorId\"\n            ) limit 1) AS ok",
+        "params": []
+      }
+    ],
+    "execute": [
+      {
+        "description": "Run backfill-absolute-admins",
+        "sql": "insert into \"public\".\"Admin\" (\"userId\", \"communityId\", \"mode\", \"createdAt\", \"updatedAt\")\n              select c.\"creatorId\", c.\"id\", 'absolute', now(), now()\n              from \"public\".\"Community\" c\n              where not exists (\n                select 1 from \"public\".\"Admin\" a\n                where a.\"communityId\" = c.\"id\" and a.\"userId\" = c.\"creatorId\"\n              )",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "Verify backfill-absolute-admins resolved all violations",
+        "sql": "SELECT NOT EXISTS (select c.\"id\" from \"public\".\"Community\" c where not exists (\n              select 1 from \"public\".\"Admin\" a\n              where a.\"communityId\" = c.\"id\" and a.\"userId\" = c.\"creatorId\"\n            ) limit 1) AS ok",
+        "params": []
+      }
+    ]
+  }
+]

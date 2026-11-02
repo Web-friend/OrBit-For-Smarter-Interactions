@@ -1,0 +1,433 @@
+import { and } from '@prisma/orm-postgres/orm-client';
+import { error, fail, type ActionFailure } from '@sveltejs/kit';
+import type { Actions, PageServerLoad } from './$types';
+import { getViewerId } from '$lib/server/session';
+import { getUserNotifications } from '$lib/server/FetchNotifications';
+import { connectDatabase, db } from '$lib/server/db';
+import { displayNameFor } from '$lib/server/social';
+import { getCommunityAdmin, canPinOwnPosts } from '$lib/server/community-admin';
+import type { CommunityDetail, CommunityFeedPost } from '$lib/types/stratosphere';
+
+/** How many posts the page opens with, newest first with the pinned ahead. */
+const INITIAL_POST_COUNT = 25;
+
+/** How much of a report reason a member may attach to their report. */
+const REPORT_REASON_LIMIT = 200;
+
+type ViewerFailure = ActionFailure<{ success: false; message: string }>;
+
+/** The viewer, but only when somebody is signed in. */
+function requireViewer(locals: App.Locals): number | ViewerFailure {
+	const viewerId = getViewerId(locals);
+	if (viewerId === null) {
+		return fail(401, { success: false, message: 'Sign in to continue.' });
+	}
+	return viewerId;
+}
+
+/**
+ * The community this page is about, or the failure result the action hands
+ * back when the id is not usable or the community is gone.
+ */
+async function communityOf(params: { communityId: string }) {
+	const communityId = Number(params.communityId);
+	if (!Number.isInteger(communityId)) {
+		return { failure: fail(400, { success: false, message: 'That community is not valid.' }) };
+	}
+
+	await connectDatabase();
+	const community = await db.orm.public.Community.where({ id: communityId }).first();
+	if (!community) {
+		return { failure: fail(404, { success: false, message: 'That community no longer exists.' }) };
+	}
+
+	return { community };
+}
+
+/**
+ * The page of one community inside the Stratosphere.
+ *
+ * Like the directory above it, a community is readable by guests. Guests get
+ * the community and its posts and a sign-in link where the join button would
+ * be; everything else they see is the same.
+ *
+ * Joining is a request here rather than a membership right away: the request
+ * waits for the absolute admin, and the board answers it. Members carry the
+ * report button on every post, and seat holders control their own posts.
+ */
+export const load: PageServerLoad = async ({ params, locals }) => {
+	const viewerId = getViewerId(locals);
+
+	// Both ids have to be integers, in the same way the routes above this one
+	// validate theirs. A community that is not there is a 404 as well.
+	if (!Number.isInteger(Number(params.id)) || !Number.isInteger(Number(params.communityId))) {
+		error(404, 'Not found');
+	}
+	const communityId = Number(params.communityId);
+
+	const notifications =
+		viewerId === null
+			? { notifications: [], unreadCount: 0 }
+			: await getUserNotifications(viewerId);
+
+	await connectDatabase();
+
+	const [community, membership, seat] = await Promise.all([
+		db.orm.public.Community.where({ id: communityId })
+			.include('memberships', (members) => members.count())
+			.include('creator', (creator) => creator.select('id', 'name', 'username'))
+			.first(),
+		viewerId === null
+			? Promise.resolve(null)
+			: db.orm.public.CommunityMembership.where((m) =>
+					and(m.userId.eq(viewerId), m.communityId.eq(communityId))
+				).first(),
+		viewerId === null
+			? Promise.resolve(null)
+			: getCommunityAdmin(communityId, viewerId)
+	]);
+
+	if (!community) error(404, 'Not found');
+	const isMember = membership !== null;
+
+	// The request on record while the viewer waits at the gate. It rides with
+	// the load so the header can turn the join button into its status.
+	const pendingRequest =
+		viewerId !== null && !isMember
+			? await db.orm.public.CommunityJoinRequest.where((request) =>
+					and(request.userId.eq(viewerId), request.communityId.eq(communityId))
+				).first()
+			: null;
+
+	const posts = await db.orm.public.CommunityPost.where((post) => post.communityId.eq(communityId))
+		.include('author', (author) => author.select('id', 'name', 'username'))
+		.orderBy((post) => post.createdAt.desc())
+		.limit(INITIAL_POST_COUNT)
+		.all();
+
+	// The super posts go first, oldest pinned ahead of the others, and the
+	// ordinary feed follows in the order it was written.
+	const pinnedPosts = posts.filter((post) => post.pinnedAt !== null);
+	const plainPosts = posts.filter((post) => post.pinnedAt === null);
+	const orderedPosts = [...pinnedPosts, ...plainPosts];
+
+	const feedPosts: CommunityFeedPost[] = orderedPosts.map((post) => ({
+		id: post.id,
+		title: post.title,
+		content: post.content,
+		authorId: post.authorId,
+		authorName: post.author ? displayNameFor(post.author) : null,
+		authorHandle: post.author?.username ?? null,
+		createdAt: new Date(post.createdAt).toISOString(),
+		pinnedAt: post.pinnedAt ? new Date(post.pinnedAt).toISOString() : null
+	}));
+
+	// What the viewer has already reported, so the report button folds into a
+	// quiet mark when the work is done.
+	const reportedPostIds =
+		viewerId === null || posts.length === 0
+			? []
+			: (
+					await db.orm.public.CommunityReport.where((report) =>
+						and(report.reporterId.eq(viewerId), report.communityId.eq(communityId))
+					).all()
+				)
+					.map((report) => report.communityPostId)
+					.filter((postId): postId is number => typeof postId === 'number');
+
+	// The counts the admin entry shows on its badge. Only seats ask for them,
+	// so an outburst of queries never reaches a plain member.
+	let adminPendingJoinRequests = 0;
+	let adminOpenReports = 0;
+	if (seat) {
+		const [joinRequestRows, openReportRows] = await Promise.all([
+			db.orm.public.CommunityJoinRequest.where((request) =>
+				request.communityId.eq(communityId)
+			).all(),
+			db.orm.public.CommunityReport.where((report) =>
+				and(report.communityId.eq(communityId), report.status.eq('open'))
+			).all()
+		]);
+		adminPendingJoinRequests = joinRequestRows.length;
+		adminOpenReports = openReportRows.length;
+	}
+
+	const detail: CommunityDetail = {
+		id: community.id,
+		name: community.name,
+		description: community.description,
+		creatorId: community.creatorId,
+		creatorName: community.creator ? displayNameFor(community.creator) : null,
+		creatorHandle: community.creator?.username ?? null,
+		memberCount: community.memberships,
+		createdAt: new Date(community.createdAt).toISOString()
+	};
+
+	// The board lives one address over, always under the same name as the
+	// viewer: both ends of the working link match up with the session.
+	const adminBoardHref =
+		seat && viewerId !== null
+			? `/${viewerId}/Stratosphere/${community.id}/AdminDashboard/${viewerId}`
+			: null;
+
+	return {
+		isGuest: viewerId === null,
+		userId: viewerId === null ? null : String(viewerId),
+		// The id in the URL, used to build Stratosphere links while browsing as
+		// a guest.
+		spaceId: params.id,
+		notifications: notifications.notifications,
+		unreadCount: notifications.unreadCount,
+		community: detail,
+		// The role the viewer holds in this community, or null when they are
+		// not a member (or the viewer is a guest).
+		viewerRole: membership ? String(membership.role) : null,
+		// The seat the viewer holds on the board, when the community gave one.
+		viewerAdminMode: seat ? seat.mode : null,
+		adminBoardHref,
+		adminPendingJoinRequests,
+		adminOpenReports,
+		hasPendingJoinRequest: pendingRequest !== null,
+		// The posts the viewer has already reported, so the button shows the
+		// state instead of repeating it.
+		reportedPostIds,
+		posts: feedPosts
+	};
+};
+
+export const actions: Actions = {
+	/**
+	 * Asking to join.
+	 *
+	 * The action keeps the `joinCommunity` name the buttons already point
+	 * at, but what it makes is a request: it waits on the absolute admin,
+	 * and the membership only arrives when that request is answered.
+	 */
+	joinCommunity: async ({ params, request, locals }) => {
+		const viewerId = requireViewer(locals);
+		if (typeof viewerId !== 'number') return viewerId;
+
+		const lookup = await communityOf(params);
+		if ('failure' in lookup) return lookup.failure;
+
+		const membership = await db.orm.public.CommunityMembership.where((m) =>
+			and(m.userId.eq(viewerId), m.communityId.eq(lookup.community.id))
+		).first();
+		if (membership) {
+			return { success: true, status: 'member' as const };
+		}
+
+		const existingRequest = await db.orm.public.CommunityJoinRequest.where((row) =>
+			and(row.userId.eq(viewerId), row.communityId.eq(lookup.community.id))
+		).first();
+		if (existingRequest) {
+			return {
+				success: true,
+				status: 'requested' as const,
+				message: 'Your request is already waiting.'
+			};
+		}
+
+		const formData = await request.formData();
+		const note = String(formData.get('note') ?? '').trim();
+		if (note.length > 280) {
+			return fail(400, {
+				success: false,
+				message: 'Keep the note under 280 characters.'
+			});
+		}
+
+		try {
+			await db.orm.public.CommunityJoinRequest.create({
+				userId: viewerId,
+				communityId: lookup.community.id,
+				note: note || null
+			});
+		} catch (cause) {
+			console.error('Failed to ask to join:', cause);
+			return fail(500, { success: false, message: 'Could not send the request.' });
+		}
+
+		return {
+			success: true,
+			status: 'requested' as const,
+			message: 'Request sent. It waits for the absolute admin.'
+		};
+	},
+
+	/** Taking a join request back, straight off the queue, no answer needed. */
+	cancelJoinRequest: async ({ params, locals }) => {
+		const viewerId = requireViewer(locals);
+		if (typeof viewerId !== 'number') return viewerId;
+
+		const lookup = await communityOf(params);
+		if ('failure' in lookup) return lookup.failure;
+
+		await db.orm.public.CommunityJoinRequest.where((row) =>
+			and(row.userId.eq(viewerId), row.communityId.eq(lookup.community.id))
+		).delete();
+
+		return { success: true };
+	},
+
+	leaveCommunity: async ({ params, locals }) => {
+		const viewerId = requireViewer(locals);
+		if (typeof viewerId !== 'number') return viewerId;
+
+		const lookup = await communityOf(params);
+		if ('failure' in lookup) return lookup.failure;
+
+		// The person who made the community is not allowed to walk away from
+		// it; it has to have somebody in it.
+		if (lookup.community.creatorId === viewerId) {
+			return fail(400, {
+				success: false,
+				message: 'Community owners cannot leave their own community.'
+			});
+		}
+
+		// Leaving takes the membership and wipes any stale request on the way
+		// out, so a person who left can ask again without a rerun.
+		await db.transaction(async (tx) => {
+			await tx.orm.public.CommunityMembership.where((m) =>
+				and(m.userId.eq(viewerId), m.communityId.eq(lookup.community.id))
+			).delete();
+
+			await tx.orm.public.CommunityJoinRequest.where((row) =>
+				and(row.userId.eq(viewerId), row.communityId.eq(lookup.community.id))
+			).delete();
+		});
+
+		return { success: true, communityId: lookup.community.id };
+	},
+
+	/** A member hands a post to the admins, with a word or two about it. */
+	reportPost: async ({ params, request, locals }) => {
+		const viewerId = requireViewer(locals);
+		if (typeof viewerId !== 'number') return viewerId;
+
+		const lookup = await communityOf(params);
+		if ('failure' in lookup) return lookup.failure;
+		const communityId = lookup.community.id;
+
+		const formData = await request.formData();
+		const postId = Number(formData.get('postId'));
+		const reason = String(formData.get('reason') ?? '').trim();
+		if (!Number.isInteger(postId)) {
+			return fail(400, { success: false, message: 'That post is not valid.' });
+		}
+		if (reason.length > REPORT_REASON_LIMIT) {
+			return fail(400, {
+				success: false,
+				message: `Keep the reason under ${REPORT_REASON_LIMIT} characters.`
+			});
+		}
+
+		await connectDatabase();
+		const post = await db.orm.public.CommunityPost.where((row) =>
+			and(row.id.eq(postId), row.communityId.eq(communityId))
+		).first();
+		if (!post) {
+			return fail(404, { success: false, message: 'That post is no longer there.' });
+		}
+
+		// Members report, and so do the admins. Any other pass is a no.
+		const [membership, seat] = await Promise.all([
+			db.orm.public.CommunityMembership.where((row) =>
+				and(row.userId.eq(viewerId), row.communityId.eq(communityId))
+			).first(),
+			getCommunityAdmin(communityId, viewerId)
+		]);
+		if (!membership && !seat) {
+			return fail(403, { success: false, message: 'Only members report posts here.' });
+		}
+
+		// One report per person per post — the pair is unique at the table.
+		const existing = await db.orm.public.CommunityReport.where((row) =>
+			and(row.reporterId.eq(viewerId), row.communityPostId.eq(postId))
+		).first();
+		if (existing) {
+			return fail(400, { success: false, message: 'You have already reported this post.' });
+		}
+
+		try {
+			await db.orm.public.CommunityReport.create({
+				reporterId: viewerId,
+				communityId,
+				communityPostId: postId,
+				reason: reason || null,
+				status: 'open'
+			});
+		} catch (cause) {
+			console.error('Failed to file a report:', cause);
+			return fail(500, { success: false, message: 'Could not report the post.' });
+		}
+
+		return { success: true, communityPostId: postId };
+	},
+
+	/**
+	 * Pinning a post as a super post.
+	 *
+	 * The seat decides: a view-only admin's own writing or the absolute
+	 * admin's own writing. Nothing pins somebody else's post.
+	 */
+	pinPost: async ({ params, request, locals }) => {
+		return pinAction(params, request, locals, true);
+	},
+
+	/** Taking the pin back off a post the viewer holds. */
+	unpinPost: async ({ params, request, locals }) => {
+		return pinAction(params, request, locals, false);
+	}
+};
+
+/**
+ * The one move behind pinning and unpinning.
+ *
+ * Both turn on the same three checks — the seat may pin, the post belongs
+ * to this community, and the viewer wrote it — and differ only in the
+ * timestamp they leave behind.
+ */
+async function pinAction(
+	params: { communityId: string },
+	request: Request,
+	locals: App.Locals,
+	pinning: boolean
+) {
+	const viewerId = requireViewer(locals);
+	if (typeof viewerId !== 'number') return viewerId;
+
+	const lookup = await communityOf(params);
+	if ('failure' in lookup) return lookup.failure;
+
+	const seat = await getCommunityAdmin(lookup.community.id, viewerId);
+	if (!seat || !canPinOwnPosts(seat.mode)) {
+		return fail(403, {
+			success: false,
+			message: 'Only the absolute or a view-only admin pins posts.'
+		});
+	}
+
+	const formData = await request.formData();
+	const postId = Number(formData.get('postId'));
+	if (!Number.isInteger(postId)) {
+		return fail(400, { success: false, message: 'That post is not valid.' });
+	}
+
+	const post = await db.orm.public.CommunityPost.where((row) =>
+		and(row.id.eq(postId), row.communityId.eq(lookup.community.id))
+	).first();
+	if (!post) {
+		return fail(404, { success: false, message: 'That post is no longer there.' });
+	}
+	if (post.authorId !== viewerId) {
+		return fail(403, { success: false, message: 'Only your own posts can be pinned.' });
+	}
+
+	await db.orm.public.CommunityPost.where({ id: postId }).update({
+		pinnedAt: pinning ? new Date().toISOString() : null
+	});
+
+	return { success: true, communityPostId: postId, pinned: pinning };
+}

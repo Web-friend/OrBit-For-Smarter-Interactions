@@ -236,11 +236,18 @@ export async function getAllCommunities(
 	const memberships = await db.orm.public.CommunityMembership.where((m) => m.userId.eq(viewerId)).all();
 	const roleByCommunity = new Map(memberships.map((m) => [m.communityId, String(m.role)]));
 
+	// A join request fills the gap between no membership yet and 'member':
+	// the discover list marks those communities as asked-for, still waiting.
+	const requests = await db.orm.public.CommunityJoinRequest.where((r) => r.userId.eq(viewerId)).all();
+	const requestedByCommunity = new Map(requests.map((r) => [r.communityId, r.id]));
+
 	return limited.map((community) => ({
 		id: community.id,
 		name: community.name,
 		description: community.description,
-		role: roleByCommunity.get(community.id) ?? 'none',
+		role:
+			roleByCommunity.get(community.id) ??
+			(requestedByCommunity.has(community.id) ? 'request-pending' : 'none'),
 		memberCount: community.memberships,
 		creatorId: community.creatorId
 	}));

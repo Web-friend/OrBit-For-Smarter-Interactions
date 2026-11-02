@@ -617,6 +617,15 @@ export const actions: Actions = {
 					role: 'owner'
 				});
 
+				// The creator signs on as the absolute admin in the same breath:
+				// one seat per community, and the community starts with the
+				// person who has to answer its join requests.
+				await tx.orm.public.Admin.create({
+					userId: viewerId,
+					communityId: created.id,
+					mode: 'absolute'
+				});
+
 				return created;
 			});
 
@@ -645,15 +654,34 @@ export const actions: Actions = {
 			and(m.userId.eq(viewerId), m.communityId.eq(communityId))
 		).first();
 
-		if (!existing) {
-			await db.orm.public.CommunityMembership.create({
-				userId: viewerId,
-				communityId,
-				role: 'member'
-			});
+		// A member is done: the second call simply acknowledges the membership.
+		if (existing) {
+			return { success: true, status: 'member' as const, communityId };
 		}
 
-		return { success: true, communityId };
+		// Joining is a request now. It waits on the absolute admin of the
+		// community, and the membership arrives only when they answer it on
+		// their board.
+		const pending = await db.orm.public.CommunityJoinRequest.where((row) =>
+			and(row.userId.eq(viewerId), row.communityId.eq(communityId))
+		).first();
+		if (!pending) {
+			try {
+				await db.orm.public.CommunityJoinRequest.create({
+					userId: viewerId,
+					communityId
+				});
+			} catch (cause) {
+				console.error('Failed to ask to join:', cause);
+				return fail(500, { success: false, message: 'Could not send the request.' });
+			}
+		}
+
+		return {
+			success: true,
+			status: 'requested' as const,
+			communityId
+		};
 	},
 
 	leaveCommunity: async ({ request, locals }) => {
