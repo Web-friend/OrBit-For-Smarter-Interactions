@@ -375,24 +375,29 @@ export async function writeMessage(
 
 	const message = toMessage(row);
 	await cacheMessages(chat.id, [message]);
+	const partner = await getPartner(chat.id, senderId);
 
 	if (toStatus(chat.status) === 'active') {
 		await publishChatEvent(chat.id, { type: 'message', message });
-		// Notify the partner about unread message
-		const partner = await getPartner(chat.id, senderId);
-		if (partner) {
-			await createNotification(partner.id, 'unread_message', 'You have a new unread message.');
-		}
 	} else {
 		// The conversation is still pending, so the message is held. The other
 		// side is told that somebody asked to talk, not what was said.
-		const partner = await getPartner(chat.id, senderId);
 		if (partner) {
 			await publishChatEvent(chat.id, {
 				type: 'request',
 				chatId: chat.id,
 				partner
 			});
+		}
+	}
+
+	// Notify the recipient in both active conversations and pending chat
+	// requests. Held message text remains private until the request is accepted.
+	if (partner) {
+		try {
+			await createNotification(partner.id, 'unread_message', 'You have a new message.');
+		} catch (cause) {
+			console.error('Could not notify the chat recipient:', cause);
 		}
 	}
 

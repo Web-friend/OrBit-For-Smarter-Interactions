@@ -22,6 +22,7 @@ import {
   readMessages,
   writeMessage,
 } from "../src/lib/server/chat.ts";
+import { addFriend } from "../src/lib/server/LoadFriends.ts";
 
 let failures = 0;
 
@@ -38,6 +39,7 @@ function check(name: string, condition: boolean, detail?: string): void {
 const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 const createdUserIds: number[] = [];
 const createdChatIds: number[] = [];
+const createdFriendRequestIds: number[] = [];
 
 type TestUser = { id: number; email: string };
 
@@ -82,12 +84,53 @@ async function isParticipantMessageCount(chatId: number, viewerId: number): Prom
   return messages.length;
 }
 
+async function messageNotificationCounts(userId: number): Promise<{ inbox: number; outbox: number }> {
+	const notifications = await db.orm.public.Notification.where({
+		userId,
+		type: 'unread_message'
+	})
+		.select('id')
+		.all();
+	const outboxEvents = await db.orm.public.NotificationOutbox.where({
+		aggregateType: 'notification',
+		aggregateId: String(userId),
+		eventType: 'unread_message'
+	})
+		.select('id')
+		.all();
+
+	return { inbox: notifications.length, outbox: outboxEvents.length };
+}
+
+async function hasNotificationEvent(userId: number, type: string): Promise<boolean> {
+	const notifications = await db.orm.public.Notification.where({ userId, type }).select('id').all();
+	const outboxEvents = await db.orm.public.NotificationOutbox.where({
+		aggregateType: 'notification',
+		aggregateId: String(userId),
+		eventType: type
+	}).select('id').all();
+	return notifications.length > 0 && outboxEvents.length > 0;
+}
+
 async function main(): Promise<void> {
   await connectDatabase();
 
   const requester = await createUser("requester");
   const recipient = await createUser("recipient");
   const outsider = await createUser("outsider");
+
+  console.info("A new friend request creates a recipient notification");
+  {
+    const result = await addFriend(requester.id, recipient.id);
+    check("friend request is created", result.ok);
+    const friendRequest = await db.orm.public.FriendRequest.where({
+      senderId: requester.id,
+      receiverId: recipient.id,
+      status: "pending",
+    }).first();
+    if (friendRequest) createdFriendRequestIds.push(friendRequest.id);
+    check("recipient receives friend-request inbox notification and outbox event", await hasNotificationEvent(recipient.id, "friend_request_no_email"));
+  }
 
   console.info("Requester cannot answer their own request");
   {
@@ -114,11 +157,24 @@ async function main(): Promise<void> {
     check("second accept returns null", (await acceptChat(chat.id, recipient.id)) === null);
     check("decline on active returns null", (await declineChat(chat.id, recipient.id)) === null);
     check("status stays active", (await statusOf(chat.id)) === "active");
+
+    const activeChat = await db.orm.public.Chat.where({ id: chat.id }).first();
+    if (!activeChat) {
+      check("active chat reloads for notification check", false);
+    } else {
+      const beforeNotifications = await messageNotificationCounts(recipient.id);
+      const message = await writeMessage(activeChat, requester.id, "This active message should notify you.");
+      const afterNotifications = await messageNotificationCounts(recipient.id);
+      check("active chat message is stored", message.id > 0);
+      check("active chat message creates recipient inbox notification", afterNotifications.inbox === beforeNotifications.inbox + 1);
+      check("active chat message creates CDC outbox event", afterNotifications.outbox === beforeNotifications.outbox + 1);
+    }
   }
 
   console.info("Recipient can decline, and a declined chat rejects reads and writes");
   {
     const chat = await createPendingChat(requester.id, recipient.id);
+    const beforeNotifications = await messageNotificationCounts(recipient.id);
 
     const held = await writeMessage(
       await db.orm.public.Chat.where({ id: chat.id }).first(),
@@ -126,6 +182,9 @@ async function main(): Promise<void> {
       "Held until the request is answered.",
     );
     check("pending message is stored", held.id > 0);
+    const afterNotifications = await messageNotificationCounts(recipient.id);
+    check("pending message creates recipient inbox notification", afterNotifications.inbox === beforeNotifications.inbox + 1);
+    check("pending message creates CDC outbox event", afterNotifications.outbox === beforeNotifications.outbox + 1);
 
     const declined = await declineChat(chat.id, recipient.id);
     check("decline returns the chat", declined !== null);
@@ -158,6 +217,7 @@ async function main(): Promise<void> {
   console.info("A pending chat still lets the requester write and read");
   {
     const chat = await createPendingChat(requester.id, recipient.id);
+    const beforeNotifications = await messageNotificationCounts(recipient.id);
     const row = await db.orm.public.Chat.where({ id: chat.id }).first();
     if (!row) {
       check("pending chat reloads", false);
@@ -165,6 +225,9 @@ async function main(): Promise<void> {
     }
     const message = await writeMessage(row, requester.id, "Can we talk?");
     check("requester can write", message.id > 0);
+    const afterNotifications = await messageNotificationCounts(recipient.id);
+    check("pending chat request creates recipient inbox notification", afterNotifications.inbox === beforeNotifications.inbox + 1);
+    check("pending chat request creates CDC outbox event", afterNotifications.outbox === beforeNotifications.outbox + 1);
     check("requester can read", canSeeMessages(row, requester.id));
     check("recipient cannot read yet", !canSeeMessages(row, recipient.id));
     check("recipient cannot write yet", !canSendMessages(row, recipient.id));
@@ -199,7 +262,23 @@ try {
 
       await db.orm.public.Chat.where({ id: chatId }).delete();
     }
+    for (const requestId of createdFriendRequestIds) {
+      await db.orm.public.FriendRequest.where({ id: requestId }).delete();
+    }
     for (const userId of createdUserIds) {
+      const notifications = await db.orm.public.Notification.where({ userId }).select("id").all();
+      for (const notification of notifications) {
+        await db.orm.public.Notification.where({ id: notification.id }).delete();
+      }
+
+      const events = await db.orm.public.NotificationOutbox.where({
+        aggregateType: "notification",
+        aggregateId: String(userId),
+      }).select("id").all();
+      for (const event of events) {
+        await db.orm.public.NotificationOutbox.where({ id: event.id }).delete();
+      }
+
       await db.orm.public.User.where({ id: userId }).delete();
     }
   } catch (error) {

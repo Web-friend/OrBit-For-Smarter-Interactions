@@ -5,7 +5,8 @@ export type NotificationType =
 	| 'no_verified_email'
 	| 'friend_request_no_email'
 	| 'friend_request'
-	| 'unread_message';
+	| 'unread_message'
+	| 'post_reaction';
 
 export async function getUserNotifications(userId: number) {
 	await connectDatabase();

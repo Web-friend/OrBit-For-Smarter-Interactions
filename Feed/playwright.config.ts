@@ -31,7 +31,7 @@ export default defineConfig({
 	webServer: {
 		command: 'bun run dev --mode test --host 127.0.0.1 --port 4173 --strictPort',
 		url: `${baseURL}/healthz`,
-		reuseExistingServer: !isCI,
+		reuseExistingServer: false,
 		timeout: 120_000,
 		env: {
 			DATABASE_URL: 'postgresql://playwright:playwright@127.0.0.1:5432/playwright',

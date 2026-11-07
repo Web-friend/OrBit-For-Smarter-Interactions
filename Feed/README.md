@@ -275,6 +275,7 @@ The first match wins:
 | `bun test` | Unit tests — no database required. |
 | `bun run check:data` | Fails if a Supabase post points at a missing user. |
 | `bun run check:chat` | Exercises the chat consent rules against the database. |
+| `bun run check:notifications` | Exercises friend-request, active/pending chat, and post-reaction notifications against PostgreSQL and Valkey. |
 | `bun run check:auth` | Exercises login limits and reset tokens against Valkey. |
 | `bun run ws:check <url>` | Probes whether an edge forwards WebSocket upgrades to the app. |
 | `bun run seed` | Creates or refreshes the five deterministic accounts. |
@@ -399,16 +400,17 @@ bun run build          # production build
 Install the browser once before running Playwright locally:
 
 ```bash
-bunx playwright install chromium
+bunx playwright install --only-shell chromium
 ```
 
-The test pyramid uses Bun for isolated unit tests and Playwright for HTTP integration and real-browser E2E tests. Playwright starts a test-mode Vite server on port `4173`; its E2E coverage exercises the signup wizard but deliberately stops before account creation, so it does not need a database, mail service, or Turnstile credentials. CI supplies a disposable Valkey service and test-only environment values. `bun run test:ui` opens Playwright's interactive runner, and `bun run test:report` opens the last HTML report.
+The test pyramid keeps Bun for the fast existing unit suite and also runs representative pure-logic tests through Playwright's unit project. Playwright covers HTTP integration and real-browser E2E behavior. It starts a test-mode Vite server on port `4173`; signup coverage deliberately stops before account creation, so it does not need a database, mail service, or Turnstile credentials. CI supplies a disposable Valkey service and test-only environment values. `bun run test:ui` opens Playwright's interactive runner, and `bun run test:report` opens the last HTML report.
 
 Database-backed checks:
 
 ```bash
 bun run check:data   # Supabase posts ↔ PostgreSQL users
 bun run check:chat   # consent rules, reads and writes
+bun run check:notifications # inbox records and notification outbox events
 bun run check:auth   # login limits, reset tokens, single use
 ```
 
