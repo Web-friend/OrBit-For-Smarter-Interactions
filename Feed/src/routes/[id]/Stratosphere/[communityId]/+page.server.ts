@@ -5,11 +5,20 @@ import { getViewerId } from '$lib/server/session';
 import { getUserNotifications } from '$lib/server/FetchNotifications';
 import { connectDatabase, db } from '$lib/server/db';
 import { displayNameFor } from '$lib/server/social';
-import { getCommunityAdmin, canPinOwnPosts } from '$lib/server/community-admin';
-import type { CommunityDetail, CommunityFeedPost } from '$lib/types/stratosphere';
+import { getCommunityAdmin, canPinOwnPosts, isAdminMode } from '$lib/server/community-admin';
+import { toggleReaction } from '$lib/server/AddLikeDislikeComment';
+import type {
+	AdminMode,
+	CommunityDetail,
+	CommunityFeedPost,
+	CommunityRosterMember
+} from '$lib/types/stratosphere';
 
 /** How many posts the page opens with, newest first with the pinned ahead. */
 const INITIAL_POST_COUNT = 25;
+
+/** How many recent members the public roster shows before a future paged view. */
+const MEMBER_PREVIEW_COUNT = 50;
 
 /** How much of a report reason a member may attach to their report. */
 const REPORT_REASON_LIMIT = 200;
@@ -99,11 +108,66 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 				).first()
 			: null;
 
-	const posts = await db.orm.public.CommunityPost.where((post) => post.communityId.eq(communityId))
-		.include('author', (author) => author.select('id', 'name', 'username'))
-		.orderBy((post) => post.createdAt.desc())
-		.limit(INITIAL_POST_COUNT)
-		.all();
+	const [posts, membershipRows, adminRows] = await Promise.all([
+		db.orm.public.CommunityPost.where((post) => post.communityId.eq(communityId))
+			.include('author', (author) => author.select('id', 'name', 'username'))
+			.orderBy((post) => post.createdAt.desc())
+			.limit(INITIAL_POST_COUNT)
+			.all(),
+		db.orm.public.CommunityMembership.where((member) => member.communityId.eq(communityId))
+			.include('user', (user) => user.select('id', 'name', 'username'))
+			.orderBy((member) => member.createdAt.desc())
+			.limit(MEMBER_PREVIEW_COUNT)
+			.all(),
+		db.orm.public.Admin.where((admin) => admin.communityId.eq(communityId))
+			.select('userId', 'mode')
+			.all()
+	]);
+
+	const postIds = posts.map((post) => post.id);
+	const [likeRows, dislikeRows, viewerReactionRows] = await Promise.all([
+		postIds.length
+			? db.orm.public.Reaction.where((reaction) =>
+					and(
+						reaction.itemType.eq('community_post'),
+						reaction.value.eq('LIKE'),
+						reaction.itemId.in(postIds)
+					)
+				)
+				.groupBy('itemId')
+				.aggregate((aggregate) => ({ total: aggregate.count() }))
+			: Promise.resolve([]),
+		postIds.length
+			? db.orm.public.Reaction.where((reaction) =>
+					and(
+						reaction.itemType.eq('community_post'),
+						reaction.value.eq('DISLIKE'),
+						reaction.itemId.in(postIds)
+					)
+				)
+				.groupBy('itemId')
+				.aggregate((aggregate) => ({ total: aggregate.count() }))
+			: Promise.resolve([]),
+		viewerId !== null && postIds.length
+			? db.orm.public.Reaction.where((reaction) =>
+					and(
+						reaction.userId.eq(viewerId),
+						reaction.itemType.eq('community_post'),
+						reaction.itemId.in(postIds)
+					)
+				)
+				.select('itemId', 'value')
+				.all()
+			: Promise.resolve([])
+	]);
+	const likesByPostId = new Map(likeRows.map((row) => [row.itemId, row.total]));
+	const dislikesByPostId = new Map(dislikeRows.map((row) => [row.itemId, row.total]));
+	const viewerReactionByPostId = new Map(
+		viewerReactionRows.map((row) => [
+			row.itemId,
+			row.value === 'LIKE' || row.value === 'DISLIKE' ? row.value : null
+		])
+	);
 
 	// The super posts go first, oldest pinned ahead of the others, and the
 	// ordinary feed follows in the order it was written.
@@ -119,8 +183,29 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		authorName: post.author ? displayNameFor(post.author) : null,
 		authorHandle: post.author?.username ?? null,
 		createdAt: new Date(post.createdAt).toISOString(),
+		likes: likesByPostId.get(post.id) ?? 0,
+		dislikes: dislikesByPostId.get(post.id) ?? 0,
+		viewerReaction: viewerReactionByPostId.get(post.id) ?? null,
 		pinnedAt: post.pinnedAt ? new Date(post.pinnedAt).toISOString() : null
 	}));
+
+	const adminModeByUser = new Map(adminRows.map((row) => [row.userId, String(row.mode)]));
+	const members: CommunityRosterMember[] = membershipRows
+		.map((membership) => {
+			const adminMode = adminModeByUser.get(membership.userId);
+			return {
+				userId: membership.userId,
+				name: membership.user ? displayNameFor(membership.user) : null,
+				username: membership.user?.username ?? null,
+				membershipRole: String(membership.role),
+				joinedAt: new Date(membership.createdAt).toISOString(),
+				adminMode: adminMode && isAdminMode(adminMode) ? (adminMode as AdminMode) : null
+			};
+		})
+		.sort((a, b) => {
+			if ((a.adminMode !== null) !== (b.adminMode !== null)) return a.adminMode ? -1 : 1;
+			return b.joinedAt.localeCompare(a.joinedAt);
+		});
 
 	// What the viewer has already reported, so the report button folds into a
 	// quiet mark when the work is done.
@@ -179,6 +264,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		notifications: notifications.notifications,
 		unreadCount: notifications.unreadCount,
 		community: detail,
+		members,
 		// The role the viewer holds in this community, or null when they are
 		// not a member (or the viewer is a guest).
 		viewerRole: membership ? String(membership.role) : null,
@@ -299,6 +385,52 @@ export const actions: Actions = {
 		});
 
 		return { success: true, communityId: lookup.community.id };
+	},
+
+	/** Only current members and community admins may vote on community posts. */
+	reactToPost: async ({ params, request, locals }) => {
+		const viewerId = requireViewer(locals);
+		if (typeof viewerId !== 'number') return viewerId;
+
+		const lookup = await communityOf(params);
+		if ('failure' in lookup) return lookup.failure;
+
+		const formData = await request.formData();
+		const postId = Number(formData.get('postId'));
+		const value = String(formData.get('value') ?? '');
+		if (!Number.isInteger(postId) || postId <= 0) {
+			return fail(400, { success: false, message: 'That post is not valid.' });
+		}
+		if (value !== 'LIKE' && value !== 'DISLIKE') {
+			return fail(400, { success: false, message: 'That vote is not valid.' });
+		}
+
+		const post = await db.orm.public.CommunityPost.where((row) =>
+			and(row.id.eq(postId), row.communityId.eq(lookup.community.id))
+		).first();
+		if (!post) return fail(404, { success: false, message: 'That post is no longer there.' });
+
+		const [membership, seat] = await Promise.all([
+			db.orm.public.CommunityMembership.where((row) =>
+				and(row.userId.eq(viewerId), row.communityId.eq(lookup.community.id))
+			).first(),
+			getCommunityAdmin(lookup.community.id, viewerId)
+		]);
+		if (!membership && !seat) {
+			return fail(403, { success: false, message: 'Only community members can vote.' });
+		}
+
+		try {
+			await toggleReaction(
+				{ itemId: post.id, itemType: 'community_post', userId: viewerId },
+				value
+			);
+		} catch (cause) {
+			console.error('Failed to save a community post vote:', cause);
+			return fail(500, { success: false, message: 'Could not save your vote.' });
+		}
+
+		return { success: true, postId: post.id };
 	},
 
 	/** A member hands a post to the admins, with a word or two about it. */

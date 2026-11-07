@@ -33,6 +33,16 @@ export type CommunityDetail = {
  */
 export type AdminMode = 'absolute' | 'partial' | 'view_only';
 
+/** A community member as shown in the public roster. */
+export type CommunityRosterMember = {
+	userId: number;
+	name: string | null;
+	username: string | null;
+	membershipRole: string;
+	joinedAt: string;
+	adminMode: AdminMode | null;
+};
+
 /** A post written inside a community, as the community feed lists it. */
 export type CommunityFeedPost = {
 	id: number;
@@ -48,6 +58,10 @@ export type CommunityFeedPost = {
 	authorHandle: string | null;
 	/** When the post was written, as an ISO timestamp. */
 	createdAt: string;
+	/** Current community-post votes, used by the trending order. */
+	likes: number;
+	dislikes: number;
+	viewerReaction: 'LIKE' | 'DISLIKE' | null;
 	/**
 	 * A super post. Null while the post stands like every other post;
 	 * a timestamp once an admin pinned it. Pinned posts come first.

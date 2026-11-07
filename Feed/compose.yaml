@@ -43,7 +43,7 @@ services:
       valkey:
         condition: service_healthy
     volumes:
-      - ./debezium/notifications.properties:/debezium/conf/application.properties:ro
+      - ./debezium/notifications.properties:/debezium/config/application.properties:ro
 
 volumes:
   postgres-data:

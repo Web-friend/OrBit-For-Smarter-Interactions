@@ -3,7 +3,7 @@ import { invalidateCommentCache } from '$lib/server/comment-cache';
 import type { Models } from '../../../prisma/contract';
 
 /** What a reaction can point at. Add the new entity name here when one is added. */
-export type ReactionItemType = 'post' | 'comment';
+export type ReactionItemType = 'post' | 'comment' | 'community_post';
 
 /** The stored `InteractionType` enum: 'LIKE' | 'DISLIKE' | 'COMMENT'. */
 export type InteractionValue = Models.public_Reaction['value'];
