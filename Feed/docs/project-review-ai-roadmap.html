@@ -1,0 +1,1976 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Orbit — Project Review &amp; AI Roadmap</title>
+<style>
+  :root {
+    --ink: #0b1220;
+    --muted: #526079;
+    --faint: #7c8aa3;
+    --line: #dfe6f0;
+    --paper: #ffffff;
+    --wash: #f6f8fc;
+    --navy: #070d1c;
+    --navy-2: #0d1830;
+    --cyan: #06b6d4;
+    --cyan-soft: #cffafe;
+    --violet: #7c3aed;
+    --violet-soft: #ede9fe;
+    --green: #059669;
+    --green-soft: #d1fae5;
+    --amber: #b45309;
+    --amber-soft: #fef3c7;
+    --red: #be123c;
+    --red-soft: #ffe4e6;
+    --slate-soft: #eef2f7;
+  }
+
+  * { box-sizing: border-box; }
+
+  @page {
+    size: A4;
+    margin: 0;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Noto Sans", "DejaVu Sans", "Liberation Sans", Arial, sans-serif;
+    font-size: 9.9pt;
+    line-height: 1.52;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  a { color: inherit; text-decoration: none; }
+  p { margin: 0 0 7pt; }
+  ul, ol { margin: 0 0 8pt 0; padding-left: 15pt; }
+  li { margin: 0 0 3.5pt; }
+  strong { font-weight: 700; }
+  em { font-style: normal; color: var(--muted); }
+
+  code, .mono {
+    font-family: "DejaVu Sans Mono", "Liberation Mono", monospace;
+    font-size: 0.86em;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    border-radius: 3px;
+    padding: 0.5pt 3pt;
+    color: #1e293b;
+    overflow-wrap: anywhere;
+  }
+
+  .cover {
+    position: relative;
+    width: 210mm;
+    height: 297mm;
+    background:
+      radial-gradient(circle at 83% 18%, rgba(6, 182, 212, 0.20), transparent 30%),
+      radial-gradient(circle at 16% 86%, rgba(124, 58, 237, 0.22), transparent 34%),
+      linear-gradient(145deg, #040812 0%, #071126 52%, #0a1530 100%);
+    color: #fff;
+    overflow: hidden;
+    page-break-after: always;
+    padding: 22mm 22mm 18mm 22mm;
+  }
+
+  .cover .ring {
+    position: absolute;
+    border: 1px solid rgba(148, 233, 255, 0.16);
+    border-radius: 50%;
+    pointer-events: none;
+  }
+  .cover .ring.r1 { width: 230mm; height: 230mm; right: -105mm; top: -52mm; }
+  .cover .ring.r2 { width: 178mm; height: 178mm; right: -78mm; top: -26mm; border-color: rgba(167, 139, 250, 0.18); }
+  .cover .ring.r3 { width: 126mm; height: 126mm; right: -52mm; top: 1mm; border-color: rgba(148, 233, 255, 0.12); }
+  .cover .ring.r4 { width: 300mm; height: 300mm; right: -145mm; bottom: -175mm; border-color: rgba(167, 139, 250, 0.10); }
+  .cover .dot {
+    position: absolute;
+    width: 6mm; height: 6mm; border-radius: 50%;
+    right: 27mm; top: 51mm;
+    background: #67e8f9;
+    box-shadow: 0 0 18mm rgba(103, 232, 249, 0.65);
+  }
+
+  .cover .brand {
+    display: flex;
+    align-items: center;
+    gap: 9pt;
+    font-size: 10pt;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: rgba(207, 250, 254, 0.78);
+    font-weight: 700;
+  }
+  .cover .brand-mark {
+    width: 10mm; height: 10mm; border-radius: 50%;
+    border: 1px solid rgba(103, 232, 249, 0.55);
+    position: relative;
+    display: inline-block;
+  }
+  .cover .brand-mark::after {
+    content: "";
+    position: absolute;
+    width: 3.2mm; height: 3.2mm; border-radius: 50%;
+    background: #67e8f9;
+    left: 6.2mm; top: 0.4mm;
+    box-shadow: 0 0 7mm rgba(103, 232, 249, 0.7);
+  }
+
+  .cover .kicker {
+    margin-top: 42mm;
+    font-size: 9.4pt;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: #67e8f9;
+    font-weight: 700;
+  }
+  .cover h1 {
+    margin: 6pt 0 0 0;
+    max-width: 148mm;
+    font-size: 38pt;
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+    font-weight: 800;
+    color: #f8fafc;
+  }
+  .cover h1 .accent {
+    color: transparent;
+    background: linear-gradient(90deg, #67e8f9 0%, #a78bfa 68%);
+    -webkit-background-clip: text;
+    background-clip: text;
+  }
+  .cover .sub {
+    margin-top: 12pt;
+    max-width: 132mm;
+    font-size: 12.4pt;
+    line-height: 1.55;
+    color: #b6c4dc;
+  }
+  .cover .rule {
+    width: 34mm;
+    height: 2.2pt;
+    margin: 18pt 0 0 0;
+    background: linear-gradient(90deg, #67e8f9, #8b5cf6);
+    border-radius: 2pt;
+  }
+
+  .cover .meta {
+    position: absolute;
+    left: 22mm;
+    right: 22mm;
+    bottom: 19mm;
+    display: grid;
+    grid-template-columns: 1.35fr 1fr 1fr;
+    gap: 8mm;
+    border-top: 1px solid rgba(148, 163, 184, 0.22);
+    padding-top: 6mm;
+  }
+  .cover .meta .label {
+    font-size: 7.1pt;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #7dd3fc;
+    font-weight: 700;
+    margin-bottom: 2.2pt;
+  }
+  .cover .meta .value {
+    font-size: 8.7pt;
+    color: #d6deea;
+    line-height: 1.45;
+  }
+  .cover .conf {
+    position: absolute;
+    left: 22mm;
+    bottom: 8mm;
+    font-size: 7.2pt;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #64748b;
+  }
+
+  .content {
+    padding: 16mm 19mm 18mm 19mm;
+  }
+
+  .section {
+    page-break-before: always;
+    break-before: page;
+  }
+  .section.first {
+    page-break-before: avoid;
+    break-before: auto;
+  }
+  .section.cont {
+    page-break-before: auto;
+    break-before: auto;
+  }
+  .content.cont {
+    padding-top: 0;
+    margin-top: 5mm;
+    border-top: 1px solid #e8edf5;
+  }
+
+  .eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 6pt;
+    font-size: 7.4pt;
+    letter-spacing: 0.19em;
+    text-transform: uppercase;
+    color: var(--violet);
+    font-weight: 800;
+    margin-bottom: 4pt;
+  }
+  .eyebrow::before {
+    content: "";
+    display: inline-block;
+    width: 12pt;
+    height: 2pt;
+    background: linear-gradient(90deg, var(--cyan), var(--violet));
+    border-radius: 2pt;
+  }
+
+  h2 {
+    margin: 0 0 5pt 0;
+    font-size: 21pt;
+    line-height: 1.12;
+    letter-spacing: -0.025em;
+    font-weight: 800;
+    color: #0b1220;
+  }
+  h2 .num {
+    color: #c7d2fe;
+    font-weight: 800;
+    margin-right: 4pt;
+  }
+  .section-lead {
+    margin: 0 0 12pt 0;
+    max-width: 160mm;
+    color: var(--muted);
+    font-size: 10.4pt;
+    line-height: 1.55;
+  }
+  h3 {
+    margin: 14pt 0 5pt 0;
+    font-size: 11.7pt;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    font-weight: 800;
+    color: #111c33;
+  }
+  h4 {
+    margin: 9pt 0 3pt 0;
+    font-size: 9.8pt;
+    font-weight: 800;
+    color: #1e293b;
+  }
+
+  .callout {
+    background: linear-gradient(120deg, #071126, #0d1b36);
+    border: 1px solid rgba(103, 232, 249, 0.24);
+    border-radius: 8pt;
+    padding: 13pt 14pt;
+    color: #dbeafe;
+    margin: 10pt 0 12pt 0;
+    page-break-inside: avoid;
+  }
+  .callout .label {
+    font-size: 7.2pt;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #67e8f9;
+    font-weight: 800;
+    margin-bottom: 4pt;
+  }
+  .callout p {
+    margin: 0;
+    font-size: 10.2pt;
+    line-height: 1.55;
+    color: #e2e8f0;
+  }
+  .callout strong { color: #fff; }
+
+  .callout.light {
+    background: #f8fafc;
+    border: 1px solid var(--line);
+    color: var(--ink);
+  }
+  .callout.light .label { color: var(--violet); }
+  .callout.light p { color: #334155; }
+  .callout.light strong { color: #0f172a; }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 7pt;
+    margin: 10pt 0 12pt 0;
+  }
+  .stat {
+    border: 1px solid var(--line);
+    border-radius: 7pt;
+    padding: 9pt 10pt 8pt 10pt;
+    background: #fbfcfe;
+    page-break-inside: avoid;
+  }
+  .stat .k {
+    font-size: 7pt;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--faint);
+    font-weight: 800;
+    margin-bottom: 3pt;
+  }
+  .stat .v {
+    font-size: 15pt;
+    line-height: 1.1;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #0f172a;
+  }
+  .stat .v.green { color: var(--green); }
+  .stat .v.red { color: var(--red); }
+  .stat .v.violet { color: var(--violet); }
+  .stat .s {
+    margin-top: 3pt;
+    font-size: 7.8pt;
+    line-height: 1.35;
+    color: var(--muted);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 7pt 0 12pt 0;
+    font-size: 8.35pt;
+    line-height: 1.38;
+    page-break-inside: auto;
+  }
+  thead { display: table-header-group; }
+  tr { page-break-inside: avoid; }
+  th {
+    text-align: left;
+    vertical-align: bottom;
+    background: #0b1220;
+    color: #f8fafc;
+    font-weight: 700;
+    padding: 5.5pt 6pt;
+    border: 1px solid #0b1220;
+    font-size: 7.7pt;
+    letter-spacing: 0.02em;
+  }
+  td {
+    vertical-align: top;
+    padding: 5pt 6pt;
+    border: 1px solid #e5eaf2;
+    color: #1e293b;
+  }
+  tbody tr:nth-child(even) td { background: #fafbfd; }
+  td.tight { padding-top: 4pt; padding-bottom: 4pt; }
+  .nowrap { white-space: nowrap; }
+
+  .badge {
+    display: inline-block;
+    padding: 1.2pt 5pt;
+    border-radius: 999px;
+    font-size: 6.9pt;
+    line-height: 1.5;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .badge.p1 { background: var(--red-soft); color: var(--red); border: 1px solid #fecdd3; }
+  .badge.p2 { background: var(--amber-soft); color: var(--amber); border: 1px solid #fde68a; }
+  .badge.p3 { background: var(--slate-soft); color: #475569; border: 1px solid #dbe3ee; }
+  .badge.done { background: var(--green-soft); color: var(--green); border: 1px solid #a7f3d0; }
+  .badge.ai { background: var(--violet-soft); color: var(--violet); border: 1px solid #ddd6fe; }
+  .badge.cyan { background: var(--cyan-soft); color: #0e7490; border: 1px solid #a5f3fc; }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8pt;
+    margin: 8pt 0 10pt 0;
+  }
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7pt;
+    margin: 8pt 0 10pt 0;
+  }
+  .card {
+    border: 1px solid var(--line);
+    border-radius: 7pt;
+    background: #fbfcfe;
+    padding: 9pt 10pt 8pt 10pt;
+    page-break-inside: avoid;
+  }
+  .card .card-k {
+    font-size: 7pt;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--faint);
+    font-weight: 800;
+    margin-bottom: 3pt;
+  }
+  .card h4 {
+    margin: 0 0 3pt 0;
+    font-size: 9.7pt;
+  }
+  .card p {
+    margin: 0;
+    font-size: 8.9pt;
+    line-height: 1.45;
+    color: #334155;
+  }
+  .card ul {
+    margin: 2pt 0 0 0;
+    padding-left: 12pt;
+    font-size: 8.8pt;
+    color: #334155;
+  }
+
+  .finding {
+    border: 1px solid var(--line);
+    border-left: 3.2pt solid var(--red);
+    border-radius: 0 7pt 7pt 0;
+    background: #fff;
+    padding: 10pt 12pt 8pt 12pt;
+    margin: 0 0 9pt 0;
+    page-break-inside: auto;
+    break-inside: auto;
+  }
+  .finding .fhead {
+    page-break-after: avoid;
+    break-after: avoid;
+  }
+  h2, h3 {
+    page-break-after: avoid;
+    break-after: avoid;
+  }
+  .finding.p2 { border-left-color: #f59e0b; }
+  .finding.p3 { border-left-color: #94a3b8; }
+  .finding .fhead {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10pt;
+    margin-bottom: 4pt;
+  }
+  .finding h4 {
+    margin: 0;
+    font-size: 10.4pt;
+    line-height: 1.3;
+    color: #0f172a;
+  }
+  .finding p {
+    margin: 0 0 4pt;
+    font-size: 8.95pt;
+    color: #334155;
+  }
+  .finding .meta-line {
+    font-size: 7.8pt;
+    color: var(--faint);
+    margin-top: 3pt;
+  }
+  .finding .fix {
+    background: #f8fafc;
+    border: 1px solid #e8edf5;
+    border-radius: 5pt;
+    padding: 5pt 7pt;
+    font-size: 8.5pt;
+    color: #1e293b;
+    margin-top: 5pt;
+  }
+  .finding .fix strong { color: var(--violet); }
+
+  .path {
+    font-family: "DejaVu Sans Mono", "Liberation Mono", monospace;
+    font-size: 7.9pt;
+    color: #475569;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    border-radius: 3px;
+    padding: 0.5pt 3pt;
+    overflow-wrap: anywhere;
+  }
+
+  .ai-card {
+    border: 1px solid var(--line);
+    border-radius: 8pt;
+    background: linear-gradient(180deg, #ffffff, #fbfcff);
+    padding: 10pt 11pt 9pt 11pt;
+    margin: 0 0 9pt 0;
+    page-break-inside: avoid;
+  }
+  .ai-card .top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10pt;
+    margin-bottom: 4pt;
+  }
+  .ai-card h4 {
+    margin: 0;
+    font-size: 10.5pt;
+    line-height: 1.3;
+    color: #0f172a;
+  }
+  .ai-card .what {
+    font-size: 9.2pt;
+    color: #1e293b;
+    margin: 0 0 5pt;
+  }
+  .ai-card .row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8pt;
+    margin-top: 4pt;
+  }
+  .ai-card .mini {
+    background: #f8fafc;
+    border: 1px solid #e8edf5;
+    border-radius: 5pt;
+    padding: 5pt 7pt;
+  }
+  .ai-card .mini .k {
+    font-size: 6.7pt;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--faint);
+    font-weight: 800;
+    margin-bottom: 2pt;
+  }
+  .ai-card .mini p, .ai-card .mini ul {
+    margin: 0;
+    font-size: 8.3pt;
+    line-height: 1.4;
+    color: #334155;
+  }
+  .ai-card .mini ul { padding-left: 11pt; }
+  .ai-card .foot {
+    display: flex;
+    gap: 12pt;
+    flex-wrap: wrap;
+    margin-top: 6pt;
+    font-size: 7.8pt;
+    color: var(--faint);
+  }
+  .ai-card .foot strong { color: #334155; }
+
+  .flow {
+    display: grid;
+    grid-template-columns: 1fr 1.15fr 1fr;
+    gap: 6pt;
+    align-items: stretch;
+    margin: 9pt 0 12pt 0;
+  }
+  .flow .box {
+    border: 1px solid var(--line);
+    border-radius: 6pt;
+    background: #f8fafc;
+    padding: 7pt 8pt;
+    font-size: 8.1pt;
+    line-height: 1.4;
+    color: #334155;
+    position: relative;
+  }
+  .flow .box strong {
+    display: block;
+    font-size: 8.2pt;
+    color: #0f172a;
+    margin-bottom: 1pt;
+  }
+  .flow .box .tag {
+    display: inline-block;
+    margin-top: 3pt;
+    font-size: 6.6pt;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--violet);
+    font-weight: 800;
+  }
+  .flow .arrow {
+    display: none;
+  }
+
+  .checklist {
+    margin: 8pt 0 10pt 0;
+    padding: 0;
+    list-style: none;
+  }
+  .checklist li {
+    position: relative;
+    padding-left: 16pt;
+    margin-bottom: 5pt;
+    font-size: 9.3pt;
+    color: #1e293b;
+  }
+  .checklist li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 2.2pt;
+    width: 7pt;
+    height: 7pt;
+    border: 1.3pt solid #a5b4fc;
+    border-radius: 2pt;
+    background: #eef2ff;
+  }
+
+  .toc {
+    margin: 10pt 0 0 0;
+  }
+  .toc a {
+    display: flex;
+    align-items: baseline;
+    gap: 8pt;
+    padding: 5.5pt 0;
+    border-bottom: 1px solid #eef2f7;
+    font-size: 10pt;
+    color: #1e293b;
+  }
+  .toc .n {
+    width: 17pt;
+    font-size: 8pt;
+    font-weight: 800;
+    color: var(--violet);
+    letter-spacing: 0.04em;
+  }
+  .toc .t { font-weight: 700; }
+  .toc .d {
+    margin-left: auto;
+    font-size: 8pt;
+    color: var(--faint);
+    text-align: right;
+    max-width: 72mm;
+  }
+
+  .two-col {
+    columns: 2;
+    column-gap: 10mm;
+  }
+  .two-col p, .two-col li { break-inside: avoid; }
+
+  .small { font-size: 8.2pt; color: var(--muted); }
+  .tiny { font-size: 7.4pt; color: var(--faint); }
+  .muted { color: var(--muted); }
+  .violet { color: var(--violet); }
+  .green { color: var(--green); }
+  .red { color: var(--red); }
+  .mb0 { margin-bottom: 0; }
+  .mt6 { margin-top: 6pt; }
+  .mt10 { margin-top: 10pt; }
+  .mt14 { margin-top: 14pt; }
+  .page-break { page-break-before: always; }
+  .avoid { page-break-inside: avoid; }
+
+  .footnote {
+    border-top: 1px solid var(--line);
+    margin-top: 12pt;
+    padding-top: 6pt;
+    font-size: 7.7pt;
+    color: var(--faint);
+    line-height: 1.45;
+  }
+
+  .kpi-table td:first-child { font-weight: 700; width: 27%; }
+  .kpi-table td { font-size: 8.5pt; }
+
+  .provider-table td:first-child { font-weight: 700; width: 17%; }
+
+  .quote {
+    border-left: 3pt solid #a5b4fc;
+    padding: 2pt 0 2pt 10pt;
+    margin: 8pt 0 10pt;
+    color: #334155;
+    font-size: 9.6pt;
+    font-style: italic;
+  }
+
+  .end-mark {
+    display: flex;
+    align-items: center;
+    gap: 8pt;
+    margin-top: 18pt;
+    color: var(--faint);
+    font-size: 8pt;
+  }
+  .end-mark::before {
+    content: "";
+    width: 24pt;
+    height: 1px;
+    background: #cbd5e1;
+  }
+
+  #appendix table { font-size: 7.7pt; margin-bottom: 8pt; }
+  #appendix th { padding: 4.5pt 5pt; }
+  #appendix td { padding: 3.6pt 5pt; }
+  #appendix .footnote { margin-top: 8pt; }
+
+  #s7 td { padding-top: 4pt; padding-bottom: 4pt; }
+  #s7 .callout { margin-top: 7pt; margin-bottom: 4pt; padding: 10pt 13pt; }
+  #s7 .callout p { font-size: 9.7pt; line-height: 1.45; }
+
+  @media print {
+    .cover { break-after: page; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============================ COVER ============================ -->
+<div class="cover">
+  <div class="ring r1"></div>
+  <div class="ring r2"></div>
+  <div class="ring r3"></div>
+  <div class="ring r4"></div>
+  <div class="dot"></div>
+
+  <div class="brand">
+    <span class="brand-mark"></span>
+    Orbit
+  </div>
+
+  <div class="kicker">Project review · November 2026</div>
+  <h1>What&rsquo;s Unfinished,<br />and <span class="accent">Where AI Fits</span></h1>
+  <div class="sub">
+    A code-grounded review of the SvelteKit social platform, the gaps still visible to users,
+    and a prioritized roadmap for AI features that strengthen the product instead of distracting from it.
+  </div>
+  <div class="rule"></div>
+
+  <div class="meta">
+    <div>
+      <div class="label">Repository</div>
+      <div class="value">SvelteKitProjects/Feed<br />Orbit · main branch</div>
+    </div>
+    <div>
+      <div class="label">Revision reviewed</div>
+      <div class="value">68a0b51 · 2 Nov 2026<br />Clean working tree</div>
+    </div>
+    <div>
+      <div class="label">Verification</div>
+      <div class="value">svelte-check: 0 errors<br />31 unit tests pass · build passes</div>
+    </div>
+  </div>
+  <div class="conf">Internal planning document · Prepared 7 November 2026</div>
+</div>
+
+<!-- ============================ CONTENTS ============================ -->
+<div class="content section first">
+  <div class="eyebrow">Contents</div>
+  <h2>How to read this report</h2>
+  <p class="section-lead">
+    The review is split into two decisions: what to finish in the existing product, and which AI
+    capabilities are worth adding next. Every finding is tied to a file or a verified check so the
+    report can be acted on without re-discovering the codebase.
+  </p>
+
+  <div class="toc">
+    <a href="#s1"><span class="n">01</span><span class="t">Executive summary</span><span class="d">The short version, the verdict, and the first move</span></a>
+    <a href="#s2"><span class="n">02</span><span class="t">Project snapshot</span><span class="d">Stack, capabilities, and what the checks actually prove</span></a>
+    <a href="#s3"><span class="n">03</span><span class="t">What&rsquo;s unfinished</span><span class="d">Prioritized gaps with evidence and recommended fixes</span></a>
+    <a href="#s4"><span class="n">04</span><span class="t">AI opportunity map</span><span class="d">Ten candidate features, ranked by value, effort, and risk</span></a>
+    <a href="#s5"><span class="n">05</span><span class="t">AI architecture &amp; data model</span><span class="d">How to add AI without destabilizing the product</span></a>
+    <a href="#s6"><span class="n">06</span><span class="t">Rollout, metrics, and risks</span><span class="d">A phased plan and the numbers that decide whether it worked</span></a>
+    <a href="#s7"><span class="n">07</span><span class="t">Recommended next steps</span><span class="d">The first two weeks, and the decisions needed from you</span></a>
+    <a href="#appendix"><span class="n">A</span><span class="t">Evidence index</span><span class="d">File-level references behind the findings</span></a>
+  </div>
+
+  <div class="callout light" style="margin-top:14pt;">
+    <div class="label">Scope and method</div>
+    <p>
+      Reviewed the <strong>Orbit</strong> application in <span class="path">SvelteKitProjects/Feed</span>
+      at commit <span class="path">68a0b51</span>. The review covers application code, the Prisma
+      contract, Supabase migrations, the admin/community surfaces, scripts, CI, and the existing
+      reports in the repository. I ran <span class="path">bun run check</span>,
+      <span class="path">bun test</span>, and <span class="path">bun run build</span>; all passed.
+      I did not run the database-backed checks (<span class="path">check:data</span>,
+      <span class="path">check:chat</span>, <span class="path">check:auth</span>) because they need a
+      live PostgreSQL and Valkey instance. Findings marked <span class="badge p1">P1</span> are
+      user-visible or misleading; <span class="badge p2">P2</span> are important polish or scale
+      gaps; <span class="badge p3">P3</span> are cleanup.
+    </p>
+  </div>
+</div>
+
+<!-- ============================ 1. EXEC ============================ -->
+<div class="content section" id="s1">
+  <div class="eyebrow">01 · Executive summary</div>
+  <h2>The core is real. The outer shell is still thin.</h2>
+  <p class="section-lead">
+    Orbit is not a prototype. Authentication, consent-aware chat, the social graph, nested comments,
+    community administration, and the write-behind publishing pipeline are implemented and pass
+    their checks. The unfinished work is concentrated in the surfaces a new user reaches first:
+    discovery, notifications, community lifecycle, and content depth.
+  </p>
+
+  <div class="stats">
+    <div class="stat">
+      <div class="k">Type check</div>
+      <div class="v green">0 / 0</div>
+      <div class="s">errors and warnings<br /><span class="path">bun run check</span></div>
+    </div>
+    <div class="stat">
+      <div class="k">Unit tests</div>
+      <div class="v green">31</div>
+      <div class="s">passing across 6 files<br /><span class="path">bun test</span></div>
+    </div>
+    <div class="stat">
+      <div class="k">Production build</div>
+      <div class="v green">PASS</div>
+      <div class="s">adapter-node build<br /><span class="path">bun run build</span></div>
+    </div>
+    <div class="stat">
+      <div class="k">AI integration</div>
+      <div class="v red">0</div>
+      <div class="s">LLM, embedding, or<br />vector code today</div>
+    </div>
+  </div>
+
+  <div class="callout">
+    <div class="label">The verdict</div>
+    <p>
+      <strong>Finish the shell before adding intelligence.</strong> The highest-value next release is
+      not a chatbot; it is wiring the Stratosphere to real data, making notifications reliable and
+      actionable, and completing the community lifecycle. Once those surfaces are trustworthy, AI can
+      make them materially better through <strong>search, composition, thread summaries, and
+      moderation triage</strong> — four features that fit the existing data model and can ship
+      without changing how Orbit works.
+    </p>
+  </div>
+
+  <h3>What the review found</h3>
+  <div class="grid-3">
+    <div class="card">
+      <div class="card-k">Strong</div>
+      <h4>Security and data flow</h4>
+      <p>
+        Server-owned sessions, fail-closed login limits, single-use reset tokens, RLS on Supabase,
+        consent-gated chat, and an idempotent write-behind queue. These are the hard parts, and they
+        are done.
+      </p>
+    </div>
+    <div class="card">
+      <div class="card-k">Unfinished</div>
+      <h4>Discovery and lifecycle</h4>
+      <p>
+        The Stratosphere directory is still mock data, notifications only cover three events and
+        break on most pages, and communities lack invitations, ownership transfer, editing, and
+        deletion.
+      </p>
+    </div>
+    <div class="card">
+      <div class="card-k">Missing</div>
+      <h4>Content depth</h4>
+      <p>
+        Posts have no timestamps or media, the feed is newest-first, search is people-only, and
+        comments and chat lack edit, delete, report, and read-state features.
+      </p>
+    </div>
+  </div>
+
+  <h3>The first move</h3>
+  <p>
+    Put the existing surfaces on real data and real user actions before measuring anything. That
+    means four workstreams, in this order:
+  </p>
+  <table class="kpi-table">
+    <thead>
+      <tr><th style="width:6%">#</th><th style="width:27%">Workstream</th><th>Why now, and what &ldquo;done&rdquo; looks like</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>1</td>
+        <td>Wire Stratosphere to the database</td>
+        <td>Most visible mock surface; its fake ids can open unrelated real communities. <strong>Done:</strong> directory, search, sort, and join all read and write real rows.</td>
+      </tr>
+      <tr>
+        <td>2</td>
+        <td>Make notifications reliable</td>
+        <td>Users miss most social events; the dropdown fails on most routes. <strong>Done:</strong> one deduplicated, deep-linked notification per event, read state works everywhere.</td>
+      </tr>
+      <tr>
+        <td>3</td>
+        <td>Complete community lifecycle</td>
+        <td>Admins cannot hand over, invite, edit, or delete; members are not notified. <strong>Done:</strong> invite, transfer, edit, archive/delete, and notification flows with tests.</td>
+      </tr>
+      <tr>
+        <td>4</td>
+        <td>Add content depth</td>
+        <td>The feed cannot be personalized without timestamps and events. <strong>Done:</strong> posts have timestamps, edit/delete, one media path, and impressions are logged.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p class="small">
+    The product is test-ready in the sense the repository&rsquo;s own report uses: the code builds and
+    the critical flows are enforced server-side. It is not yet <em>feature-complete</em>. The gap
+    between those two states is exactly what Section 3 maps.
+  </p>
+</div>
+
+<!-- ============================ 2. SNAPSHOT ============================ -->
+<div class="content section cont" id="s2">
+  <div class="eyebrow">02 · Project snapshot</div>
+  <h2>What Orbit already does well</h2>
+  <p class="section-lead">
+    Orbit is a single SvelteKit application with three stores and a deliberately small request
+    pipeline. The strongest design decision is the separation of concerns: PostgreSQL owns identity
+    and the social graph, Supabase owns public posts, and Valkey owns ephemeral state, caching,
+    queues, and pub/sub.
+  </p>
+
+  <h3>Stack at a glance</h3>
+  <table>
+    <thead>
+      <tr><th style="width:22%">Layer</th><th style="width:30%">Choice</th><th>Why it matters for the next phase</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Framework</strong></td><td>SvelteKit 2, Svelte 5 runes, TypeScript, Vite 8</td><td>Server actions and thin routes make AI endpoints easy to add without a second backend.</td></tr>
+      <tr><td><strong>Runtime</strong></td><td>Bun 1.4.1 locally and in Docker; Node 20+ supported</td><td>Bun&rsquo;s test runner and fast startup are a good fit for small AI workers.</td></tr>
+      <tr><td><strong>Data</strong></td><td>Prisma 8 (ORM + Composer, release candidate), PostgreSQL 17</td><td>Social graph, chat, comments, communities, notifications, and admin seats.</td></tr>
+      <tr><td><strong>Public posts</strong></td><td>Supabase <span class="path">public."UserPosts32"</span> with RLS</td><td>Reads are public; writes are server-only through the service role.</td></tr>
+      <tr><td><strong>Cache / messaging</strong></td><td>Valkey 8 locally, Upstash hosted, via <span class="path">iovalkey</span></td><td>Rate limits, caches, publish queue, pub/sub, and the natural home for AI job queues.</td></tr>
+      <tr><td><strong>Sessions</strong></td><td>iron-session, encrypted HttpOnly cookie, 7 days</td><td>The viewer id is locked; routes cannot rewrite identity from a URL.</td></tr>
+      <tr><td><strong>Passwords</strong></td><td>PBKDF2-SHA256, 310,000 iterations, per-user salt</td><td>Solid baseline; no changes needed for AI work.</td></tr>
+      <tr><td><strong>Bot protection</strong></td><td>Cloudflare Turnstile on signup, login, reset, verification</td><td>Reuse the same pattern for AI endpoints that are abuse-prone.</td></tr>
+      <tr><td><strong>Delivery</strong></td><td>adapter-node, Docker, Prisma Compute, health/readiness probes</td><td>Workers and AI calls can run in-process initially, then move to a background service.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Implemented capabilities</h3>
+  <table>
+    <thead>
+      <tr><th style="width:20%">Area</th><th style="width:12%">Status</th><th>What is actually implemented</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Guest feed</strong></td><td><span class="badge done">Live</span></td><td>Guest-readable feed, recommended carousels, latest posts, offset pagination, and public communities.</td></tr>
+      <tr><td><strong>Onboarding</strong></td><td><span class="badge done">Live</span></td><td>Three-step signup at <span class="path">/sign-up</span>: account details, skills and bio, plan and Turnstile; account creation, session, redirect.</td></tr>
+      <tr><td><strong>Profiles</strong></td><td><span class="badge done">Live</span></td><td>Five tabs (profile, friends, communities, requests, settings); real counts, follow/unfollow, friend requests, public bio, paginated posts.</td></tr>
+      <tr><td><strong>Social graph</strong></td><td><span class="badge done">Live</span></td><td>Follows, friend requests, accept/decline/remove, followers/following lists, relationship state in search results.</td></tr>
+      <tr><td><strong>Communities</strong></td><td><span class="badge done">Partial</span></td><td>Create, browse, request to join, leave, post; absolute/partial/view-only admin seats; reports, pins, admin board with member and report decisions.</td></tr>
+      <tr><td><strong>Posts</strong></td><td><span class="badge done">Live</span></td><td>Title/body composer, write-behind queue, idempotent Supabase insert, pending posts, reactions, comments, engagement counts.</td></tr>
+      <tr><td><strong>Comments</strong></td><td><span class="badge done">Live</span></td><td>Nested replies with materialized paths, pagination, reply expansion, reactions, caching, comment counts.</td></tr>
+      <tr><td><strong>Notifications</strong></td><td><span class="badge p2">Partial</span></td><td>In-app dropdown, unread count, mark-as-read on two routes; events for unread message, friend request, and missing verified email.</td></tr>
+      <tr><td><strong>Chat</strong></td><td><span class="badge done">Live</span></td><td>One-to-one conversations, consent state machine, held messages, WebSocket transport, polling fallback, message paging, unread notification.</td></tr>
+      <tr><td><strong>Search</strong></td><td><span class="badge p2">Narrow</span></td><td>Case-insensitive people search by display name or username; <span class="path">%</span> and <span class="path">_</span> escaped; no post/community search.</td></tr>
+      <tr><td><strong>Auth &amp; account</strong></td><td><span class="badge done">Live</span></td><td>Login, logout, password reset, email verification with six-digit code, password change, profile update, Turnstile, rate limits.</td></tr>
+      <tr><td><strong>Operations</strong></td><td><span class="badge done">Live</span></td><td>Health/readiness/WebSocket probes, Docker image, CI, deterministic seeds, database-backed checks, security headers (CSP report-only).</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Verification results</h3>
+  <table>
+    <thead>
+      <tr><th style="width:28%">Check</th><th style="width:14%">Result</th><th>Notes</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><span class="path">bun run check</span></td><td><span class="badge done">PASS</span></td><td>svelte-check reports 0 errors and 0 warnings across the project.</td></tr>
+      <tr><td><span class="path">bun test</span></td><td><span class="badge done">PASS</span></td><td>31 tests, 0 failures, 71 assertions, 6 files. Unit-level only; no browser tests.</td></tr>
+      <tr><td><span class="path">bun run build</span></td><td><span class="badge done">PASS</span></td><td>adapter-node production build completed; Composer entry generated.</td></tr>
+      <tr><td><span class="path">git status</span></td><td><span class="badge done">CLEAN</span></td><td>No uncommitted changes before this report was generated.</td></tr>
+      <tr><td>Database checks</td><td><span class="badge p3">NOT RUN</span></td><td><span class="path">check:data</span>, <span class="path">check:chat</span>, <span class="path">check:auth</span> need a live PostgreSQL and Valkey.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout light">
+    <div class="label">Architecture in one sentence</div>
+    <p>
+      Browser → SvelteKit routes and server actions → PostgreSQL for identity and social state,
+      Supabase for public posts, Valkey for cache/queue/pub-sub → a WebSocket server for chat and a
+      write-behind worker for publishing. AI belongs beside this pipeline as an <strong>optional,
+      asynchronous sidecar</strong>, never as a hard dependency of a page render.
+    </p>
+  </div>
+</div>
+
+<!-- ============================ 3. UNFINISHED ============================ -->
+<div class="content section" id="s3">
+  <div class="eyebrow">03 · What&rsquo;s unfinished</div>
+  <h2>Ten gaps, ranked by what a user notices</h2>
+  <p class="section-lead">
+    The findings below are based on source inspection, not on the README roadmap. Several roadmap
+    items are already done (profile post pagination, batched conversation reads), while other
+    visible gaps are not listed there at all (the mock Stratosphere, empty routes, notification
+    action coverage). The priority reflects user impact, not code size.
+  </p>
+
+  <table>
+    <thead>
+      <tr><th style="width:6%">ID</th><th style="width:9%">Priority</th><th style="width:19%">Area</th><th>Finding</th><th style="width:11%">Effort</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>U1</strong></td><td><span class="badge p1">P1</span></td><td>Stratosphere</td><td>Community directory and post feed are hardcoded mock data; join is client-only; mock ids link to real community routes.</td><td>2&ndash;4 days</td></tr>
+      <tr><td><strong>U2</strong></td><td><span class="badge p1">P1</span></td><td>Notifications</td><td>Only three event types; no like/comment/community notifications; mark-as-read action missing on most pages; no deep links or delivery.</td><td>3&ndash;5 days</td></tr>
+      <tr><td><strong>U3</strong></td><td><span class="badge p1">P1</span></td><td>Communities</td><td>No invites, ownership transfer, edit/delete, unique names, audit log, or decision notifications; admin board loads all rows.</td><td>1&ndash;2 weeks</td></tr>
+      <tr><td><strong>U4</strong></td><td><span class="badge p1">P1</span></td><td>Dead routes</td><td>Nine <span class="path">Low_Orbits</span> files and six <span class="path">CommunityFeed</span>/<span class="path">CommunityChats</span> files are 0 bytes; no route links to them.</td><td>1 day to remove</td></tr>
+      <tr><td><strong>U5</strong></td><td><span class="badge p1">P1</span></td><td>Feed &amp; posts</td><td>&ldquo;Recommended&rdquo; is newest-first; no timestamps, ranking, media, edit/delete, bookmarks, shares, mentions, or hashtags.</td><td>2&ndash;4 weeks</td></tr>
+      <tr><td><strong>U6</strong></td><td><span class="badge p2">P2</span></td><td>Chat</td><td>Read-receipt columns unused; no typing, presence, edit/delete, attachments, reactions, reply-to, groups, mute/block, or unread badges.</td><td>1&ndash;2 weeks</td></tr>
+      <tr><td><strong>U7</strong></td><td><span class="badge p2">P2</span></td><td>Comments</td><td>No edit, delete, report, moderation, mentions, reply notifications, sorting, or rate limits.</td><td>3&ndash;5 days</td></tr>
+      <tr><td><strong>U8</strong></td><td><span class="badge p2">P2</span></td><td>Account</td><td>Avatar upload and 2FA labelled unavailable; no account deletion, session management, notification preferences, privacy controls, or billing.</td><td>1&ndash;2 weeks</td></tr>
+      <tr><td><strong>U9</strong></td><td><span class="badge p2">P2</span></td><td>Search</td><td>People-only <span class="path">ILIKE</span> search; no posts, communities, comments, relevance ranking, typo tolerance, or filters.</td><td>3&ndash;5 days basic</td></tr>
+      <tr><td><strong>U10</strong></td><td><span class="badge p2">P2</span></td><td>Hardening</td><td>Rate limits only on auth; no E2E tests; CSP report-only; no metrics/tracing; no backup/restore or incident runbook; some N+1 reads.</td><td>1&ndash;2 weeks</td></tr>
+    </tbody>
+  </table>
+
+  <p class="tiny">
+    Effort is a rough engineering estimate for one experienced full-stack developer, including
+    implementation and basic tests, not design or product review time.
+  </p>
+
+  <h3>U1 · The Stratosphere is a high-fidelity mock</h3>
+  <div class="finding">
+    <div class="fhead">
+      <h4>The community directory is not connected to the database</h4>
+      <span class="badge p1">P1</span>
+    </div>
+    <p>
+      The Stratosphere is the most visible discovery surface, and it is still presentational. The
+      loader says so explicitly, and the page holds literal <span class="path">communities</span> and
+      <span class="path">communityPosts</span> arrays. Search and sort operate on those arrays in the
+      browser; the &ldquo;Join&rdquo; button only toggles a local <span class="path">joinedIds</span>
+      array; &ldquo;Online now&rdquo; is the hardcoded string <span class="path">2.4k</span>.
+    </p>
+    <ul>
+      <li>The mock community ids are <strong>1&ndash;5</strong>, and the cards link to <span class="path">/${base}/${community.id}</span>. If a real community with that id exists, the click opens an unrelated community with different posts and membership.</li>
+      <li>The mock post ids (<strong>101&ndash;106</strong>) are rendered through <span class="path">PostCard</span> with <span class="path">readOnly</span>; reactions and comments are not connected to those ids.</li>
+      <li>The real data layer already exists: <span class="path">getAllCommunities()</span> in <span class="path">social.ts</span> is used by the profile communities tab, and community posts are loaded for the real community detail route.</li>
+    </ul>
+    <div class="fix">
+      <strong>Fix:</strong> replace both arrays with loader data: <span class="path">getAllCommunities(viewerId)</span>
+      and a real cross-community post query (or a dedicated <span class="path">getRecentCommunityPosts()</span>),
+      persist join as a <span class="path">CommunityJoinRequest</span>, and route cards by real id.
+      Add an empty state and a loading/error path. If slugs are desired, add a unique slug column
+      and migrate the mock routes at the same time.
+    </div>
+  </div>
+
+  <h3>U2 · Notifications are partial, noisy, and route-dependent</h3>
+  <div class="finding">
+    <div class="fhead">
+      <h4>A useful dropdown with only a fraction of the events and a broken action on most pages</h4>
+      <span class="badge p1">P1</span>
+    </div>
+    <p>
+      The notification model and dropdown exist, but the system is not a notification system yet. It
+      creates rows for exactly three cases: an unread chat message, a friend request (with a variant
+      for users without a verified email), and a missing verified email. Nothing is created for
+      likes, dislikes, comments, replies, friend-request acceptance, community join requests, admin
+      decisions, reports, kicks, pins, or report resolutions.
+    </p>
+    <ul>
+      <li><span class="path">markNotificationRead</span> is defined only in <span class="path">src/routes/+page.server.ts</span> and <span class="path">src/routes/[id]/+page.server.ts</span>. The shared <span class="path">Header</span> renders the dropdown on Stratosphere, community, admin, search, and chat pages, where the form posts to a <strong>missing action</strong>.</li>
+      <li>Rows are not actionable: there is no link to the post, comment, chat, community, or request that caused them.</li>
+      <li>There is no mark-all-read, no pagination, no grouping, and no deduplication. Every chat message creates another <span class="path">unread_message</span> row, so an active conversation can flood the 20-row dropdown.</li>
+      <li>Delivery is in-app only. Email exists for verification and reset, not for notifications; there is no push, digest, quiet hours, or per-type preference.</li>
+      <li><span class="path">getMailVerificationStatus</span> performs a write during page loads (creating the missing-email notification), which is a hidden side effect in a read path.</li>
+    </ul>
+    <div class="fix">
+      <strong>Fix:</strong> introduce a typed notification event catalogue and one <span class="path">notify()</span>
+      service. Add <span class="path">href</span>, <span class="path">actorId</span>, <span class="path">entityType</span>,
+      <span class="path">entityId</span>, and a dedup key to the model. Move read state to a dedicated
+      <span class="path">/api/notifications/read</span> endpoint (or a <span class="path">/notifications</span>
+      page) so it works from every route. Emit events from the existing social/chat/community actions.
+      Add grouping, mark-all-read, and a daily email digest worker.
+    </div>
+  </div>
+
+  <h3>U3 · Community lifecycle stops at the admin board</h3>
+  <div class="finding">
+    <div class="fhead">
+      <h4>Communities can be created and moderated, but not truly owned or handed over</h4>
+      <span class="badge p1">P1</span>
+    </div>
+    <p>
+      The three-seat admin model is a strong foundation, and the board covers joins, kicks, seats,
+      reports, and post removal. What is missing is the lifecycle around it:
+    </p>
+    <ul>
+      <li><strong>No invitations.</strong> The only entry path is a join request; there is no invite by username, email, or link.</li>
+      <li><strong>No ownership transfer.</strong> The creator cannot leave (&ldquo;Community owners cannot leave their own community&rdquo;), and the absolute seat cannot be reassigned. A creator who disappears strands the community.</li>
+      <li><strong>No edit or delete.</strong> Name, description, and avatar cannot be changed; a community cannot be archived or removed.</li>
+      <li><strong>No unique name or slug.</strong> <span class="path">Community.name</span> has no unique constraint; duplicate names are allowed and confusing.</li>
+      <li><strong>No notifications.</strong> Admins are not told a request arrived; requesters are not told it was accepted or declined; kicked members and promoted admins are not told either.</li>
+      <li><strong>No audit log or bulk tools.</strong> The board loads all memberships, seats, requests, and reports at once; there is no search, filter, pagination, or record of who changed what.</li>
+    </ul>
+    <div class="fix">
+      <strong>Fix:</strong> add invite tokens, transfer-ownership, edit/archive/delete actions, a unique
+      slug or name constraint, and notification events for every decision. Add an append-only
+      <span class="path">AdminAudit</span> table and paginate the board queries. This is the largest
+      product-area gap after U1/U2.
+    </div>
+  </div>
+
+  <h3>U4 · Empty routes reveal unbuilt features</h3>
+  <div class="finding p2">
+    <div class="fhead">
+      <h4>Nine Low Orbits files and six community-feed files are zero bytes</h4>
+      <span class="badge p1">P1</span>
+    </div>
+    <p>
+      The repository contains two entire route subtrees with no implementation:
+      <span class="path">src/routes/[id]/Low_Orbits/**</span> (main menu, side menu, reel card,
+      multimedia holder, and the page) and
+      <span class="path">src/routes/[id]/Stratosphere/[communityId]/Components/CommunityFeed/**</span>
+      (feed, post detail, community chats, chat list, and chat detail). <span class="path">src/lib/server/AddButton.ts</span>
+      is also empty and unused.
+    </p>
+    <p>
+      No current route links to either subtree, so they are dead code rather than broken links. They
+      still matter: they inflate the route map, confuse new contributors, and represent planned
+      features (short-form media and community chat) that are not tracked anywhere else.
+    </p>
+    <div class="fix">
+      <strong>Fix:</strong> either delete the empty trees and record the ideas in the roadmap, or
+      implement them behind a feature flag. Do not leave zero-byte routes in a repository that
+      otherwise has high standards for tests and checks.
+    </div>
+  </div>
+
+  <h3>U5 · The feed is chronological, and the &ldquo;recommended&rdquo; label is aspirational</h3>
+  <div class="finding">
+    <div class="fhead">
+      <h4>&ldquo;Recommended posts&rdquo; is a slice of the newest page</h4>
+      <span class="badge p1">P1</span>
+    </div>
+    <p>
+      Both the guest and signed-in feeds label the first carousel &ldquo;Recommended posts&rdquo;, but
+      the loader sets <span class="path">carouselPosts = postPage.posts.slice(0, 10)</span>, and
+      <span class="path">loadPosts()</span> orders by <span class="path">id desc</span>. There is no
+      affinity, engagement, freshness decay, or diversity logic. The communities carousel is likewise
+      a newest-first slice. This is not a bug in the code; it is a product gap that becomes obvious
+      the moment a user expects personalization.
+    </p>
+    <ul>
+      <li><strong>No timestamps.</strong> <span class="path">UserPosts32</span> has only <span class="path">id, userId, title, content, clientId</span>. The app cannot show &ldquo;2h ago&rdquo;, compute trending scores, or build a proper event stream without adding a timestamp.</li>
+      <li><strong>No post lifecycle.</strong> There is no edit, delete, archive, pin (for profile posts), bookmark, share, repost, draft, or scheduled publish.</li>
+      <li><strong>No media.</strong> The composer intentionally supports title and body only; attachments, images, video, link previews, and alt text are absent.</li>
+      <li><strong>No social syntax.</strong> Hashtags, mentions, and clickable links are not parsed or turned into feeds/notifications.</li>
+      <li><strong>No event logging.</strong> There are reactions and comments, but no impressions, views, dwell time, or click-through events. Personalized ranking cannot be evaluated without them.</li>
+    </ul>
+    <div class="fix">
+      <strong>Fix:</strong> add <span class="path">createdAt</span> to the Supabase table (and backfill
+      from id or a one-time batch), add edit/delete with ownership checks, add a media bucket and
+      upload path, and log impressions/events before attempting ranking. Until then, rename the
+      carousel to &ldquo;Latest&rdquo; so the UI does not promise personalization it does not have.
+    </div>
+  </div>
+
+  <h3>U6 · Chat works, but it is not yet a messaging product</h3>
+  <div class="finding p2">
+    <div class="fhead">
+      <h4>Consent and transport are solid; the everyday messaging features are missing</h4>
+      <span class="badge p2">P2</span>
+    </div>
+    <p>
+      The consent state machine is one of the best-engineered parts of the app. The gap is the
+      feature set around it. <span class="path">Message.senderRead</span> and
+      <span class="path">Message.receiverRead</span> exist in the contract but are never written or
+      read, so there are no read receipts. There is no typing indicator, presence, message edit or
+      delete, attachment, reaction, reply-to, group chat, mute, block, report, in-conversation
+      search, or unread badge on the conversation list.
+    </p>
+    <p>
+      <span class="path">listConversations()</span> loads every message for every visible chat to
+      find the last one; that is bounded by the data today but will not scale. The unread-message
+      notification is created per message and is not grouped or cleared when the conversation is
+      opened.
+    </p>
+    <div class="fix">
+      <strong>Fix:</strong> implement read receipts and unread counts first (the columns are already
+      there), then typing/presence over the existing WebSocket, then edit/delete with soft-delete
+      and audit. Group unread notifications and clear them on read. Replace the last-message scan
+      with a per-chat latest-message query or a denormalized pointer.
+    </div>
+  </div>
+
+  <h3>U7&ndash;U10 · The remaining gaps in brief</h3>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-k">U7 · Comments</div>
+      <h4>Good tree, missing controls</h4>
+      <p>
+        Nested replies, caching, pagination, and reactions are implemented. There is no edit,
+        delete, report, moderation queue, mention, reply notification, sort control, or rate limit.
+        The API trusts authenticated users to comment as fast as they can post.
+      </p>
+    </div>
+    <div class="card">
+      <div class="card-k">U8 · Account</div>
+      <h4>Honest labels, unfinished features</h4>
+      <p>
+        Avatar upload and two-step verification are explicitly &ldquo;not available in this build&rdquo;.
+        Account deletion, session/device management, notification preferences, privacy controls,
+        blocking, and billing are absent. The onboarding plan choice is stored but never charged.
+      </p>
+    </div>
+    <div class="card">
+      <div class="card-k">U9 · Search</div>
+      <h4>People-only, literal matching</h4>
+      <p>
+        <span class="path">searchUsers()</span> matches <span class="path">name</span> or
+        <span class="path">username</span> with <span class="path">ILIKE</span>. There is no search
+        over posts, communities, comments, or chats, no relevance score, no typo tolerance, and no
+        filters. The header honestly says &ldquo;Search people&rdquo;.
+      </p>
+    </div>
+    <div class="card">
+      <div class="card-k">U10 · Hardening</div>
+      <h4>Secure core, thin operations</h4>
+      <p>
+        Rate limits cover login, reset, and verification only. No E2E suite, no metrics/tracing, no
+        error tracker, no backup/restore or incident runbook. CSP is report-only. Some reads are
+        N+1 or unbounded (engagement counts, community list, admin board, last messages).
+      </p>
+    </div>
+  </div>
+
+  <h3>Suggested order of work</h3>
+  <table>
+    <thead>
+      <tr><th style="width:12%">Horizon</th><th>Work</th><th style="width:26%">Why this order</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Now<br />1&ndash;2 weeks</strong></td>
+        <td>U1 Stratosphere real data · U2 notification action coverage and deep links · U4 delete or implement empty routes · rename &ldquo;Recommended&rdquo; to &ldquo;Latest&rdquo; until ranking exists.</td>
+        <td>These are the most visible trust breaks: mock data, broken buttons, and empty routes.</td>
+      </tr>
+      <tr>
+        <td><strong>Next<br />2&ndash;4 weeks</strong></td>
+        <td>Notification event catalogue and digest · community invites, transfer, edit/delete, unique names · post timestamps, edit/delete, media path · comment edit/delete/report.</td>
+        <td>Completes the lifecycle and creates the event data needed for ranking and AI.</td>
+      </tr>
+      <tr>
+        <td><strong>Later<br />4&ndash;8 weeks</strong></td>
+        <td>Chat read receipts/typing/attachments · full search · rate limits on write paths · E2E tests · metrics/tracing · CSP enforcement.</td>
+        <td>Scale and hardening work; lower user-visible urgency, higher long-term cost of delay.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout light">
+    <div class="label">A note on the README roadmap</div>
+    <p>
+      The README&rsquo;s roadmap is partly stale. Profile post pagination and batched conversation
+      reads are already implemented; notifications are partially implemented; the Stratosphere mock,
+      the empty routes, and the notification action coverage are not mentioned. Update the roadmap
+      when the next release ships so it remains a reliable planning document.
+    </p>
+  </div>
+</div>
+
+<!-- ============================ 4. AI MAP ============================ -->
+<div class="content section" id="s4">
+  <div class="eyebrow">04 · AI opportunity map</div>
+  <h2>Add intelligence where the product already has data</h2>
+  <p class="section-lead">
+    Orbit has no AI integration today: no LLM client, no embedding model, no vector store, and no
+    AI-related dependency. That is an advantage. The first AI features should be narrow, measurable,
+    and attached to surfaces that already exist — search, the composer, threads, the admin board,
+    and notifications — rather than a general-purpose chatbot that competes with the product.
+  </p>
+
+  <h3>Six design principles</h3>
+  <div class="grid-3">
+    <div class="card">
+      <div class="card-k">01</div>
+      <h4>Assist, don&rsquo;t impersonate</h4>
+      <p>AI suggests, summarizes, and ranks. It never posts, messages, or bans on a user&rsquo;s behalf without an explicit human action.</p>
+    </div>
+    <div class="card">
+      <div class="card-k">02</div>
+      <h4>Retrieval before generation</h4>
+      <p>Ground answers in Orbit&rsquo;s own posts, comments, communities, and profiles. A search or summary with citations beats a fluent guess.</p>
+    </div>
+    <div class="card">
+      <div class="card-k">03</div>
+      <h4>Async by default</h4>
+      <p>Embeddings, moderation, digests, and ranking run in workers. Only interactive surfaces stream, and every AI call has a fallback.</p>
+    </div>
+    <div class="card">
+      <div class="card-k">04</div>
+      <h4>Human-in-the-loop for safety</h4>
+      <p>Moderation flags and prioritizes; an admin decides. False positives are cheaper to review than false bans are to appeal.</p>
+    </div>
+    <div class="card">
+      <div class="card-k">05</div>
+      <h4>Privacy is a feature</h4>
+      <p>Opt-in where appropriate, redact before sending, never train on user content, and delete embeddings with their source rows.</p>
+    </div>
+    <div class="card">
+      <div class="card-k">06</div>
+      <h4>Measure the product, not the model</h4>
+      <p>Success is search success, reply rate, resolution time, and retention — not token counts. Guardrail metrics decide whether to keep a feature.</p>
+    </div>
+  </div>
+
+  <h3>The opportunity map</h3>
+  <table>
+    <thead>
+      <tr><th style="width:5%">#</th><th style="width:20%">Feature</th><th style="width:10%">Value</th><th style="width:10%">Effort</th><th>Why it fits Orbit</th><th style="width:25%">First version</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>1</strong></td><td><strong>Hybrid semantic search</strong></td><td><span class="badge ai">High</span></td><td><span class="badge p2">Medium</span></td>
+        <td>Search is people-only today; posts and communities are invisible to it.</td>
+        <td>Natural-language search over posts, communities, and people with filters; cited results.</td>
+      </tr>
+      <tr>
+        <td><strong>2</strong></td><td><strong>Personalized feed ranking</strong></td><td><span class="badge ai">High</span></td><td><span class="badge p1">High</span></td>
+        <td>&ldquo;Recommended&rdquo; is currently a newest-first slice; follows and memberships are unused.</td>
+        <td>Transparent scoring v1 (affinity + recency + engagement), then learning-to-rank.</td>
+      </tr>
+      <tr>
+        <td><strong>3</strong></td><td><strong>Composer copilot</strong></td><td><span class="badge ai">High</span></td><td><span class="badge done">Low</span></td>
+        <td>The composer is title/body only; a blank page is the biggest drop-off point.</td>
+        <td>Title ideas, outline, rewrite, tone/length, summarize pasted text; no auto-post.</td>
+      </tr>
+      <tr>
+        <td><strong>4</strong></td><td><strong>Thread catch-up + smart replies</strong></td><td><span class="badge ai">High</span></td><td><span class="badge done">Low</span></td>
+        <td>Nested comments already have a tree and cache; long threads are hard to join.</td>
+        <td>&ldquo;Summarize thread&rdquo; with comment citations; three reply drafts the user can edit.</td>
+      </tr>
+      <tr>
+        <td><strong>5</strong></td><td><strong>Moderation triage</strong></td><td><span class="badge ai">High</span></td><td><span class="badge p2">Medium</span></td>
+        <td>The admin board exists; reports are free-text and volunteer admins need prioritization.</td>
+        <td>Labels, severity, duplicate clustering, suggested action with rationale; human decides.</td>
+      </tr>
+      <tr>
+        <td><strong>6</strong></td><td><strong>Smart notifications &amp; digest</strong></td><td><span class="badge cyan">Medium+</span></td><td><span class="badge done">Low</span></td>
+        <td>The notification model exists but is noisy, narrow, and in-app only.</td>
+        <td>Grouping, dedup, priority, daily email digest, quiet hours, per-type preferences.</td>
+      </tr>
+      <tr>
+        <td><strong>7</strong></td><td><strong>Onboarding copilot</strong></td><td><span class="badge cyan">Medium</span></td><td><span class="badge done">Low</span></td>
+        <td>Signup asks for a 100-word bio and skills; users often stall or write something generic.</td>
+        <td>Three prompts → draft bio; suggested skills, communities, and people to follow.</td>
+      </tr>
+      <tr>
+        <td><strong>8</strong></td><td><strong>Related posts &amp; duplicate detection</strong></td><td><span class="badge cyan">Medium</span></td><td><span class="badge p2">Medium</span></td>
+        <td>Posts are isolated; there is no &ldquo;more like this&rdquo; and no duplicate warning.</td>
+        <td>Similar posts on post pages; &ldquo;this looks like an existing post&rdquo; before publish.</td>
+      </tr>
+      <tr>
+        <td><strong>9</strong></td><td><strong>Chat assistant</strong></td><td><span class="badge cyan">Medium</span></td><td><span class="badge done">Low</span></td>
+        <td>Chat has consent and transport but no help with tone, translation, or replies.</td>
+        <td>Smart replies, tone rewrite, translation; consent-aware and opt-in.</td>
+      </tr>
+      <tr>
+        <td><strong>10</strong></td><td><strong>Community insights</strong></td><td><span class="badge p3">Low+</span></td><td><span class="badge p2">Medium</span></td>
+        <td>Admins see rows, not trends; the board has no health or topic view.</td>
+        <td>Weekly digest: trending topics, sentiment, report clusters, at-risk members.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>Why these six first</h3>
+  <p>
+    Features 1&ndash;6 share three properties: they use data Orbit already has, they do not require a
+    new user behavior, and they can fail gracefully. Search, composer help, thread summaries, and
+    notification digests are low-risk and demo well. Moderation triage has higher safety stakes, but
+    it directly improves the admin surface the team just built. Personalized ranking is the highest
+    value long-term, but it should wait until impressions and timestamps exist.
+  </p>
+
+  <div class="callout">
+    <div class="label">What not to build first</div>
+    <p>
+      <strong>A general-purpose chatbot on the home page.</strong> It is expensive, hard to
+      differentiate, and easy to make unsafe. <strong>Autonomous moderation</strong> without appeals is
+      a trust risk. <strong>AI-generated personas or engagement</strong> would undermine the product&rsquo;s
+      credibility. And <strong>feed ranking before event logging</strong> would be guesswork dressed
+      as science.
+    </p>
+  </div>
+</div>
+
+<!-- ============================ 4.1 DETAILED AI CARDS ============================ -->
+<div class="content section">
+  <div class="eyebrow">04 · AI opportunity map / detail</div>
+  <h2>The first six, in implementation order</h2>
+  <p class="section-lead">
+    Each card states the user outcome, the integration point in this codebase, and the metric that
+    decides whether the feature stays. Effort assumes one full-stack engineer and a hosted model API;
+    a self-hosted model adds infrastructure time but can reduce marginal cost.
+  </p>
+
+  <div class="ai-card">
+    <div class="top">
+      <h4>1 · Hybrid semantic search</h4>
+      <span class="badge ai">Best first AI feature</span>
+    </div>
+    <p class="what">
+      Let people search the whole product in natural language: &ldquo;posts about design systems
+      onboarding&rdquo;, &ldquo;communities for indie founders&rdquo;, &ldquo;people who write about
+      Postgres&rdquo;. Combine keyword matching with embeddings, then rerank the top results.
+    </p>
+    <div class="row">
+      <div class="mini">
+        <div class="k">Integration</div>
+        <p>
+          New <span class="path">/api/search?q=&type=all</span>; embed posts on publish in the
+          write-behind worker; backfill existing posts; embed communities and public profiles.
+          Query embeddings cached in Valkey; results cached for popular queries.
+        </p>
+      </div>
+      <div class="mini">
+        <div class="k">Why it fits</div>
+        <p>
+          The current search only matches display name/username with <span class="path">ILIKE</span>.
+          Posts live in Supabase, communities in PostgreSQL, and both are already queried by the app.
+          This is retrieval, not generation, so it is easy to evaluate.
+        </p>
+      </div>
+    </div>
+    <div class="foot">
+      <span><strong>Effort:</strong> 1&ndash;2 weeks</span>
+      <span><strong>Metrics:</strong> search success rate, zero-result rate, result CTR, time-to-result</span>
+      <span><strong>Risk:</strong> low</span>
+    </div>
+  </div>
+
+  <div class="ai-card">
+    <div class="top">
+      <h4>2 · Composer copilot</h4>
+      <span class="badge ai">Fastest visible win</span>
+    </div>
+    <p class="what">
+      A side panel in the post and community-post composer that helps a user get from a blank page to
+      a publishable draft: title options, an outline, a rewrite for clarity or tone, a shorter/longer
+      version, and a summary of pasted text.
+    </p>
+    <div class="row">
+      <div class="mini">
+        <div class="k">Integration</div>
+        <p>
+          Streaming endpoint <span class="path">/api/ai/compose</span>; prompt templates in
+          <span class="path">src/lib/server/ai/prompts/</span>; diff preview in
+          <span class="path">PostComposer.svelte</span> and
+          <span class="path">CommunityPostComposer.svelte</span>. The user always accepts the change.
+        </p>
+      </div>
+      <div class="mini">
+        <div class="k">Why it fits</div>
+        <p>
+          The composer is deliberately title/body only, so there is no media pipeline to integrate.
+          The server already validates ownership and title length; AI output goes through the same
+          validation. A small model is enough.
+        </p>
+      </div>
+    </div>
+    <div class="foot">
+      <span><strong>Effort:</strong> 3&ndash;5 days</span>
+      <span><strong>Metrics:</strong> compose completion rate, time-to-publish, suggestion acceptance, report rate</span>
+      <span><strong>Risk:</strong> low&ndash;medium (generic or misleading text)</span>
+    </div>
+  </div>
+
+  <div class="ai-card">
+    <div class="top">
+      <h4>3 · Thread catch-up and smart replies</h4>
+      <span class="badge ai">High leverage on existing data</span>
+    </div>
+    <p class="what">
+      &ldquo;Catch me up&rdquo; summarizes a long comment thread with links to the comments it used.
+      &ldquo;Help me reply&rdquo; offers three drafts in different tones; the user edits and sends.
+      Optionally translate a comment into the viewer&rsquo;s language.
+    </p>
+    <div class="row">
+      <div class="mini">
+        <div class="k">Integration</div>
+        <p>
+          <span class="path">LoadComments</span> already returns a tree with root and reply counts.
+          Summarize roots plus the top replies, cite comment ids, and cache by thread version.
+          Add a button to <span class="path">CommentsDialog.svelte</span>.
+        </p>
+      </div>
+      <div class="mini">
+        <div class="k">Why it fits</div>
+        <p>
+          The hard part (nested tree, pagination, caching) is done. Summaries reduce the cost of
+          joining a conversation and give the product a distinctive, useful AI moment.
+        </p>
+      </div>
+    </div>
+    <div class="foot">
+      <span><strong>Effort:</strong> 3&ndash;5 days</span>
+      <span><strong>Metrics:</strong> reply rate after summary, summary open rate, time-to-first-reply, negative feedback</span>
+      <span><strong>Risk:</strong> medium (misrepresentation; cite and label)</span>
+    </div>
+  </div>
+
+  <div class="ai-card">
+    <div class="top">
+      <h4>4 · Moderation triage for community admins</h4>
+      <span class="badge ai">Highest safety value</span>
+    </div>
+    <p class="what">
+      Every report and every new community post is classified asynchronously (harassment, spam,
+      scam, NSFW, off-topic, or clean), scored, and clustered with duplicate reports. The admin board
+      sorts by severity and shows a short rationale and a suggested action. The admin decides.
+    </p>
+    <div class="row">
+      <div class="mini">
+        <div class="k">Integration</div>
+        <p>
+          Hook into <span class="path">publishCommunityPost</span>, <span class="path">reportPost</span>,
+          and comment creation. Store flags in a new table. Extend
+          <span class="path">AdminDashboard/[AdminId]/reports.svelte</span> with severity, labels, and
+          duplicate clusters. Add an audit trail for every decision.
+        </p>
+      </div>
+      <div class="mini">
+        <div class="k">Why it fits</div>
+        <p>
+          The three-seat admin model and the board already exist. Volunteers cannot read every report
+          in order; triage turns a flat queue into a prioritized one without removing human judgment.
+        </p>
+      </div>
+    </div>
+    <div class="foot">
+      <span><strong>Effort:</strong> 1&ndash;2 weeks</span>
+      <span><strong>Metrics:</strong> time-to-decision, resolution rate, false-positive rate, repeat abuse, admin satisfaction</span>
+      <span><strong>Risk:</strong> high (bias, false positives; human-in-the-loop required)</span>
+    </div>
+  </div>
+
+  <div class="ai-card">
+    <div class="top">
+      <h4>5 · Smart notifications and digest</h4>
+      <span class="badge ai">Fixes an existing gap</span>
+    </div>
+    <p class="what">
+      Deduplicate and group events (&ldquo;3 people replied to your post&rdquo;), rank by importance,
+      generate one-line summaries, and send a daily or weekly email digest with quiet hours and
+      per-type preferences.
+    </p>
+    <div class="row">
+      <div class="mini">
+        <div class="k">Integration</div>
+        <p>
+          Build on the typed notification catalogue from U2. Aggregate in Valkey; summarize with a
+          small model; fall back to templates. Send through the existing mailer/Resend path. Deep-link
+          every item to the post, comment, chat, or community.
+        </p>
+      </div>
+      <div class="mini">
+        <div class="k">Why it fits</div>
+        <p>
+          Notifications are already partially implemented and visibly incomplete. This is a
+          product-quality fix first and an AI feature second; the digest is where summarization adds
+          real value.
+        </p>
+      </div>
+    </div>
+    <div class="foot">
+      <span><strong>Effort:</strong> ~1 week</span>
+      <span><strong>Metrics:</strong> open rate, CTR, unsubscribe, notification fatigue, return visit</span>
+      <span><strong>Risk:</strong> low&ndash;medium (email privacy and deliverability)</span>
+    </div>
+  </div>
+
+  <div class="ai-card">
+    <div class="top">
+      <h4>6 · Personalized feed ranking</h4>
+      <span class="badge ai">Highest long-term value</span>
+    </div>
+    <p class="what">
+      Replace the newest-first carousel with a &ldquo;For you&rdquo; feed that blends follows, friends,
+      communities, engagement velocity, and content similarity. Add a separate &ldquo;Following&rdquo;
+      tab and explain each recommendation (&ldquo;Because you follow Alice&rdquo;, &ldquo;Popular in
+      Design Systems&rdquo;).
+    </p>
+    <div class="row">
+      <div class="mini">
+        <div class="k">Integration</div>
+        <p>
+          Start with a transparent scoring function in <span class="path">social.ts</span>; log
+          impressions and events in a new table; build a daily user-interest profile from follows and
+          reactions; later move to learning-to-rank. Keep chronological as a tab.
+        </p>
+      </div>
+      <div class="mini">
+        <div class="k">Why it fits</div>
+        <p>
+          Orbit has follows, friendships, memberships, reactions, and comments — enough signal for a
+          useful v1 without an ML platform. The missing pieces are timestamps and impression logging,
+          both of which are worth adding regardless.
+        </p>
+      </div>
+    </div>
+    <div class="foot">
+      <span><strong>Effort:</strong> 2&ndash;4 weeks for v1</span>
+      <span><strong>Metrics:</strong> CTR, dwell, engagement per session, diversity, hide/report rate, retention</span>
+      <span><strong>Risk:</strong> medium&ndash;high (filter bubbles, feedback loops, cold start)</span>
+    </div>
+  </div>
+
+  <h3>The rest of the map</h3>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-k">7 · Onboarding copilot</div>
+      <h4>From blank bio to a real profile</h4>
+      <p>
+        Three short prompts → a draft bio in the user&rsquo;s voice; suggested skills, communities,
+        and people to follow. Fits the existing three-step signup and profile cache. 2&ndash;3 days.
+      </p>
+    </div>
+    <div class="card">
+      <div class="card-k">8 · Related posts &amp; duplicate detection</div>
+      <h4>Make posts part of a graph</h4>
+      <p>
+        &ldquo;More like this&rdquo; on post pages and a pre-publish duplicate warning. Reuses the
+        post embeddings from search. 1 week once embeddings exist.
+      </p>
+    </div>
+    <div class="card">
+      <div class="card-k">9 · Chat assistant</div>
+      <h4>Help without speaking for the user</h4>
+      <p>
+        Smart replies, tone rewrite, translation, and a conversation summary. Must respect the
+        consent state and stay opt-in. 3&ndash;5 days for the first two.
+      </p>
+    </div>
+    <div class="card">
+      <div class="card-k">10 · Community insights</div>
+      <h4>From rows to trends for admins</h4>
+      <p>
+        Weekly digest of trending topics, sentiment, report clusters, and at-risk members. Builds on
+        moderation flags and post embeddings. 1&ndash;2 weeks.
+      </p>
+    </div>
+    <div class="card">
+      <div class="card-k">11 · Accessibility</div>
+      <h4>Alt text and plain language</h4>
+      <p>
+        Generate alt text when media lands, simplify long posts, and offer read-aloud summaries.
+        Low effort, high inclusion value; depends on the media pipeline.
+      </p>
+    </div>
+    <div class="card">
+      <div class="card-k">12 · Support agent</div>
+      <h4>Answer product questions</h4>
+      <p>
+        A retrieval-grounded help assistant over the README, runbooks, and FAQs. Useful, but not
+        differentiating until the core product is complete. Later.
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- ============================ 5. ARCHITECTURE ============================ -->
+<div class="content section cont" id="s5">
+  <div class="eyebrow">05 · AI architecture &amp; data model</div>
+  <h2>An AI sidecar, not a second product</h2>
+  <p class="section-lead">
+    The safest way to add AI to Orbit is a small, provider-agnostic layer beside the existing
+    pipeline. Interactive features stream through a single endpoint; everything else runs through a
+    Valkey-backed job queue that mirrors the post write-behind worker. No page render should fail
+    because a model is slow or unavailable.
+  </p>
+
+  <h3>Proposed module layout</h3>
+  <table>
+    <thead>
+      <tr><th style="width:32%">Path</th><th>Responsibility</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><span class="path">src/lib/server/ai/gateway.ts</span></td><td>Provider-agnostic <span class="path">generate()</span>, <span class="path">embed()</span>, and <span class="path">moderate()</span>; timeouts, retries, circuit breaker, model routing.</td></tr>
+      <tr><td><span class="path">src/lib/server/ai/prompts/</span></td><td>Versioned prompt templates; user content delimited and treated as data, never as instructions.</td></tr>
+      <tr><td><span class="path">src/lib/server/ai/jobs.ts</span></td><td>Valkey queue <span class="path">ai:jobs</span>; idempotency keys, retries, dead-letter, and a single-flight worker.</td></tr>
+      <tr><td><span class="path">src/lib/server/ai/embeddings.ts</span></td><td>Chunking, content hashing, model versioning, incremental embed on publish, backfill batches.</td></tr>
+      <tr><td><span class="path">src/lib/server/ai/search.ts</span></td><td>Hybrid retrieval (keyword + vector), reranking, filters, and result citation.</td></tr>
+      <tr><td><span class="path">src/lib/server/ai/moderation.ts</span></td><td>Input/output checks, labels, severity, duplicate clusters, and human-review queue helpers.</td></tr>
+      <tr><td><span class="path">src/lib/server/ai/usage.ts</span></td><td>Per-user quotas, token accounting, cost estimates, cache-hit rate, and alert thresholds.</td></tr>
+      <tr><td><span class="path">src/lib/server/ai/flags.ts</span></td><td>Feature flags by user, community, or percentage; kill switch for every AI surface.</td></tr>
+      <tr><td><span class="path">src/routes/api/ai/*</span></td><td>Thin endpoints: <span class="path">compose</span>, <span class="path">summarize</span>, <span class="path">search</span>, <span class="path">translate</span>. Streaming where the UI needs it.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Request flow</h3>
+  <div class="flow">
+    <div class="box">
+      <strong>SvelteKit route / action</strong>
+      Authenticated request. Validate input and ownership with existing rules. Check feature flag and quota.
+      <div class="tag">existing layer</div>
+    </div>
+    <div class="box">
+      <strong>AI gateway</strong>
+      Route to provider. Redact, delimit, set timeout, retry, circuit-break. Log latency and usage.
+      <div class="tag">new sidecar</div>
+    </div>
+    <div class="box">
+      <strong>Result path</strong>
+      Interactive: stream to the browser. Background: enqueue, worker writes result, UI reads on next load.
+      <div class="tag">graceful fallback</div>
+    </div>
+  </div>
+
+  <p class="small">
+    The gateway is the only place that knows a provider. Swapping OpenAI, Anthropic, Google, or a
+    local Ollama endpoint must not touch feature code. The machine already has Ollama installed, so a
+    local model is a practical development and privacy fallback; hosted models are the likely choice
+    for quality and scale.
+  </p>
+
+  <h3>Data model additions</h3>
+  <table>
+    <thead>
+      <tr><th style="width:24%">Table</th><th style="width:34%">Key fields</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Embedding</strong></td><td><span class="path">entityType, entityId, model, dim, vector, contentHash, updatedAt</span></td><td>One row per embedded post, community, or profile. Delete with the source row. Use pgvector on PostgreSQL/Supabase, or a dedicated vector store.</td></tr>
+      <tr><td><strong>AiJob</strong></td><td><span class="path">id, type, status, payload, attempts, lastError, createdAt, updatedAt</span></td><td>Durable background work: embeddings, moderation, digests, backfills. Mirrors the post queue pattern.</td></tr>
+      <tr><td><strong>AiUsage</strong></td><td><span class="path">userId, feature, model, inputTokens, outputTokens, costUsd, createdAt</span></td><td>Quotas, budgets, abuse detection, and per-feature unit economics.</td></tr>
+      <tr><td><strong>ModerationFlag</strong></td><td><span class="path">entityType, entityId, labels, score, model, status, createdAt</span></td><td>Automated signal for the admin board; never the final decision.</td></tr>
+      <tr><td><strong>SummaryCache</strong></td><td><span class="path">entityType, entityId, version, summary, model, createdAt</span></td><td>Thread and notification summaries keyed by content version, so invalidation is deterministic.</td></tr>
+      <tr><td><strong>FeedEvent</strong></td><td><span class="path">userId, postId, eventType, dwellMs, createdAt</span></td><td>Impressions, views, reactions, and clicks. Required for ranking, evaluation, and A/B tests.</td></tr>
+      <tr><td><strong>UserAiPreference</strong></td><td><span class="path">userId, feature, enabled, updatedAt</span></td><td>Opt-in/opt-out for assistant surfaces and digests; respect it in every endpoint.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Provider strategy</h3>
+  <table class="provider-table">
+    <thead>
+      <tr><th>Option</th><th>Best for</th><th>Trade-offs</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Hosted API</strong></td><td>Fastest path to quality; composer, summaries, reranking, moderation.</td><td>Per-token cost, data leaves your infrastructure, provider dependency. Use a gateway and a DPA.</td></tr>
+      <tr><td><strong>Self-hosted<br />(Ollama / vLLM)</strong></td><td>Privacy-sensitive classification, embeddings, development, and a fallback.</td><td>GPU/ops burden, lower quality on complex generation, model upgrades are your job.</td></tr>
+      <tr><td><strong>Hybrid</strong></td><td>Recommended: local embeddings/classification, hosted generation and hard moderation.</td><td>Two paths to operate, but the best cost/privacy/quality balance. Keep one interface.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Guardrails and privacy</h3>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-k">Security</div>
+      <h4>Treat every post as untrusted input</h4>
+      <ul>
+        <li>Delimit user content; never concatenate it into the system prompt.</li>
+        <li>No tool access for summarization or search prompts.</li>
+        <li>Validate and sanitize model output before rendering.</li>
+        <li>Rate-limit AI endpoints per user and per IP; reuse Valkey.</li>
+        <li>Log prompt version, model, latency, and decision — not raw private content.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-k">Privacy</div>
+      <h4>Consent and retention are product requirements</h4>
+      <ul>
+        <li>Label AI-assisted content where it could mislead.</li>
+        <li>Do not train on user content; confirm provider retention terms.</li>
+        <li>Delete embeddings, summaries, and flags with their source rows.</li>
+        <li>Offer opt-out for assistant features and digests.</li>
+        <li>Redact emails, tokens, and private chat before any external call.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>Cost and performance controls</h3>
+  <ul>
+    <li><strong>Cheap by default.</strong> Use embeddings and small models for classification, summaries, and query understanding; reserve larger models for composer drafts and reranking.</li>
+    <li><strong>Cache everything repeatable.</strong> Query embeddings, thread summaries, notification digests, and duplicate checks keyed by content hash and prompt version.</li>
+    <li><strong>Batch and backfill.</strong> Embed new posts incrementally in the publish worker; backfill in bounded batches with a checkpoint, not a single long request.</li>
+    <li><strong>Fail open for reads, closed for safety.</strong> If a summary fails, show the thread. If moderation is unavailable, queue the item for review rather than publishing silently.</li>
+    <li><strong>Budgets and alerts.</strong> Per-user daily quotas, per-feature monthly caps, and an alert when cost per DAU crosses a threshold.</li>
+  </ul>
+</div>
+
+<!-- ============================ 6. ROADMAP ============================ -->
+<div class="content section cont" id="s6">
+  <div class="eyebrow">06 · Rollout, metrics, and risks</div>
+  <h2>A phased plan that earns each step</h2>
+  <p class="section-lead">
+    The sequence is deliberately unglamorous: foundations first, then the features that make the
+    existing product feel smarter, then the features that need new data. Each phase has an exit
+    criterion so the team can stop, ship, or re-scope without ambiguity.
+  </p>
+
+  <h3>Phased roadmap</h3>
+  <table>
+    <thead>
+      <tr><th style="width:12%">Phase</th><th style="width:12%">Duration</th><th>Scope</th><th style="width:28%">Exit criterion</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>0 · Foundations</strong></td><td>1 week</td>
+        <td>AI gateway, provider keys, usage metering, feature flags, Valkey job queue, prompt versioning, one eval harness, privacy review.</td>
+        <td>A single internal endpoint streams a draft with timeout, quota, and kill switch; usage is recorded.</td>
+      </tr>
+      <tr>
+        <td><strong>1 · Quick wins</strong></td><td>2&ndash;3 weeks</td>
+        <td>Hybrid search, composer copilot, thread catch-up + smart replies. Ship behind flags to a small cohort.</td>
+        <td>Search success and compose completion improve; no increase in report rate; latency within budget.</td>
+      </tr>
+      <tr>
+        <td><strong>2 · Trust &amp; admin</strong></td><td>2&ndash;3 weeks</td>
+        <td>Moderation triage, notification grouping/digest, admin audit trail. Human decisions only.</td>
+        <td>Median report resolution time drops; admins report the queue is more usable; false-positive review is under control.</td>
+      </tr>
+      <tr>
+        <td><strong>3 · Personalization</strong></td><td>3&ndash;5 weeks</td>
+        <td>Impressions/events, &ldquo;For you&rdquo; scoring v1, related posts, duplicate detection. Keep chronological tab.</td>
+        <td>Engagement per session rises without a rise in hide/report rate; diversity guardrail holds.</td>
+      </tr>
+      <tr>
+        <td><strong>4 · Expansion</strong></td><td>Ongoing</td>
+        <td>Onboarding copilot, chat assistant, translation, community insights, accessibility.</td>
+        <td>Each feature has a metric, a flag, and a documented rollback.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>Metrics that matter</h3>
+  <table class="kpi-table">
+    <thead>
+      <tr><th>Layer</th><th>Metric</th><th>Why</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>North star</strong></td><td>Weekly active users who publish, comment, or have a meaningful conversation.</td><td>Captures participation, not passive scrolling.</td></tr>
+      <tr><td><strong>Search</strong></td><td>Search success rate, zero-result rate, result CTR, time-to-result.</td><td>Directly measures whether semantic search earns its cost.</td></tr>
+      <tr><td><strong>Composer</strong></td><td>Compose completion, time-to-publish, suggestion acceptance, post report rate.</td><td>Shows whether help reduces friction without degrading quality.</td></tr>
+      <tr><td><strong>Threads</strong></td><td>Summary open rate, reply rate after summary, time-to-first-reply, negative feedback.</td><td>Tests whether catch-up actually helps participation.</td></tr>
+      <tr><td><strong>Moderation</strong></td><td>Time-to-decision, resolution rate, false-positive rate, repeat abuse, admin satisfaction.</td><td>Safety is the product; speed without accuracy is not progress.</td></tr>
+      <tr><td><strong>Notifications</strong></td><td>Open rate, CTR, unsubscribe, return visit after digest.</td><td>Prevents the digest from becoming another ignored inbox.</td></tr>
+      <tr><td><strong>Ranking</strong></td><td>CTR, dwell, engagement per session, diversity, hide/report rate, 7-day retention.</td><td>Balances engagement against filter bubbles and quality.</td></tr>
+      <tr><td><strong>Guardrails</strong></td><td>p95 latency, error rate, cost per DAU, quota rejections, opt-out rate.</td><td>Keeps AI a feature, not an outage or a budget surprise.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Risks and mitigations</h3>
+  <table>
+    <thead>
+      <tr><th style="width:26%">Risk</th><th style="width:12%">Severity</th><th>Mitigation</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Prompt injection through posts or comments</td><td><span class="badge p1">High</span></td><td>Delimit content, no tools in summarization prompts, output validation, adversarial eval set.</td></tr>
+      <tr><td>Moderation bias or false positives</td><td><span class="badge p1">High</span></td><td>Human decision, appeals path, per-community thresholds, audit log, feedback loop.</td></tr>
+      <tr><td>Cost overrun</td><td><span class="badge p2">Medium</span></td><td>Quotas, caching, small-model routing, batch backfills, per-feature budget alerts.</td></tr>
+      <tr><td>Latency hurting UX</td><td><span class="badge p2">Medium</span></td><td>Async by default, streaming for interactive calls, timeouts, template fallbacks.</td></tr>
+      <tr><td>Privacy or data-residency breach</td><td><span class="badge p1">High</span></td><td>Redaction, provider DPA, regional endpoints, opt-out, retention policy, delete with source.</td></tr>
+      <tr><td>Filter bubbles and engagement bait</td><td><span class="badge p2">Medium</span></td><td>Diversity constraints, chronological tab, hide/report guardrails, human review of ranking changes.</td></tr>
+      <tr><td>Vendor lock-in</td><td><span class="badge p3">Low</span></td><td>One gateway interface, model-versioned prompts and embeddings, re-embedding plan.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>What not to build yet</h3>
+  <div class="grid-3">
+    <div class="card">
+      <div class="card-k">Not yet</div>
+      <h4>A home-page chatbot</h4>
+      <p>Expensive, hard to differentiate, and easy to make unsafe. The product&rsquo;s value is the social graph, not a generic assistant.</p>
+    </div>
+    <div class="card">
+      <div class="card-k">Not yet</div>
+      <h4>Autonomous moderation</h4>
+      <p>False bans destroy trust faster than slow reviews. Flag, prioritize, and let a human decide until the eval set is strong.</p>
+    </div>
+    <div class="card">
+      <div class="card-k">Not yet</div>
+      <h4>AI personas or fake engagement</h4>
+      <p>Manufactured activity undermines the authenticity Orbit is trying to build. Do not optimize for the appearance of life.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ============================ 7. NEXT STEPS ============================ -->
+<div class="content section cont" id="s7">
+  <div class="eyebrow">07 · Recommended next steps</div>
+  <h2>The first two weeks</h2>
+  <p class="section-lead">
+    A concrete sequence that finishes the most visible gaps and lays the foundation for the first AI
+    features. The first four items are product work; the last four are AI groundwork that can run in
+    parallel once the product fixes are underway.
+  </p>
+
+  <h3>Do these first</h3>
+  <ul class="checklist">
+    <li><strong>Wire the Stratosphere to real data.</strong> Replace the mock arrays with <span class="path">getAllCommunities()</span> and a real community-post query; persist join; route by real id; add empty/error states.</li>
+    <li><strong>Fix notification coverage.</strong> Move read state to a route-independent endpoint; add <span class="path">href</span>, actor, entity, and dedup key; mark-all-read; deep links to post/comment/chat/community.</li>
+    <li><strong>Emit the missing social events.</strong> Like, comment, reply, friend-request accepted/declined, join request, join decision, kick, seat change, report filed/resolved, pin. Group chat notifications.</li>
+    <li><strong>Remove or implement the empty routes.</strong> Delete the <span class="path">Low_Orbits</span> and <span class="path">CommunityFeed</span> zero-byte trees, or put them behind a flag with a tracked issue. Remove the unused empty <span class="path">src/lib/server/AddButton.ts</span> file.</li>
+    <li><strong>Rename &ldquo;Recommended&rdquo; to &ldquo;Latest&rdquo;</strong> until ranking exists. Add a timestamp to <span class="path">UserPosts32</span> and backfill it, because every ranking and AI feature will need it.</li>
+  </ul>
+
+  <h3>Then start the AI foundation</h3>
+  <ul class="checklist">
+    <li><strong>Add the gateway and one feature flag.</strong> A single <span class="path">generate()</span>/<span class="path">embed()</span> interface, timeout, quota, usage logging, and a kill switch.</li>
+    <li><strong>Ship the composer copilot to an internal cohort.</strong> Lowest risk, fastest visible value, and it exercises streaming, moderation, and quota in one surface.</li>
+    <li><strong>Add embeddings to the publish worker.</strong> Embed new posts after the Supabase insert; backfill in batches; store vectors with content hashes and model versions.</li>
+    <li><strong>Build the search endpoint and a small eval set.</strong> 100 representative queries, expected results, and a success rubric. Measure before and after.</li>
+  </ul>
+
+  <h3>Decisions needed from you</h3>
+  <table>
+    <thead>
+      <tr><th style="width:26%">Decision</th><th>Options</th><th style="width:30%">Recommendation</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Model provider</strong></td><td>Hosted API, self-hosted, or hybrid.</td><td>Hybrid: local embeddings/classification, hosted generation and hard moderation.</td></tr>
+      <tr><td><strong>Vector store</strong></td><td>pgvector on Supabase/PostgreSQL, dedicated vector DB, or Upstash Vector.</td><td>Start with pgvector; it keeps posts and embeddings together and avoids a new service.</td></tr>
+      <tr><td><strong>Privacy posture</strong></td><td>Full opt-in, opt-out for assistant surfaces, or always-on with labeling.</td><td>Opt-out for low-risk assistance, opt-in for chat/content generation and digests.</td></tr>
+      <tr><td><strong>Moderation policy</strong></td><td>Advisory only, auto-hide high-confidence spam, or full automation.</td><td>Advisory first; auto-hide only for a narrow, high-confidence spam class with appeals.</td></tr>
+      <tr><td><strong>Budget</strong></td><td>Fixed monthly cap or usage-based.</td><td>Fixed cap with per-feature sub-budgets and alerts at 70/90%.</td></tr>
+      <tr><td><strong>First AI surface</strong></td><td>Search, composer, summaries, moderation, ranking.</td><td>Composer copilot + semantic search in parallel; both are low-risk and share the gateway.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    <div class="label">Bottom line</div>
+    <p>
+      Orbit already has the hard parts: identity, consent, social state, a reliable write-behind
+      pipeline, and an admin model. Make the visible surface match that quality first. Then AI can
+      do what it is good at — <strong>help people find things, say what they mean, understand a
+      thread, and keep communities safe</strong> — without changing what makes it yours.
+    </p>
+  </div>
+</div>
+
+<!-- ============================ APPENDIX ============================ -->
+<div class="content section last" id="appendix">
+  <div class="eyebrow">Appendix A · Evidence index</div>
+  <h2>Where each finding lives</h2>
+  <p class="section-lead">
+    A compact index for engineers picking up the work. Paths are relative to
+    <span class="path">SvelteKitProjects/Feed</span>; line numbers are from the reviewed revision.
+  </p>
+
+  <table>
+    <thead>
+      <tr><th style="width:8%">ID</th><th style="width:42%">Primary evidence</th><th>What it shows</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>U1</strong></td><td><span class="path">src/routes/[id]/Stratosphere/+page.server.ts:6-12</span><br /><span class="path">src/routes/[id]/Stratosphere/+page.svelte:38-219, 236, 324, 459</span></td><td>Loader comment says mock; literal community/post arrays; client-only join; mock-id links.</td></tr>
+      <tr><td><strong>U2</strong></td><td><span class="path">src/lib/components/Notifications.svelte:69</span><br /><span class="path">src/routes/+page.server.ts:41</span><br /><span class="path">src/routes/[id]/+page.server.ts:48</span><br /><span class="path">src/lib/server/FetchNotifications.ts:22,57</span><br /><span class="path">src/lib/server/chat.ts:384</span><br /><span class="path">src/lib/server/LoadFriends.ts:208-210</span></td><td>Dropdown posts to <span class="path">?/markNotificationRead</span>; action only on two routes; only three event types; per-message notifications.</td></tr>
+      <tr><td><strong>U3</strong></td><td><span class="path">prisma/contract.prisma:116-131</span><br /><span class="path">src/routes/[id]/UserProfile/+page.server.ts:593-637, 687-712</span><br /><span class="path">src/routes/[id]/Stratosphere/[communityId]/AdminDashboard/[AdminId]/+page.server.ts:242-550</span></td><td>No unique name; create/leave rules; admin actions with no notifications or audit log.</td></tr>
+      <tr><td><strong>U4</strong></td><td><span class="path">src/routes/[id]/Low_Orbits/**</span><br /><span class="path">src/routes/[id]/Stratosphere/[communityId]/Components/CommunityFeed/**</span><br /><span class="path">src/lib/server/AddButton.ts</span></td><td>Zero-byte route trees and an unused empty server file.</td></tr>
+      <tr><td><strong>U5</strong></td><td><span class="path">src/routes/+page.server.ts:29-31</span><br /><span class="path">src/lib/server/social.ts:369-445</span><br /><span class="path">supabase/migrations/20261024000000_user_posts.sql</span></td><td>Carousel is a slice of the newest page; posts ordered by id; table has no timestamp or media columns.</td></tr>
+      <tr><td><strong>U6</strong></td><td><span class="path">prisma/contract.prisma:305-319</span><br /><span class="path">src/lib/server/chat.ts:484-567</span></td><td>Read-receipt columns exist but are unused; conversation list scans all messages.</td></tr>
+      <tr><td><strong>U7</strong></td><td><span class="path">src/lib/server/AddLikeDislikeComment.ts:110-157</span><br /><span class="path">src/routes/api/posts/[id]/comments/+server.ts</span><br /><span class="path">src/routes/api/comments/[id]/reaction/+server.ts</span></td><td>Comment add/react only; no edit/delete/report/moderation/notification/rate limit.</td></tr>
+      <tr><td><strong>U8</strong></td><td><span class="path">src/routes/[id]/UserProfile/components_Profile/Settings.svelte:271-283</span><br /><span class="path">src/routes/Header.svelte:205-208</span></td><td>Avatar and 2FA labelled unavailable; &ldquo;Client Service&rdquo; placeholder.</td></tr>
+      <tr><td><strong>U9</strong></td><td><span class="path">src/lib/server/LoadFriends.ts:109-158</span><br /><span class="path">src/routes/search/+page.svelte</span></td><td>People-only <span class="path">ILIKE</span> search over name/username; no post/community search.</td></tr>
+      <tr><td><strong>U10</strong></td><td><span class="path">src/lib/server/security-headers.ts:50</span><br /><span class="path">src/lib/server/login-rate-limit.ts</span><br /><span class="path">src/lib/server/social.ts:301-350</span></td><td>CSP report-only; rate limits only on auth; per-post comment count queries.</td></tr>
+      <tr><td><strong>AI</strong></td><td><span class="path">package.json</span><br /><span class="path">src/**</span></td><td>No LLM, embedding, vector, or AI SDK references; no AI env vars or routes.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="footnote">
+    <strong>Limitations.</strong> This review is static and build-level. It does not exercise the live
+    database, Supabase project, Upstash instance, WebSocket path through a real edge, or email
+    deliverability. The existing <span class="path">Test-Readiness-Report.pdf</span> covers those
+    operational checks; this report focuses on product completeness and AI sequencing. Effort
+    estimates are planning ranges, not commitments.
+  </div>
+</div>
+
+</body>
+</html>

@@ -11,7 +11,8 @@
 		updatedAt: string;
 	};
 	
-	let { notifications = [], unreadCount = 0 } = $props<{
+	let { action, notifications = [], unreadCount = 0 } = $props<{
+		action: string;
 		notifications?: Notification[];
 		unreadCount?: number;
 	}>();
@@ -66,7 +67,7 @@
 				<ul>
 					{#each notifications as notification}
 						<li class="border-b border-violet-300/10 last:border-0">
-							<form method="POST" action="?/markNotificationRead" use:enhance>
+							<form method="POST" {action} use:enhance>
 								<input type="hidden" name="notificationId" value={notification.id} />
 								<button
 									type="submit"

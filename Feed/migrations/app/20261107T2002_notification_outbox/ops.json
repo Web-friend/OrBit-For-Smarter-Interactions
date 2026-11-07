@@ -1,0 +1,80 @@
+[
+  {
+    "id": "table.NotificationOutbox",
+    "label": "Create table \"NotificationOutbox\"",
+    "summary": "Creates table \"NotificationOutbox\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "NotificationOutbox"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"NotificationOutbox\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"NotificationOutbox\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"NotificationOutbox\"",
+        "sql": "CREATE TABLE \"public\".\"NotificationOutbox\" (\n  \"aggregateId\" text NOT NULL,\n  \"aggregateType\" text NOT NULL,\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"eventType\" text NOT NULL,\n  \"id\" text NOT NULL,\n  \"payload\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"NotificationOutbox\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"NotificationOutbox\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.NotificationOutbox.NotificationOutbox_createdAt_idx_9575dbd7",
+    "label": "Create index \"NotificationOutbox_createdAt_idx_9575dbd7\" on \"NotificationOutbox\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "NotificationOutbox_createdAt_idx_9575dbd7",
+        "table": "NotificationOutbox"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"NotificationOutbox_createdAt_idx_9575dbd7\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"NotificationOutbox_createdAt_idx_9575dbd7\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"NotificationOutbox_createdAt_idx_9575dbd7\"",
+        "sql": "CREATE INDEX \"NotificationOutbox_createdAt_idx_9575dbd7\" ON \"public\".\"NotificationOutbox\" (\"createdAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"NotificationOutbox_createdAt_idx_9575dbd7\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"NotificationOutbox_createdAt_idx_9575dbd7\""
+        ]
+      }
+    ]
+  }
+]

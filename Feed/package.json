@@ -35,9 +35,17 @@
     "ws:check": "bun run scripts/check-ws.ts",
     "skills:sync": "prisma skills sync || exit 0",
     "postinstall": "prisma skills sync || exit 0",
-    "test": "bun test"
+    "test": "bun test src",
+    "test:unit": "bun test src",
+    "test:api": "playwright test --project=api",
+    "test:e2e": "playwright test --project=chromium",
+    "test:playwright": "playwright test",
+    "test:all": "bun run check && bun run test:unit && bun run test:playwright",
+    "test:ui": "playwright test --ui",
+    "test:report": "playwright show-report"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.0",
     "@prisma/dev": "0.25.2",
     "@skeletonlabs/skeleton": "^5.0.1",
     "@skeletonlabs/skeleton-svelte": "^5.0.1",

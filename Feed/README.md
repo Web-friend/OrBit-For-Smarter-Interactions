@@ -95,9 +95,9 @@ Three stores, three jobs, no ambiguity about which one is the truth:
 
 | Store | Owns | Notes |
 | --- | --- | --- |
-| **PostgreSQL** | Users, profiles, follows, friend requests, communities, memberships, chats, messages, verification tokens | The relational source of truth. Accessed through Prisma 8's typed ORM. |
+| **PostgreSQL** | Users, profiles, follows, friend requests, communities, memberships, chats, messages, verification tokens, notification inbox and outbox | The relational source of truth. Inbox rows and their outbox events are committed together through Prisma 8's typed ORM. |
 | **Supabase** | Published posts in `public."UserPosts32"` | A separate public content store with row-level security: the publishable key can read, the server secret key writes. |
-| **Valkey** | Profile and chat caches, rate-limit counters, reset tokens, the publish queue, pub/sub fan-out | Ephemeral by design. Every cache miss falls back to PostgreSQL; anything stored only here is transient and can be rebuilt. |
+| **Valkey** | Profile and chat caches, rate-limit counters, reset tokens, the publish queue, pub/sub fan-out, Debezium notification stream | Cache data is rebuildable. The notification event stream uses the local Valkey AOF volume; PostgreSQL remains the source of truth. |
 
 The request pipeline is deliberately small. `src/hooks.server.ts` builds the Supabase client and the Valkey handle, loads the iron-session cookie into `locals`, **locks the session identity** so no route can rewrite it, resolves the request, and applies the browser-hardening headers on the way out.
 
@@ -110,6 +110,7 @@ The request pipeline is deliberately small. `src/hooks.server.ts` builds the Sup
 | Runtime | Bun 1.4.1 locally and in Docker; Node 20+ supported by the adapter |
 | Data | Prisma 8 (ORM + Composer, currently a release candidate), PostgreSQL 17 |
 | Cache and messaging | Valkey 8 locally, Upstash in the hosted environment, via `iovalkey` |
+| Change data capture | Debezium Server 3.7, PostgreSQL outbox to a persistent Valkey Stream (opt-in in local Compose) |
 | Public posts | Supabase (`@supabase/supabase-js`) with RLS |
 | Sessions | `iron-session` — encrypted, HttpOnly, `SameSite=Lax`, 7 days |
 | Passwords | PBKDF2-SHA256, 310,000 iterations, per-user salt |
@@ -161,6 +162,14 @@ The compose file starts PostgreSQL on **5433** (not 5432) and Valkey on **6379**
 DATABASE_URL=postgresql://feed:feed_dev_password@localhost:5433/feed
 VALKEY_URL=redis://localhost:6379
 ```
+
+To run notification change capture locally after applying the schema, start the optional Debezium service:
+
+```bash
+podman compose --profile notifications up -d notification-cdc
+```
+
+The connector captures only `NotificationOutbox`, then writes events and its resume offsets to the persistent Valkey volume. It does not infer user notifications from arbitrary table updates. The production connector must use a dedicated PostgreSQL replication role and a persistent Valkey endpoint.
 
 Apply the schema and create the deterministic test accounts:
 
@@ -378,10 +387,22 @@ The CSP is report-only until the inline SvelteKit bootstrap is covered by a nonc
 ## Testing and quality gates
 
 ```bash
-bun run check      # 0 type errors expected
-bun test           # 31 unit tests across 6 files
-bun run build      # production build
+bun run check          # Svelte and TypeScript checks
+bun run test:unit      # fast pure-function tests with Bun
+bun run test:api       # HTTP integration checks with Playwright
+bun run test:e2e       # Chromium browser flows with Playwright
+bun run test:playwright # all Playwright projects
+bun run test:all       # checks, unit tests, API tests, and browser tests
+bun run build          # production build
 ```
+
+Install the browser once before running Playwright locally:
+
+```bash
+bunx playwright install chromium
+```
+
+The test pyramid uses Bun for isolated unit tests and Playwright for HTTP integration and real-browser E2E tests. Playwright starts a test-mode Vite server on port `4173`; its E2E coverage exercises the signup wizard but deliberately stops before account creation, so it does not need a database, mail service, or Turnstile credentials. CI supplies a disposable Valkey service and test-only environment values. `bun run test:ui` opens Playwright's interactive runner, and `bun run test:report` opens the last HTML report.
 
 Database-backed checks:
 
@@ -393,7 +414,7 @@ bun run check:auth   # login limits, reset tokens, single use
 
 `check:chat` creates disposable rows and removes them in a `finally` block. `check:auth` uses unique throwaway IPs and email addresses whose Valkey keys expire on their own; point it at a local Valkey, not the deployment's Upstash database. Neither check modifies existing data.
 
-CI runs type checking, unit tests and the production build on every push and pull request. Browser-level end-to-end tests are not wired up yet — see the [roadmap](#roadmap).
+CI runs type checking, unit tests, API integration checks, Chromium E2E tests, and the production build on every push and pull request. Playwright traces, screenshots, and the HTML report are uploaded when a run fails.
 
 ## Deployment
 
@@ -479,7 +500,7 @@ The product is test-ready. These are the known gaps, roughly in priority order:
 - **Enforce the CSP** after reviewing report-only violations; remove `'unsafe-inline'` once the bootstrap has a nonce.
 - **Pagination for profile posts** and batched reads for the conversation list (the current list issues per-conversation queries).
 - **Community invitations, ownership transfer and role moderation**; duplicate names are still allowed.
-- **Notifications** — inbox UI, read state and delivery are not implemented yet.
+- **Notifications** — the inbox UI and read state are implemented, with notifications for friend requests and unread messages. Broader event coverage and delivery channels remain to be built out.
 - **Billing** — the onboarding plan choice is stored but no payment flow exists.
 - **Backup, restore and incident runbooks** for the two data stores.
 

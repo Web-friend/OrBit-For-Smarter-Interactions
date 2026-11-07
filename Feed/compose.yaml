@@ -19,6 +19,7 @@ services:
 
   postgres:
     image: docker.io/library/postgres:17-alpine
+    command: ["postgres", "-c", "wal_level=logical"]
     environment:
       POSTGRES_DB: feed
       POSTGRES_USER: feed
@@ -32,6 +33,17 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+
+  notification-cdc:
+    image: quay.io/debezium/server:3.7.1.Final
+    profiles: ["notifications"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+    volumes:
+      - ./debezium/notifications.properties:/debezium/conf/application.properties:ro
 
 volumes:
   postgres-data:

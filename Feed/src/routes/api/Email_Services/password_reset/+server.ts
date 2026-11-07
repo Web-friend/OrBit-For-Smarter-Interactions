@@ -3,7 +3,6 @@ import { dev } from '$app/environment';
 import { env } from '$env/dynamic/private';
 import { ImapFlow } from 'imapflow';
 import { render } from 'svelte/server';
-import { getViewerId } from '$lib/server/session';
 import PasswordResetMail from './mail.svelte';
 
 /**
@@ -14,16 +13,14 @@ import PasswordResetMail from './mail.svelte';
  *  - the default response lists the newest messages in the configured Gmail
  *    inbox, which is how a developer reads the code that was just sent.
  *
- * Both expose private mail, so outside development they require a signed-in
- * account and return a 404 for everyone else.
+ * These tools expose private mail, so they are unavailable outside development.
  */
-function guard(locals: App.Locals): void {
-	if (dev) return;
-	if (getViewerId(locals) === null) error(404, 'Not found');
+function guard(): void {
+	if (!dev) error(404, 'Not found');
 }
 
-export async function GET({ url, locals }) {
-	guard(locals);
+export async function GET({ url }) {
+	guard();
 
 	if (url.searchParams.get('preview') === '1') {
 		const { body } = render(PasswordResetMail, {

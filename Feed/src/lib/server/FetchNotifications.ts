@@ -1,6 +1,12 @@
 import { connectDatabase, db } from '$lib/server/db';
 import { listVerifiedEmails } from './email-verification';
 
+export type NotificationType =
+	| 'no_verified_email'
+	| 'friend_request_no_email'
+	| 'friend_request'
+	| 'unread_message';
+
 export async function getUserNotifications(userId: number) {
 	await connectDatabase();
 
@@ -19,13 +25,23 @@ export async function getUserNotifications(userId: number) {
 	return { notifications, unreadCount: unreadCount.total };
 }
 
-export async function createNotification(userId: number, type: string, message: string) {
+export async function createNotification(userId: number, type: NotificationType, message: string) {
 	await connectDatabase();
 
-	return await db.orm.public.Notification.create({
-		userId,
-		type,
-		message
+	return db.transaction(async (tx) => {
+		const notification = await tx.orm.public.Notification.create({ userId, type, message });
+		await tx.orm.public.NotificationOutbox.create({
+			aggregateType: 'notification',
+			aggregateId: String(userId),
+			eventType: type,
+			payload: JSON.stringify({
+				notificationId: notification.id,
+				userId,
+				type,
+				message
+			})
+		});
+		return notification;
 	});
 }
 

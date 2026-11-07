@@ -142,7 +142,11 @@
 					</svg>
 				</button>
 			{:else}
-				<Notifications notifications={data.notifications ?? []} unreadCount={data.unreadCount ?? 0} />
+				<Notifications
+					action={`/${data.userId}?/markNotificationRead`}
+					notifications={data.notifications ?? []}
+					unreadCount={data.unreadCount ?? 0}
+				/>
 			{/if}
 
 			{#if dev}

@@ -56,6 +56,10 @@
       "model": "Notification",
       "namespace": "public"
     },
+    "NotificationOutbox": {
+      "model": "NotificationOutbox",
+      "namespace": "public"
+    },
     "Post": {
       "model": "Post",
       "namespace": "public"
@@ -1760,6 +1764,77 @@
               },
               "namespaceId": "public",
               "table": "Notification"
+            }
+          },
+          "NotificationOutbox": {
+            "fields": {
+              "aggregateId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "aggregateType": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "eventType": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "payload": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {},
+            "storage": {
+              "fields": {
+                "aggregateId": {
+                  "column": "aggregateId"
+                },
+                "aggregateType": {
+                  "column": "aggregateType"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "eventType": {
+                  "column": "eventType"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "payload": {
+                  "column": "payload"
+                }
+              },
+              "namespaceId": "public",
+              "table": "NotificationOutbox"
             }
           },
           "Post": {
@@ -4055,6 +4130,61 @@
               },
               "uniques": []
             },
+            "NotificationOutbox": {
+              "columns": {
+                "aggregateId": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "aggregateType": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "eventType": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "payload": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [
+                {
+                  "columns": [
+                    "createdAt"
+                  ],
+                  "name": "NotificationOutbox_createdAt_idx_9575dbd7",
+                  "prefix": "NotificationOutbox_createdAt_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
             "Post": {
               "columns": {
                 "authorId": {
@@ -4550,10 +4680,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "6fe1fcae2702471cc44a7156286f5ccc754b6417a4c44f78e2b166f6c154429f"
+    "storageHash": "7464e4ca61348f9453e6c8bb572080ed6981409a2ddfa9639ee591264c8ac54c"
   },
   "execution": {
-    "executionHash": "8216e700b9df84a788a5ce932810c02c36c1420f96d48dc3a694bbe37ce079c5",
+    "executionHash": "754955c2b2279a2a9246e59c58bd716154e5720cea7e897b69aeca59023b15a1",
     "mutations": {
       "defaults": [
         {
@@ -4749,6 +4879,17 @@
             "column": "updatedAt",
             "namespace": "public",
             "table": "Notification"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "column": "id",
+            "namespace": "public",
+            "table": "NotificationOutbox"
           }
         },
         {
