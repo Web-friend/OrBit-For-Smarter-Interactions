@@ -34,9 +34,9 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'16860396ed79954b9e0599fe2310864b2258a2ceed3e42356cfe3020cca9113a'>;
+  StorageHashBase<'d76785bd93c790ca68faba20445ff6b9b8fcb77eb0563e4759c4599fa1f061b2'>;
 export type ExecutionHash =
-  ExecutionHashBase<'754955c2b2279a2a9246e59c58bd716154e5720cea7e897b69aeca59023b15a1'>;
+  ExecutionHashBase<'e2a2f37888fd3565427e854f6f05011d297c5a5567666c3ffc77d9db95bad41a'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -309,6 +309,15 @@ export type FieldOutputTypes = {
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly userId: CodecTypes['pg/int4@1']['output'];
     };
+    readonly CommunityModerationPolicy: {
+      readonly communityId: CodecTypes['pg/int4@1']['output'];
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly enabled: CodecTypes['pg/bool@1']['output'];
+      readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly mode: CodecTypes['pg/text@1']['output'];
+      readonly rulesText: CodecTypes['pg/text@1']['output'];
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    };
     readonly CommunityPost: {
       readonly authorId: CodecTypes['pg/int4@1']['output'];
       readonly communityId: CodecTypes['pg/int4@1']['output'];
@@ -495,6 +504,15 @@ export type FieldInputTypes = {
       readonly role: 'member' | 'moderator' | 'admin' | 'owner';
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly userId: CodecTypes['pg/int4@1']['input'];
+    };
+    readonly CommunityModerationPolicy: {
+      readonly communityId: CodecTypes['pg/int4@1']['input'];
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly enabled: CodecTypes['pg/bool@1']['input'];
+      readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly mode: CodecTypes['pg/text@1']['input'];
+      readonly rulesText: CodecTypes['pg/text@1']['input'];
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
     };
     readonly CommunityPost: {
       readonly authorId: CodecTypes['pg/int4@1']['input'];
@@ -683,6 +701,15 @@ export type StorageColumnTypes = {
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly userId: CodecTypes['pg/int4@1']['output'];
     };
+    readonly CommunityModerationPolicy: {
+      readonly communityId: CodecTypes['pg/int4@1']['output'];
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly enabled: CodecTypes['pg/bool@1']['output'];
+      readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly mode: CodecTypes['pg/text@1']['output'];
+      readonly rulesText: CodecTypes['pg/text@1']['output'];
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    };
     readonly CommunityPost: {
       readonly authorId: CodecTypes['pg/int4@1']['output'];
       readonly communityId: CodecTypes['pg/int4@1']['output'];
@@ -869,6 +896,15 @@ export type StorageColumnInputTypes = {
       readonly role: 'member' | 'moderator' | 'admin' | 'owner';
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly userId: CodecTypes['pg/int4@1']['input'];
+    };
+    readonly CommunityModerationPolicy: {
+      readonly communityId: CodecTypes['pg/int4@1']['input'];
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly enabled: CodecTypes['pg/bool@1']['input'];
+      readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly mode: CodecTypes['pg/text@1']['input'];
+      readonly rulesText: CodecTypes['pg/text@1']['input'];
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
     };
     readonly CommunityPost: {
       readonly authorId: CodecTypes['pg/int4@1']['input'];
@@ -1060,10 +1096,17 @@ export namespace Models {
     creator: public_User;
     joinRequests: public_CommunityJoinRequest[];
     memberships: public_CommunityMembership[];
+    moderationPolicy: public_CommunityModerationPolicy | null;
     posts: public_CommunityPost[];
     reports: public_CommunityReport[];
     readonly [RelationKeys]?:
-      'admins' | 'creator' | 'joinRequests' | 'memberships' | 'posts' | 'reports';
+      | 'admins'
+      | 'creator'
+      | 'joinRequests'
+      | 'memberships'
+      | 'moderationPolicy'
+      | 'posts'
+      | 'reports';
   };
   export type public_CommunityJoinRequest = {
     communityId: CodecTypes['pg/int4@1']['output'];
@@ -1086,6 +1129,17 @@ export namespace Models {
     community: public_Community;
     user: public_User;
     readonly [RelationKeys]?: 'community' | 'user';
+  };
+  export type public_CommunityModerationPolicy = {
+    communityId: CodecTypes['pg/int4@1']['output'];
+    createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    enabled: CodecTypes['pg/bool@1']['output'];
+    id: CodecTypes['pg/int4@1']['output'];
+    mode: CodecTypes['pg/text@1']['output'];
+    rulesText: CodecTypes['pg/text@1']['output'];
+    updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    community: public_Community;
+    readonly [RelationKeys]?: 'community';
   };
   export type public_CommunityPost = {
     authorId: CodecTypes['pg/int4@1']['output'];
@@ -1300,6 +1354,7 @@ export declare const models: {
     Community: Models.public_Community;
     CommunityJoinRequest: Models.public_CommunityJoinRequest;
     CommunityMembership: Models.public_CommunityMembership;
+    CommunityModerationPolicy: Models.public_CommunityModerationPolicy;
     CommunityPost: Models.public_CommunityPost;
     CommunityReport: Models.public_CommunityReport;
     Follow: Models.public_Follow;
@@ -1923,6 +1978,79 @@ type ContractBase = Omit<
                   readonly source: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'CommunityMembership';
+                    readonly columns: readonly ['communityId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Community';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly CommunityModerationPolicy: {
+              columns: {
+                readonly communityId: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                };
+                readonly createdAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                };
+                readonly enabled: {
+                  readonly nativeType: 'bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
+                };
+                readonly id: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                };
+                readonly mode: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'review'>;
+                  };
+                };
+                readonly rulesText: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', ''>;
+                  };
+                };
+                readonly updatedAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['communityId'] }];
+              indexes: readonly [];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'CommunityModerationPolicy';
                     readonly columns: readonly ['communityId'];
                   };
                   readonly target: {
@@ -3044,6 +3172,10 @@ type ContractBase = Omit<
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'CommunityMembership';
     };
+    readonly CommunityModerationPolicy: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'CommunityModerationPolicy';
+    };
     readonly CommunityPost: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'CommunityPost';
@@ -3498,6 +3630,18 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['communityId'];
                 };
               };
+              readonly moderationPolicy: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'CommunityModerationPolicy';
+                };
+                readonly cardinality: '1:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['communityId'];
+                };
+              };
               readonly posts: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -3669,6 +3813,71 @@ type ContractBase = Omit<
                 readonly role: { readonly column: 'role' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
                 readonly userId: { readonly column: 'userId' };
+              };
+            };
+          };
+          readonly CommunityModerationPolicy: {
+            readonly fields: {
+              readonly communityId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly enabled: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly mode: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly rulesText: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+            };
+            readonly relations: {
+              readonly community: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Community';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['communityId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'CommunityModerationPolicy';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly communityId: { readonly column: 'communityId' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly enabled: { readonly column: 'enabled' };
+                readonly id: { readonly column: 'id' };
+                readonly mode: { readonly column: 'mode' };
+                readonly rulesText: { readonly column: 'rulesText' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
               };
             };
           };
@@ -4940,6 +5149,15 @@ type ContractBase = Omit<
             readonly column: 'updatedAt';
             readonly namespace: 'public';
             readonly table: 'CommunityMembership';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'timestampNow'; readonly kind: 'generator' };
+          readonly onUpdate: { readonly id: 'timestampNow'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly column: 'updatedAt';
+            readonly namespace: 'public';
+            readonly table: 'CommunityModerationPolicy';
           };
         },
         {

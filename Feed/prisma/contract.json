@@ -32,6 +32,10 @@
       "model": "CommunityMembership",
       "namespace": "public"
     },
+    "CommunityModerationPolicy": {
+      "model": "CommunityModerationPolicy",
+      "namespace": "public"
+    },
     "CommunityPost": {
       "model": "CommunityPost",
       "namespace": "public"
@@ -769,6 +773,22 @@
                   "namespace": "public"
                 }
               },
+              "moderationPolicy": {
+                "cardinality": "1:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "communityId"
+                  ]
+                },
+                "to": {
+                  "model": "CommunityModerationPolicy",
+                  "namespace": "public"
+                }
+              },
               "posts": {
                 "cardinality": "1:N",
                 "on": {
@@ -1037,6 +1057,104 @@
               },
               "namespaceId": "public",
               "table": "CommunityMembership"
+            }
+          },
+          "CommunityModerationPolicy": {
+            "fields": {
+              "communityId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "enabled": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "mode": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "rulesText": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "community": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "communityId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Community",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "communityId": {
+                  "column": "communityId"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "enabled": {
+                  "column": "enabled"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "mode": {
+                  "column": "mode"
+                },
+                "rulesText": {
+                  "column": "rulesText"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                }
+              },
+              "namespaceId": "public",
+              "table": "CommunityModerationPolicy"
             }
           },
           "CommunityPost": {
@@ -3626,6 +3744,97 @@
                 }
               ]
             },
+            "CommunityModerationPolicy": {
+              "columns": {
+                "communityId": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "enabled": {
+                  "codecId": "pg/bool@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nativeType": "bool",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "mode": {
+                  "codecId": "pg/text@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": "review"
+                  },
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "rulesText": {
+                  "codecId": "pg/text@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": ""
+                  },
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "communityId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "CommunityModerationPolicy"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Community"
+                  }
+                }
+              ],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "communityId"
+                  ]
+                }
+              ]
+            },
             "CommunityPost": {
               "columns": {
                 "authorId": {
@@ -4482,8 +4691,8 @@
                   "prefix": "profile_image_max_bytes"
                 },
                 {
-                  "expression": "mediaType IN ('image/jpeg', 'image/png', 'image/webp')",
-                  "name": "profile_image_media_type_74fcf4aa",
+                  "expression": "\"mediaType\" IN ('image/jpeg', 'image/png', 'image/webp')",
+                  "name": "profile_image_media_type_e0c1fdde",
                   "prefix": "profile_image_media_type"
                 }
               ],
@@ -5025,10 +5234,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "16860396ed79954b9e0599fe2310864b2258a2ceed3e42356cfe3020cca9113a"
+    "storageHash": "d76785bd93c790ca68faba20445ff6b9b8fcb77eb0563e4759c4599fa1f061b2"
   },
   "execution": {
-    "executionHash": "754955c2b2279a2a9246e59c58bd716154e5720cea7e897b69aeca59023b15a1",
+    "executionHash": "e2a2f37888fd3565427e854f6f05011d297c5a5567666c3ffc77d9db95bad41a",
     "mutations": {
       "defaults": [
         {
@@ -5134,6 +5343,21 @@
             "column": "updatedAt",
             "namespace": "public",
             "table": "CommunityMembership"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator"
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator"
+          },
+          "ref": {
+            "column": "updatedAt",
+            "namespace": "public",
+            "table": "CommunityModerationPolicy"
           }
         },
         {

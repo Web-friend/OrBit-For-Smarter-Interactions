@@ -47,6 +47,7 @@
 	);
 
 	const isOwner = $derived(viewerRole === 'owner');
+	const aiModerationHref = $derived(adminBoardHref ? `${adminBoardHref}#ai-moderation` : null);
 
 	/** The counts the board entry shows when there is anything to show. */
 	const boardBadge = $derived(adminPendingJoinRequests + adminOpenReports);
@@ -76,6 +77,12 @@
 			{/if}
 
 			{#if adminBoardHref}
+				<a
+					href={aiModerationHref}
+					class="inline-flex h-10 items-center gap-2 rounded-xl border border-emerald-300/25 bg-emerald-400/10 px-4 text-sm font-semibold text-emerald-100 shadow-[0_0_18px_rgba(16,185,129,0.12)] transition hover:border-emerald-200/50 hover:bg-emerald-300/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
+				>
+					AI moderation
+				</a>
 				<a
 					href={adminBoardHref}
 					class="inline-flex h-10 items-center gap-2 rounded-xl border border-violet-300/25 bg-violet-400/10 px-4 text-sm font-semibold text-violet-100 shadow-[0_0_18px_rgba(167,139,250,0.12)] transition hover:border-violet-200/50 hover:bg-violet-300/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300"

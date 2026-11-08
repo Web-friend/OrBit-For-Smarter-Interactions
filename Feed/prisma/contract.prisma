@@ -45,7 +45,7 @@ model ProfileImage {
   mediaType String
 
   @@check(expression: "octet_length(data) <= 5000000", name: "profile_image_max_bytes")
-  @@check(expression: "mediaType IN ('image/jpeg', 'image/png', 'image/webp')", name: "profile_image_media_type")
+  @@check(expression: "\"mediaType\" IN ('image/jpeg', 'image/png', 'image/webp')", name: "profile_image_media_type")
 }
 
 model TwoFactorRecoveryCode {
@@ -150,10 +150,22 @@ model Community {
   admins        Admin[]                @relation("CommunityAdmins")
   joinRequests  CommunityJoinRequest[] @relation("CommunityJoinRequests")
   reports       CommunityReport[]      @relation("CommunityReports")
+  moderationPolicy CommunityModerationPolicy?
   createdAt   TimestamptzString     @default(now())
   updatedAt   temporal.updatedAtString()
 
   @@index([creatorId])
+}
+
+model CommunityModerationPolicy {
+  id          Int       @id @default(autoincrement())
+  community   Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  communityId Int       @unique
+  enabled     Boolean   @default(false)
+  mode        String    @default("review")
+  rulesText   String    @default("")
+  createdAt   TimestamptzString @default(now())
+  updatedAt   temporal.updatedAtString()
 }
 
 model CommunityMembership {

@@ -30,7 +30,7 @@
 			'You look in at the people of the community. Your own posts can be pinned from the community feed as super posts.'
 	};
 
-	let { data }: PageProps = $props();
+	let { data, form }: PageProps = $props();
 
 	const base = $derived(`/${data.userId}/Stratosphere`);
 	const communityHref = $derived(`${base}/${data.community.id}`);
@@ -43,6 +43,7 @@
 
 	/** The requests section is for watching; only the absolute seat answers. */
 	const mayWatchRequests = $derived(data.viewerMode !== 'view_only');
+
 </script>
 
 <svelte:head>
@@ -110,6 +111,77 @@
 					</a>
 				</div>
 			</div>
+		</section>
+
+		<section
+			id="ai-moderation"
+			aria-labelledby="ai-moderation-heading"
+			class="rounded-2xl border border-emerald-400/15 bg-emerald-400/[0.04] p-5 shadow-[0_12px_36px_rgba(2,6,23,0.35)] sm:p-6"
+		>
+			<div class="mb-4 flex flex-wrap items-center justify-between gap-2 px-1">
+				<div>
+					<p class="text-[11px] font-semibold uppercase tracking-[0.16em] text-emerald-300/75">
+						AI moderation
+					</p>
+					<h2 id="ai-moderation-heading" class="text-lg font-semibold tracking-tight text-slate-100">
+						Community guidance rules
+					</h2>
+				</div>
+				<span class="rounded-full border border-emerald-300/20 bg-emerald-300/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-100">
+					Laya zero-shot
+				</span>
+			</div>
+
+			<form method="POST" action="?/saveModerationPolicy" class="grid gap-4 lg:grid-cols-[1.6fr_0.9fr]">
+				<div class="space-y-3">
+					<label class="flex flex-col gap-2 text-sm text-slate-300">
+						<span class="font-medium text-slate-200">Admin rules</span>
+						<textarea
+							name="rulesText"
+							rows="6"
+							maxlength="4000"
+							readonly={!data.mayConfigureModerationPolicy}
+							class="w-full rounded-xl border border-white/10 bg-slate-950/70 px-3 py-3 text-sm text-slate-100 outline-none transition focus:border-emerald-300/40 focus:ring-2 focus:ring-emerald-400/20"
+						>{data.moderationPolicy.rulesText}</textarea>
+					</label>
+					<div class="flex flex-wrap gap-3">
+						<label class="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 py-2 text-xs font-medium text-slate-200">
+							<input type="checkbox" name="enabled" checked={data.moderationPolicy.enabled} disabled={!data.mayConfigureModerationPolicy} class="accent-emerald-400" />
+							Enable AI review
+						</label>
+						<label class="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 py-2 text-xs font-medium text-slate-200">
+							<input type="radio" name="mode" value="review" checked={data.moderationPolicy.mode === 'review'} disabled={!data.mayConfigureModerationPolicy} class="accent-emerald-400" />
+							Flag for review
+						</label>
+						<label class="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 py-2 text-xs font-medium text-slate-200">
+							<input type="radio" name="mode" value="auto" checked={data.moderationPolicy.mode === 'auto'} disabled={!data.mayConfigureModerationPolicy} class="accent-emerald-400" />
+							Auto-block if violated
+						</label>
+					</div>
+				</div>
+
+				<div class="space-y-3 rounded-2xl border border-white/10 bg-slate-950/55 p-4">
+					<h3 class="text-sm font-semibold uppercase tracking-[0.14em] text-slate-400">Verification flow</h3>
+					<ul class="space-y-2 text-sm text-slate-300">
+						<li>• Post content is checked against the rule set.</li>
+						<li>• The model returns a pass / flag / review verdict.</li>
+						<li>• Admins can review the flagged batch in one place.</li>
+					</ul>
+					{#if data.mayConfigureModerationPolicy}
+						<button
+							type="submit"
+							class="mt-2 inline-flex h-10 items-center justify-center rounded-xl border border-emerald-300/30 bg-emerald-400/10 px-4 text-sm font-semibold text-emerald-100 transition hover:border-emerald-200/60 hover:bg-emerald-300/15"
+						>
+							Save policy
+						</button>
+					{:else}
+						<p class="text-xs text-slate-400">Only the absolute admin can change this policy.</p>
+					{/if}
+					{#if form && 'message' in form}
+						<p class="text-xs text-slate-300" role="status">{form.message}</p>
+					{/if}
+				</div>
+			</form>
 		</section>
 
 		{#if mayWatchRequests}

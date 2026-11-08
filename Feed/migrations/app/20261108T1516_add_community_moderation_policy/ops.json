@@ -1,0 +1,209 @@
+[
+  {
+    "id": "dropCheckConstraint.ProfileImage.profile_image_media_type_74fcf4aa",
+    "label": "Drop check constraint \"profile_image_media_type_74fcf4aa\" on \"ProfileImage\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "profile_image_media_type_74fcf4aa",
+        "table": "ProfileImage"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"profile_image_media_type_74fcf4aa\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "profile_image_media_type_74fcf4aa",
+          "public",
+          "\"public\".\"ProfileImage\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"profile_image_media_type_74fcf4aa\"",
+        "sql": "ALTER TABLE \"public\".\"ProfileImage\" DROP CONSTRAINT \"profile_image_media_type_74fcf4aa\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"profile_image_media_type_74fcf4aa\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "profile_image_media_type_74fcf4aa",
+          "public",
+          "\"public\".\"ProfileImage\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.CommunityModerationPolicy",
+    "label": "Create table \"CommunityModerationPolicy\"",
+    "summary": "Creates table \"CommunityModerationPolicy\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "CommunityModerationPolicy"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"CommunityModerationPolicy\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CommunityModerationPolicy\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"CommunityModerationPolicy\"",
+        "sql": "CREATE TABLE \"public\".\"CommunityModerationPolicy\" (\n  \"communityId\" int4 NOT NULL,\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"enabled\" bool DEFAULT false NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"mode\" text DEFAULT 'review' NOT NULL,\n  \"rulesText\" text DEFAULT '' NOT NULL,\n  \"updatedAt\" timestamptz NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"CommunityModerationPolicy\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CommunityModerationPolicy\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.CommunityModerationPolicy.CommunityModerationPolicy_communityId_key",
+    "label": "Add unique constraint on \"CommunityModerationPolicy\" (communityId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "CommunityModerationPolicy_communityId_key",
+        "table": "CommunityModerationPolicy"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"CommunityModerationPolicy_communityId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CommunityModerationPolicy_communityId_key",
+          "public",
+          "\"public\".\"CommunityModerationPolicy\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"CommunityModerationPolicy_communityId_key\"",
+        "sql": "ALTER TABLE \"public\".\"CommunityModerationPolicy\" ADD CONSTRAINT \"CommunityModerationPolicy_communityId_key\" UNIQUE (\"communityId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"CommunityModerationPolicy_communityId_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CommunityModerationPolicy_communityId_key",
+          "public",
+          "\"public\".\"CommunityModerationPolicy\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.ProfileImage.profile_image_media_type_e0c1fdde",
+    "label": "Add check constraint \"profile_image_media_type_e0c1fdde\" on \"ProfileImage\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "profile_image_media_type_e0c1fdde",
+        "table": "ProfileImage"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"profile_image_media_type_e0c1fdde\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "profile_image_media_type_e0c1fdde",
+          "public",
+          "\"public\".\"ProfileImage\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"profile_image_media_type_e0c1fdde\"",
+        "sql": "ALTER TABLE \"public\".\"ProfileImage\" ADD CONSTRAINT \"profile_image_media_type_e0c1fdde\" CHECK (\"mediaType\" IN ('image/jpeg', 'image/png', 'image/webp'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"profile_image_media_type_e0c1fdde\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "profile_image_media_type_e0c1fdde",
+          "public",
+          "\"public\".\"ProfileImage\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.CommunityModerationPolicy.CommunityModerationPolicy_communityId_fkey",
+    "label": "Add foreign key \"CommunityModerationPolicy_communityId_fkey\" on \"CommunityModerationPolicy\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "CommunityModerationPolicy_communityId_fkey",
+        "table": "CommunityModerationPolicy"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"CommunityModerationPolicy_communityId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CommunityModerationPolicy_communityId_fkey",
+          "public",
+          "\"public\".\"CommunityModerationPolicy\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"CommunityModerationPolicy_communityId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"CommunityModerationPolicy\"\nADD CONSTRAINT \"CommunityModerationPolicy_communityId_fkey\"\nFOREIGN KEY (\"communityId\")\nREFERENCES \"public\".\"Community\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"CommunityModerationPolicy_communityId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CommunityModerationPolicy_communityId_fkey",
+          "public",
+          "\"public\".\"CommunityModerationPolicy\""
+        ]
+      }
+    ]
+  }
+]

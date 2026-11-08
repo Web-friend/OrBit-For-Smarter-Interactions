@@ -30,7 +30,7 @@ export default class M extends Migration<Start, End> {
           checkExpression('profile_image_max_bytes_d9c64539', 'octet_length(data) <= 5000000'),
           checkExpression(
             'profile_image_media_type_74fcf4aa',
-            "mediaType IN ('image/jpeg', 'image/png', 'image/webp')",
+            '"mediaType" IN (\'image/jpeg\', \'image/png\', \'image/webp\')',
           ),
         ],
       }),

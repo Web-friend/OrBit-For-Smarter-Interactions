@@ -135,6 +135,9 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			.orderBy((report) => report.id.desc())
 			.all()
 	]);
+	const moderationPolicy = await db.orm.public.CommunityModerationPolicy.where({
+		communityId
+	}).first();
 
 	// Reports on posts that drew more than one report carry their author only
 	// through the post; the post's author is joined here once per post id.
@@ -229,11 +232,19 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		mayDecide: canDecideJoinRequests(seat.mode),
 		mayKick: canKickMembers(seat.mode),
 		mayAssign: canAssignAdmins(seat.mode),
+		mayConfigureModerationPolicy: canAssignAdmins(seat.mode),
 		mayResolve: canResolveReports(seat.mode),
 		mayViewReports: canViewReports(seat.mode),
 		members,
 		joinRequests,
-		reports
+		reports,
+		moderationPolicy: moderationPolicy
+			? {
+					enabled: moderationPolicy.enabled,
+					mode: moderationPolicy.mode,
+					rulesText: moderationPolicy.rulesText
+				}
+			: { enabled: false, mode: 'review', rulesText: '' }
 	};
 };
 
@@ -456,6 +467,50 @@ export const actions: Actions = {
 		).delete();
 
 		return { success: true };
+	},
+
+	saveModerationPolicy: async ({ params, request, locals }) => {
+		const seat = await seatOf(params, locals);
+		if ('failure' in seat) return seat.failure;
+		if (!canAssignAdmins(seat.seat.mode)) {
+			return deny('Only the absolute admin changes moderation settings.');
+		}
+
+		const formData = await request.formData();
+		const enabled = formData.get('enabled') === 'on';
+		const mode = String(formData.get('mode') ?? '');
+		const rulesText = String(formData.get('rulesText') ?? '').trim();
+
+		if (mode !== 'review' && mode !== 'auto') {
+			return fail(400, { success: false, message: 'Choose a valid moderation mode.' });
+		}
+		if (rulesText.length > 4000) {
+			return fail(400, { success: false, message: 'Keep community rules under 4,000 characters.' });
+		}
+		if (enabled && !rulesText) {
+			return fail(400, { success: false, message: 'Add community rules before enabling AI review.' });
+		}
+
+		try {
+			const existing = await db.orm.public.CommunityModerationPolicy.where({
+				communityId: seat.communityId
+			}).first();
+			const values = { enabled, mode, rulesText };
+
+			if (existing) {
+				await db.orm.public.CommunityModerationPolicy.where({ id: existing.id }).update(values);
+			} else {
+				await db.orm.public.CommunityModerationPolicy.create({
+					communityId: seat.communityId,
+					...values
+				});
+			}
+		} catch (cause) {
+			console.error('Failed to save community moderation policy:', cause);
+			return fail(500, { success: false, message: 'Could not save the moderation policy.' });
+		}
+
+		return { success: true, message: 'Moderation policy saved.' };
 	},
 
 	/** The absolute admin clears a report, and the post stays. */

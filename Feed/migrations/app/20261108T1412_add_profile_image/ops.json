@@ -24,7 +24,7 @@
     "execute": [
       {
         "description": "create table \"ProfileImage\"",
-        "sql": "CREATE TABLE \"public\".\"ProfileImage\" (\n  \"data\" bytea NOT NULL,\n  \"mediaType\" text NOT NULL,\n  \"userId\" int4 NOT NULL,\n  PRIMARY KEY (\"userId\"),\n  CONSTRAINT \"profile_image_max_bytes_d9c64539\" CHECK (octet_length(data) <= 5000000),\n  CONSTRAINT \"profile_image_media_type_74fcf4aa\" CHECK (mediaType IN ('image/jpeg', 'image/png', 'image/webp'))\n)",
+        "sql": "CREATE TABLE \"public\".\"ProfileImage\" (\n  \"data\" bytea NOT NULL,\n  \"mediaType\" text NOT NULL,\n  \"userId\" int4 NOT NULL,\n  PRIMARY KEY (\"userId\"),\n  CONSTRAINT \"profile_image_max_bytes_d9c64539\" CHECK (octet_length(data) <= 5000000),\n  CONSTRAINT \"profile_image_media_type_74fcf4aa\" CHECK (\"mediaType\" IN ('image/jpeg', 'image/png', 'image/webp'))\n)",
         "params": []
       }
     ],
