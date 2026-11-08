@@ -34,7 +34,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'7464e4ca61348f9453e6c8bb572080ed6981409a2ddfa9639ee591264c8ac54c'>;
+  StorageHashBase<'4879bf00ba896b48f19ed0de52372b735db59a6a8e62d08b39f1485fd3bea45b'>;
 export type ExecutionHash =
   ExecutionHashBase<'754955c2b2279a2a9246e59c58bd716154e5720cea7e897b69aeca59023b15a1'>;
 export type ProfileHash =
@@ -393,6 +393,12 @@ export type FieldOutputTypes = {
       readonly userId: CodecTypes['pg/int4@1']['output'];
       readonly value: 'LIKE' | 'DISLIKE' | 'COMMENT';
     };
+    readonly TwoFactorRecoveryCode: {
+      readonly codeHash: CodecTypes['pg/text@1']['output'];
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly userId: CodecTypes['pg/int4@1']['output'];
+    };
     readonly User: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly description: CodecTypes['pg/text@1']['output'] | null;
@@ -402,6 +408,9 @@ export type FieldOutputTypes = {
       readonly password: CodecTypes['pg/text@1']['output'] | null;
       readonly selectedPlan: CodecTypes['pg/text@1']['output'] | null;
       readonly skills: ReadonlyArray<CodecTypes['pg/text@1']['output']>;
+      readonly twoFactorEnabledAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+      readonly twoFactorLastCounter: CodecTypes['pg/int4@1']['output'];
+      readonly twoFactorSecret: CodecTypes['pg/text@1']['output'] | null;
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly username: CodecTypes['pg/text@1']['output'] | null;
       readonly workspaceType: CodecTypes['pg/text@1']['output'] | null;
@@ -566,6 +575,12 @@ export type FieldInputTypes = {
       readonly userId: CodecTypes['pg/int4@1']['input'];
       readonly value: 'LIKE' | 'DISLIKE' | 'COMMENT';
     };
+    readonly TwoFactorRecoveryCode: {
+      readonly codeHash: CodecTypes['pg/text@1']['input'];
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly userId: CodecTypes['pg/int4@1']['input'];
+    };
     readonly User: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly description: CodecTypes['pg/text@1']['input'] | null;
@@ -575,6 +590,9 @@ export type FieldInputTypes = {
       readonly password: CodecTypes['pg/text@1']['input'] | null;
       readonly selectedPlan: CodecTypes['pg/text@1']['input'] | null;
       readonly skills: ReadonlyArray<CodecTypes['pg/text@1']['input']>;
+      readonly twoFactorEnabledAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
+      readonly twoFactorLastCounter: CodecTypes['pg/int4@1']['input'];
+      readonly twoFactorSecret: CodecTypes['pg/text@1']['input'] | null;
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly username: CodecTypes['pg/text@1']['input'] | null;
       readonly workspaceType: CodecTypes['pg/text@1']['input'] | null;
@@ -739,6 +757,12 @@ export type StorageColumnTypes = {
       readonly userId: CodecTypes['pg/int4@1']['output'];
       readonly value: 'LIKE' | 'DISLIKE' | 'COMMENT';
     };
+    readonly TwoFactorRecoveryCode: {
+      readonly codeHash: CodecTypes['pg/text@1']['output'];
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly userId: CodecTypes['pg/int4@1']['output'];
+    };
     readonly User: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly description: CodecTypes['pg/text@1']['output'] | null;
@@ -748,6 +772,9 @@ export type StorageColumnTypes = {
       readonly password: CodecTypes['pg/text@1']['output'] | null;
       readonly selectedPlan: CodecTypes['pg/text@1']['output'] | null;
       readonly skills: ReadonlyArray<CodecTypes['pg/text@1']['output']>;
+      readonly twoFactorEnabledAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+      readonly twoFactorLastCounter: CodecTypes['pg/int4@1']['output'];
+      readonly twoFactorSecret: CodecTypes['pg/text@1']['output'] | null;
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly username: CodecTypes['pg/text@1']['output'] | null;
       readonly workspaceType: CodecTypes['pg/text@1']['output'] | null;
@@ -912,6 +939,12 @@ export type StorageColumnInputTypes = {
       readonly userId: CodecTypes['pg/int4@1']['input'];
       readonly value: 'LIKE' | 'DISLIKE' | 'COMMENT';
     };
+    readonly TwoFactorRecoveryCode: {
+      readonly codeHash: CodecTypes['pg/text@1']['input'];
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly userId: CodecTypes['pg/int4@1']['input'];
+    };
     readonly User: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly description: CodecTypes['pg/text@1']['input'] | null;
@@ -921,6 +954,9 @@ export type StorageColumnInputTypes = {
       readonly password: CodecTypes['pg/text@1']['input'] | null;
       readonly selectedPlan: CodecTypes['pg/text@1']['input'] | null;
       readonly skills: ReadonlyArray<CodecTypes['pg/text@1']['input']>;
+      readonly twoFactorEnabledAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
+      readonly twoFactorLastCounter: CodecTypes['pg/int4@1']['input'];
+      readonly twoFactorSecret: CodecTypes['pg/text@1']['input'] | null;
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly username: CodecTypes['pg/text@1']['input'] | null;
       readonly workspaceType: CodecTypes['pg/text@1']['input'] | null;
@@ -1140,6 +1176,14 @@ export namespace Models {
     user: public_User;
     readonly [RelationKeys]?: 'user';
   };
+  export type public_TwoFactorRecoveryCode = {
+    codeHash: CodecTypes['pg/text@1']['output'];
+    createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    id: CodecTypes['pg/int4@1']['output'];
+    userId: CodecTypes['pg/int4@1']['output'];
+    user: public_User;
+    readonly [RelationKeys]?: 'user';
+  };
   export type public_User = {
     createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
     description: CodecTypes['pg/text@1']['output'] | null;
@@ -1149,6 +1193,9 @@ export namespace Models {
     password: CodecTypes['pg/text@1']['output'] | null;
     selectedPlan: CodecTypes['pg/text@1']['output'] | null;
     skills: ReadonlyArray<CodecTypes['pg/text@1']['output']>;
+    twoFactorEnabledAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+    twoFactorLastCounter: CodecTypes['pg/int4@1']['output'];
+    twoFactorSecret: CodecTypes['pg/text@1']['output'] | null;
     updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
     username: CodecTypes['pg/text@1']['output'] | null;
     workspaceType: CodecTypes['pg/text@1']['output'] | null;
@@ -1170,6 +1217,7 @@ export namespace Models {
     resolvedCommunityReports: public_CommunityReport[];
     sentFriendRequests: public_FriendRequest[];
     sentMessages: public_Message[];
+    twoFactorRecoveryCodes: public_TwoFactorRecoveryCode[];
     verificationTokens: public_VerificationToken[];
     verifiedMails: public_VerifiedMail[];
     readonly [RelationKeys]?:
@@ -1191,6 +1239,7 @@ export namespace Models {
       | 'resolvedCommunityReports'
       | 'sentFriendRequests'
       | 'sentMessages'
+      | 'twoFactorRecoveryCodes'
       | 'verificationTokens'
       | 'verifiedMails';
   };
@@ -1231,6 +1280,7 @@ export declare const models: {
     NotificationOutbox: Models.public_NotificationOutbox;
     Post: Models.public_Post;
     Reaction: Models.public_Reaction;
+    TwoFactorRecoveryCode: Models.public_TwoFactorRecoveryCode;
     User: Models.public_User;
     VerificationToken: Models.public_VerificationToken;
     VerifiedMail: Models.public_VerifiedMail;
@@ -2623,6 +2673,59 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly TwoFactorRecoveryCode: {
+              columns: {
+                readonly codeHash: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly createdAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                };
+                readonly id: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                };
+                readonly userId: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['userId', 'codeHash'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'TwoFactorRecoveryCode_userId_idx_a489d58a';
+                  readonly prefix: 'TwoFactorRecoveryCode_userId_idx';
+                  readonly columns: readonly ['userId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'TwoFactorRecoveryCode';
+                    readonly columns: readonly ['userId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
             readonly User: {
               columns: {
                 readonly createdAt: {
@@ -2673,6 +2776,25 @@ type ContractBase = Omit<
                     readonly kind: 'literal';
                     readonly value: DefaultLiteralValue<'pg/text@1', readonly []>;
                   };
+                };
+                readonly twoFactorEnabledAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: true;
+                };
+                readonly twoFactorLastCounter: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', -1>;
+                  };
+                };
+                readonly twoFactorSecret: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
                 };
                 readonly updatedAt: {
                   readonly nativeType: 'timestamptz';
@@ -2880,6 +3002,10 @@ type ContractBase = Omit<
     };
     readonly Post: { readonly namespace: 'public' & NamespaceId; readonly model: 'Post' };
     readonly Reaction: { readonly namespace: 'public' & NamespaceId; readonly model: 'Reaction' };
+    readonly TwoFactorRecoveryCode: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'TwoFactorRecoveryCode';
+    };
     readonly User: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
     readonly VerificationToken: {
       readonly namespace: 'public' & NamespaceId;
@@ -4125,6 +4251,50 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly TwoFactorRecoveryCode: {
+            readonly fields: {
+              readonly codeHash: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly user: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['userId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'TwoFactorRecoveryCode';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly codeHash: { readonly column: 'codeHash' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly id: { readonly column: 'id' };
+                readonly userId: { readonly column: 'userId' };
+              };
+            };
+          };
           readonly User: {
             readonly fields: {
               readonly createdAt: {
@@ -4162,6 +4332,21 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
                 readonly many: true;
+              };
+              readonly twoFactorEnabledAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly twoFactorLastCounter: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly twoFactorSecret: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly updatedAt: {
                 readonly nullable: false;
@@ -4372,6 +4557,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['senderId'];
                 };
               };
+              readonly twoFactorRecoveryCodes: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'TwoFactorRecoveryCode';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['userId'];
+                };
+              };
               readonly verificationTokens: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -4407,6 +4603,9 @@ type ContractBase = Omit<
                 readonly password: { readonly column: 'password' };
                 readonly selectedPlan: { readonly column: 'selectedPlan' };
                 readonly skills: { readonly column: 'skills' };
+                readonly twoFactorEnabledAt: { readonly column: 'twoFactorEnabledAt' };
+                readonly twoFactorLastCounter: { readonly column: 'twoFactorLastCounter' };
+                readonly twoFactorSecret: { readonly column: 'twoFactorSecret' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
                 readonly username: { readonly column: 'username' };
                 readonly workspaceType: { readonly column: 'workspaceType' };

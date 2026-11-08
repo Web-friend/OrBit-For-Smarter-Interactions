@@ -9,6 +9,16 @@ if (!password || password.length < 32) {
 
 export interface SessionData {
 	userId?: string;
+	twoFactorChallenge?: {
+		userId: number;
+		expiresAt: number;
+	};
+	pendingTwoFactorEnrollment?: {
+		userId: number;
+		secret: string;
+		uri: string;
+		expiresAt: number;
+	};
 	/**
 	 * The conversation the visitor is in.
 	 *

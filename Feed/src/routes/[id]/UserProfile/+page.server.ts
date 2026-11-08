@@ -1,5 +1,6 @@
 import { error, fail, type ActionFailure } from '@sveltejs/kit';
 import { and } from '@prisma/orm-postgres/orm-client';
+import QRCode from 'qrcode';
 import type { Actions, PageServerLoad } from './$types';
 import { getCachedProfile, invalidateCachedProfile } from '$lib/server/profile-cache';
 import { getViewerId } from '$lib/server/session';
@@ -23,6 +24,16 @@ import {
 import { isMailConfigured } from '$lib/server/mailer';
 import { sendVerificationEmail } from '$lib/server/verification-mail';
 import { verifyTurnstile } from '$lib/server/turnstile';
+import { checkLoginAttempt, clearFailedLogins, recordFailedLogin } from '$lib/server/login-rate-limit';
+import {
+	createTotpEnrollment,
+	decryptTotpSecret,
+	encryptTotpSecret,
+	generateRecoveryCodes,
+	hashRecoveryCode,
+	normalizeRecoveryCode,
+	verifyTotpCode
+} from '$lib/server/two-factor';
 import {
 	MAX_SEARCH_QUERY_LENGTH,
 	acceptFriendRequest,
@@ -121,6 +132,17 @@ function requireOwnProfile(
 		});
 	}
 
+	return viewerId;
+}
+
+function requireOwnAccount(locals: App.Locals, params: { id: string }): number | ViewerFailure {
+	const viewerId = getViewerId(locals);
+	if (viewerId === null) {
+		return fail(401, { success: false, message: 'Sign in to manage two-step verification.' });
+	}
+	if (Number(params.id) !== viewerId) {
+		return fail(403, { success: false, message: 'You can only manage your own account.' });
+	}
 	return viewerId;
 }
 
@@ -224,18 +246,37 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
 	// Only the owner sees account data. It is read separately from the cached
 	// public profile so an address never leaks into the cache or another
 	// visitor's page.
-	const [accountEmail, verifiedEmails] = isOwner
+	const [account, verifiedEmails] = isOwner
 		? await Promise.all([
 				(async () => {
 					await connectDatabase();
-					const account = await db.orm.public.User.where({ id: profileId })
-						.select('email')
+					return await db.orm.public.User.where({ id: profileId })
+						.select('email', 'twoFactorEnabledAt')
 						.first();
-					return account?.email ?? null;
 				})(),
 				listVerifiedEmails(profileId)
 			])
 		: [null, [] as string[]];
+	const accountEmail = account?.email ?? null;
+	const twoFactorEnabled = Boolean(account?.twoFactorEnabledAt);
+
+	let pendingTwoFactorSetup: { secret: string; qrCode: string } | null = null;
+	const pendingEnrollment = locals.session.pendingTwoFactorEnrollment;
+	if (isOwner && pendingEnrollment?.userId === profileId) {
+		if (pendingEnrollment.expiresAt <= Date.now()) {
+			delete locals.session.pendingTwoFactorEnrollment;
+			await locals.session.save();
+		} else {
+			pendingTwoFactorSetup = {
+				secret: pendingEnrollment.secret,
+				qrCode: await QRCode.toDataURL(pendingEnrollment.uri, {
+					errorCorrectionLevel: 'M',
+					margin: 1,
+					width: 240
+				})
+			};
+		}
+	}
 
 	const [stats, friends, followers, following, communities, ownedCommunities, browse] =
 		await Promise.all([
@@ -270,6 +311,8 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
 		tab: resolveTab(url.searchParams.get('tab')),
 		canCreatePost: isOwner,
 		accountEmail,
+		twoFactorEnabled,
+		pendingTwoFactorSetup,
 		verifiedEmails,
 		mailConfigured: isOwner ? isMailConfigured() : false
 	};
@@ -750,6 +793,323 @@ export const actions: Actions = {
 			console.error('Failed to publish community post:', cause);
 			return fail(500, { success: false, message: 'Could not publish your post.' });
 		}
+	},
+
+	beginTwoFactor: async ({ request, params, locals }) => {
+		const viewerId = requireOwnAccount(locals, params);
+		if (typeof viewerId !== 'number') return viewerId;
+
+		const formData = await request.formData();
+		const password = String(formData.get('password') ?? '');
+		if (!password) return fail(400, { success: false, message: 'Enter your current password.' });
+
+		await connectDatabase();
+		const account = await db.orm.public.User.where({ id: viewerId }).first();
+		if (!account?.password) {
+			return fail(409, {
+				success: false,
+				message: 'Set a password before enabling two-step verification.'
+			});
+		}
+		if (!(await verifyPassword(password, account.password))) {
+			return fail(400, { success: false, message: 'Your current password is incorrect.' });
+		}
+		if (account.twoFactorEnabledAt) {
+			return fail(409, { success: false, message: 'Two-step verification is already enabled.' });
+		}
+
+		try {
+			const enrollment = createTotpEnrollment(account.email);
+			const qrCode = await QRCode.toDataURL(enrollment.uri, {
+				errorCorrectionLevel: 'M',
+				margin: 1,
+				width: 240
+			});
+			const expiresAt = Date.now() + 10 * 60 * 1000;
+			locals.session.pendingTwoFactorEnrollment = {
+				userId: viewerId,
+				secret: enrollment.secret,
+				uri: enrollment.uri,
+				expiresAt
+			};
+			await locals.session.save();
+			return {
+				success: true,
+				message: 'Scan the QR code, then enter a code from your authenticator app.',
+				setup: { secret: enrollment.secret, qrCode }
+			};
+		} catch (cause) {
+			console.error('Failed to start two-step verification enrollment:', cause);
+			return fail(503, { success: false, message: 'Could not start two-step verification setup.' });
+		}
+	},
+
+	confirmTwoFactor: async ({ request, params, locals, getClientAddress, setHeaders }) => {
+		const viewerId = requireOwnAccount(locals, params);
+		if (typeof viewerId !== 'number') return viewerId;
+
+		const pending = locals.session.pendingTwoFactorEnrollment;
+		if (!pending || pending.userId !== viewerId || pending.expiresAt <= Date.now()) {
+			delete locals.session.pendingTwoFactorEnrollment;
+			await locals.session.save();
+			return fail(400, { success: false, message: 'Setup expired. Start two-step verification again.' });
+		}
+
+		await connectDatabase();
+		const account = await db.orm.public.User.where({ id: viewerId }).select('email').first();
+		if (!account) return fail(404, { success: false, message: 'Account not found.' });
+
+		const limit = await checkLoginAttempt(getClientAddress(), account.email);
+		if (!limit.allowed) {
+			setHeaders({ 'Retry-After': String(limit.retryAfterSeconds) });
+			return fail(limit.reason === 'unavailable' ? 503 : 429, {
+				success: false,
+				message: 'Too many verification attempts. Please wait before trying again.'
+			});
+		}
+
+		const formData = await request.formData();
+		const token = String(formData.get('code') ?? '').trim();
+		const counter = verifyTotpCode(pending.secret, token, -1);
+		if (counter === null) {
+			const failure = await recordFailedLogin(account.email);
+			if (!failure.allowed) {
+				setHeaders({ 'Retry-After': String(failure.retryAfterSeconds) });
+				return fail(failure.reason === 'unavailable' ? 503 : 429, {
+					success: false,
+					message: 'Too many verification attempts. Please wait before trying again.'
+				});
+			}
+			return fail(400, { success: false, message: 'That authenticator code is invalid.' });
+		}
+
+		const recoveryCodes = generateRecoveryCodes();
+		try {
+			await db.transaction(async (tx) => {
+				const updated = await tx.orm.public.User.where({
+					id: viewerId,
+					twoFactorEnabledAt: null
+				}).update({
+					twoFactorSecret: encryptTotpSecret(pending.secret),
+					twoFactorEnabledAt: new Date().toISOString(),
+					twoFactorLastCounter: counter
+				});
+				if (!updated) throw new Error('Two-step verification was enabled concurrently.');
+
+				for (const code of recoveryCodes) {
+					await tx.orm.public.TwoFactorRecoveryCode.create({
+						userId: viewerId,
+						codeHash: hashRecoveryCode(code)
+					});
+				}
+			});
+
+			await clearFailedLogins(account.email);
+			delete locals.session.pendingTwoFactorEnrollment;
+			await locals.session.save();
+			return {
+				success: true,
+				message: 'Two-step verification is enabled. Save these recovery codes now.',
+				recoveryCodes
+			};
+		} catch (cause) {
+			console.error('Failed to enable two-step verification:', cause);
+			return fail(500, { success: false, message: 'Could not enable two-step verification.' });
+		}
+	},
+
+	disableTwoFactor: async ({ request, params, locals, getClientAddress, setHeaders }) => {
+		const viewerId = requireOwnAccount(locals, params);
+		if (typeof viewerId !== 'number') return viewerId;
+
+		const formData = await request.formData();
+		const password = String(formData.get('password') ?? '');
+		const code = String(formData.get('code') ?? '').trim();
+		if (!password || !code) {
+			return fail(400, { success: false, message: 'Enter your password and authenticator or recovery code.' });
+		}
+
+		await connectDatabase();
+		const account = await db.orm.public.User.where({ id: viewerId }).first();
+		if (!account?.password) {
+			return fail(409, { success: false, message: 'This account has no password set.' });
+		}
+		if (!(await verifyPassword(password, account.password))) {
+			return fail(400, { success: false, message: 'Your current password is incorrect.' });
+		}
+		if (!account.twoFactorEnabledAt || !account.twoFactorSecret) {
+			return fail(409, { success: false, message: 'Two-step verification is not enabled.' });
+		}
+
+		const limit = await checkLoginAttempt(getClientAddress(), account.email);
+		if (!limit.allowed) {
+			setHeaders({ 'Retry-After': String(limit.retryAfterSeconds) });
+			return fail(limit.reason === 'unavailable' ? 503 : 429, {
+				success: false,
+				message: 'Too many verification attempts. Please wait before trying again.'
+			});
+		}
+
+		let counter: number | null;
+		try {
+			counter = verifyTotpCode(
+				decryptTotpSecret(account.twoFactorSecret),
+				code,
+				account.twoFactorLastCounter
+			);
+		} catch (cause) {
+			console.error('Failed to read the two-step verification secret:', cause);
+			return fail(503, { success: false, message: 'Two-step verification is temporarily unavailable.' });
+		}
+
+		let disabled = false;
+		try {
+			disabled = await db.transaction(async (tx) => {
+				if (counter !== null) {
+					const updated = await tx.orm.public.User.where((candidate) =>
+						and(candidate.id.eq(viewerId), candidate.twoFactorLastCounter.lt(counter))
+					).update({
+						twoFactorSecret: null,
+						twoFactorEnabledAt: null,
+						twoFactorLastCounter: -1
+					});
+					if (!updated) return false;
+				} else {
+					const deleted = await tx.orm.public.TwoFactorRecoveryCode.where({
+						userId: viewerId,
+						codeHash: hashRecoveryCode(code)
+					}).delete();
+					if (!deleted) return false;
+					await tx.orm.public.User.where({ id: viewerId }).update({
+						twoFactorSecret: null,
+						twoFactorEnabledAt: null,
+						twoFactorLastCounter: -1
+					});
+				}
+
+				await tx.orm.public.TwoFactorRecoveryCode.where({ userId: viewerId }).delete();
+				return true;
+			});
+		} catch (cause) {
+			console.error('Failed to disable two-step verification:', cause);
+			return fail(500, { success: false, message: 'Could not disable two-step verification.' });
+		}
+
+		if (!disabled) {
+			const failure = await recordFailedLogin(account.email);
+			if (!failure.allowed) {
+				return fail(failure.reason === 'unavailable' ? 503 : 429, {
+					success: false,
+					message: 'Too many verification attempts. Please wait before trying again.'
+				});
+			}
+			return fail(400, { success: false, message: 'That code is invalid or has already been used.' });
+		}
+
+		delete locals.session.pendingTwoFactorEnrollment;
+		await locals.session.save();
+		return { success: true, message: 'Two-step verification is disabled.' };
+	},
+
+	regenerateTwoFactorRecoveryCodes: async ({
+		request,
+		params,
+		locals,
+		getClientAddress,
+		setHeaders
+	}) => {
+		const viewerId = requireOwnAccount(locals, params);
+		if (typeof viewerId !== 'number') return viewerId;
+
+		const formData = await request.formData();
+		const password = String(formData.get('password') ?? '');
+		const code = String(formData.get('code') ?? '').trim();
+		if (!password || !code) {
+			return fail(400, { success: false, message: 'Enter your password and authenticator or recovery code.' });
+		}
+
+		await connectDatabase();
+		const account = await db.orm.public.User.where({ id: viewerId }).first();
+		if (!account?.password) {
+			return fail(409, { success: false, message: 'This account has no password set.' });
+		}
+		if (!(await verifyPassword(password, account.password))) {
+			return fail(400, { success: false, message: 'Your current password is incorrect.' });
+		}
+		if (!account.twoFactorEnabledAt || !account.twoFactorSecret) {
+			return fail(409, { success: false, message: 'Two-step verification is not enabled.' });
+		}
+
+		const limit = await checkLoginAttempt(getClientAddress(), account.email);
+		if (!limit.allowed) {
+			setHeaders({ 'Retry-After': String(limit.retryAfterSeconds) });
+			return fail(limit.reason === 'unavailable' ? 503 : 429, {
+				success: false,
+				message: 'Too many verification attempts. Please wait before trying again.'
+			});
+		}
+
+		let counter: number | null;
+		try {
+			counter = verifyTotpCode(
+				decryptTotpSecret(account.twoFactorSecret),
+				code,
+				account.twoFactorLastCounter
+			);
+		} catch (cause) {
+			console.error('Failed to read the two-step verification secret:', cause);
+			return fail(503, { success: false, message: 'Two-step verification is temporarily unavailable.' });
+		}
+
+		const recoveryCodes = generateRecoveryCodes();
+		let regenerated = false;
+		try {
+			regenerated = await db.transaction(async (tx) => {
+				if (counter !== null) {
+					const updated = await tx.orm.public.User.where((candidate) =>
+						and(candidate.id.eq(viewerId), candidate.twoFactorLastCounter.lt(counter))
+					).update({ twoFactorLastCounter: counter });
+					if (!updated) return false;
+				} else {
+					const consumed = await tx.orm.public.TwoFactorRecoveryCode.where({
+						userId: viewerId,
+						codeHash: hashRecoveryCode(code)
+					}).delete();
+					if (!consumed) return false;
+				}
+
+				await tx.orm.public.TwoFactorRecoveryCode.where({ userId: viewerId }).delete();
+				for (const recoveryCode of recoveryCodes) {
+					await tx.orm.public.TwoFactorRecoveryCode.create({
+						userId: viewerId,
+						codeHash: hashRecoveryCode(recoveryCode)
+					});
+				}
+				return true;
+			});
+		} catch (cause) {
+			console.error('Failed to regenerate two-step recovery codes:', cause);
+			return fail(500, { success: false, message: 'Could not regenerate recovery codes.' });
+		}
+
+		if (!regenerated) {
+			const failure = await recordFailedLogin(account.email);
+			if (!failure.allowed) {
+				setHeaders({ 'Retry-After': String(failure.retryAfterSeconds) });
+				return fail(failure.reason === 'unavailable' ? 503 : 429, {
+					success: false,
+					message: 'Too many verification attempts. Please wait before trying again.'
+				});
+			}
+			return fail(400, { success: false, message: 'That code is invalid or has already been used.' });
+		}
+
+		await clearFailedLogins(account.email);
+		return {
+			success: true,
+			message: 'Recovery codes were replaced. Save this new set now.',
+			recoveryCodes
+		};
 	},
 
 	/** Saves the account fields the settings page can really change. */

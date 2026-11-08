@@ -2,11 +2,12 @@
 	import TurnstileWidget from '$lib/components/TurnstileWidget.svelte';
 
 	type Props = {
-		data: { passwordReset: boolean };
-		form?: { message?: string } | null;
+		data: { passwordReset: boolean; needsTwoFactor: boolean };
+		form?: { message?: string; needsTwoFactor?: boolean } | null;
 	};
 
 	let { data, form }: Props = $props();
+	const needsTwoFactor = $derived(form?.needsTwoFactor ?? data.needsTwoFactor);
 </script>
 
 <svelte:head>
@@ -34,12 +35,22 @@
 					<p>Start your next chapter in just a few minutes.</p>
 				</div>
 
-				<form class="auth-form" method="POST" action="?/log-in">
-					<label>Email address<input type="email" name="email" placeholder="you@example.com" autocomplete="email" required /></label>
-					<label>Password<input type="password" name="password" placeholder="Your password" autocomplete="current-password" required /></label>
-					<TurnstileWidget resetKey={form} theme="light" action="login" />
-					<button class="bg-cyan-500 hover:bg-cyan-600 text-white font-bold py-2 px-4 rounded" type="submit">Log in</button>
-				</form>
+				{#if needsTwoFactor}
+					<form class="auth-form" method="POST" action="?/verify-two-factor">
+						<label>Authenticator or recovery code<input type="text" name="code" inputmode="text" autocomplete="one-time-code" required /></label>
+						<button class="bg-cyan-500 hover:bg-cyan-600 text-white font-bold py-2 px-4 rounded" type="submit">Verify and log in</button>
+					</form>
+					<form method="POST" action="?/cancel-two-factor">
+						<button class="mode-switch w-full" type="submit">Use another account</button>
+					</form>
+				{:else}
+					<form class="auth-form" method="POST" action="?/log-in">
+						<label>Email address<input type="email" name="email" placeholder="you@example.com" autocomplete="email" required /></label>
+						<label>Password<input type="password" name="password" placeholder="Your password" autocomplete="current-password" required /></label>
+						<TurnstileWidget resetKey={form} theme="light" action="login" />
+						<button class="bg-cyan-500 hover:bg-cyan-600 text-white font-bold py-2 px-4 rounded" type="submit">Log in</button>
+					</form>
+				{/if}
 
 				{#if data.passwordReset}<p class="success-message" role="status">Your password has been changed. Log in with your new password.</p>{/if}
 				{#if form?.message}<p class="error-message" role="alert">{form.message}</p>{/if}

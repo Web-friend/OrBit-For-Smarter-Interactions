@@ -186,6 +186,8 @@
 				profile={data.profile}
 				{form}
 				accountEmail={data.accountEmail}
+				twoFactorEnabled={data.twoFactorEnabled}
+				pendingTwoFactorSetup={data.pendingTwoFactorSetup}
 				verifiedEmails={data.verifiedEmails}
 				mailConfigured={data.mailConfigured}
 			/>

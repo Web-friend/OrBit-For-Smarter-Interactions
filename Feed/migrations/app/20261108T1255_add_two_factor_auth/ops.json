@@ -1,0 +1,290 @@
+[
+  {
+    "id": "table.TwoFactorRecoveryCode",
+    "label": "Create table \"TwoFactorRecoveryCode\"",
+    "summary": "Creates table \"TwoFactorRecoveryCode\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "TwoFactorRecoveryCode"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"TwoFactorRecoveryCode\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"TwoFactorRecoveryCode\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"TwoFactorRecoveryCode\"",
+        "sql": "CREATE TABLE \"public\".\"TwoFactorRecoveryCode\" (\n  \"codeHash\" text NOT NULL,\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"userId\" int4 NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"TwoFactorRecoveryCode\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"TwoFactorRecoveryCode\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.User.twoFactorEnabledAt",
+    "label": "Add column \"twoFactorEnabledAt\" to \"User\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "twoFactorEnabledAt",
+        "table": "User"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"twoFactorEnabledAt\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "User",
+          "twoFactorEnabledAt"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"twoFactorEnabledAt\"",
+        "sql": "ALTER TABLE \"public\".\"User\" ADD COLUMN \"twoFactorEnabledAt\" timestamptz"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"twoFactorEnabledAt\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "User",
+          "twoFactorEnabledAt"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.User.twoFactorLastCounter",
+    "label": "Add column \"twoFactorLastCounter\" to \"User\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "twoFactorLastCounter",
+        "table": "User"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"twoFactorLastCounter\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "User",
+          "twoFactorLastCounter"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"twoFactorLastCounter\"",
+        "sql": "ALTER TABLE \"public\".\"User\" ADD COLUMN \"twoFactorLastCounter\" int4 DEFAULT -1 NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"twoFactorLastCounter\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "User",
+          "twoFactorLastCounter"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.User.twoFactorSecret",
+    "label": "Add column \"twoFactorSecret\" to \"User\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "twoFactorSecret",
+        "table": "User"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"twoFactorSecret\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "User",
+          "twoFactorSecret"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"twoFactorSecret\"",
+        "sql": "ALTER TABLE \"public\".\"User\" ADD COLUMN \"twoFactorSecret\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"twoFactorSecret\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "User",
+          "twoFactorSecret"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.TwoFactorRecoveryCode.TwoFactorRecoveryCode_userId_codeHash_key",
+    "label": "Add unique constraint on \"TwoFactorRecoveryCode\" (userId, codeHash)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "TwoFactorRecoveryCode_userId_codeHash_key",
+        "table": "TwoFactorRecoveryCode"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"TwoFactorRecoveryCode_userId_codeHash_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "TwoFactorRecoveryCode_userId_codeHash_key",
+          "public",
+          "\"public\".\"TwoFactorRecoveryCode\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"TwoFactorRecoveryCode_userId_codeHash_key\"",
+        "sql": "ALTER TABLE \"public\".\"TwoFactorRecoveryCode\" ADD CONSTRAINT \"TwoFactorRecoveryCode_userId_codeHash_key\" UNIQUE (\"userId\", \"codeHash\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"TwoFactorRecoveryCode_userId_codeHash_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "TwoFactorRecoveryCode_userId_codeHash_key",
+          "public",
+          "\"public\".\"TwoFactorRecoveryCode\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.TwoFactorRecoveryCode.TwoFactorRecoveryCode_userId_idx_a489d58a",
+    "label": "Create index \"TwoFactorRecoveryCode_userId_idx_a489d58a\" on \"TwoFactorRecoveryCode\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "TwoFactorRecoveryCode_userId_idx_a489d58a",
+        "table": "TwoFactorRecoveryCode"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"TwoFactorRecoveryCode_userId_idx_a489d58a\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"TwoFactorRecoveryCode_userId_idx_a489d58a\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"TwoFactorRecoveryCode_userId_idx_a489d58a\"",
+        "sql": "CREATE INDEX \"TwoFactorRecoveryCode_userId_idx_a489d58a\" ON \"public\".\"TwoFactorRecoveryCode\" (\"userId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"TwoFactorRecoveryCode_userId_idx_a489d58a\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"TwoFactorRecoveryCode_userId_idx_a489d58a\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.TwoFactorRecoveryCode.TwoFactorRecoveryCode_userId_fkey",
+    "label": "Add foreign key \"TwoFactorRecoveryCode_userId_fkey\" on \"TwoFactorRecoveryCode\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "TwoFactorRecoveryCode_userId_fkey",
+        "table": "TwoFactorRecoveryCode"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"TwoFactorRecoveryCode_userId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "TwoFactorRecoveryCode_userId_fkey",
+          "public",
+          "\"public\".\"TwoFactorRecoveryCode\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"TwoFactorRecoveryCode_userId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"TwoFactorRecoveryCode\"\nADD CONSTRAINT \"TwoFactorRecoveryCode_userId_fkey\"\nFOREIGN KEY (\"userId\")\nREFERENCES \"public\".\"User\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"TwoFactorRecoveryCode_userId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "TwoFactorRecoveryCode_userId_fkey",
+          "public",
+          "\"public\".\"TwoFactorRecoveryCode\""
+        ]
+      }
+    ]
+  }
+]

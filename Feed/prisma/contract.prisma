@@ -5,6 +5,9 @@ model User {
   username      String?  @unique
   description   String?
   password      String?
+  twoFactorSecret String?
+  twoFactorEnabledAt TimestamptzString?
+  twoFactorLastCounter Int @default(-1)
   name          String?
   skills        String[] @default([])
   workspaceType String?
@@ -27,10 +30,22 @@ model User {
   sentMessages     Message[]        @relation("SentMessages")
   requestedChats   Chat[]           @relation("RequestedChats")
   verificationTokens VerificationToken[]
+  twoFactorRecoveryCodes TwoFactorRecoveryCode[]
   verifiedMails      VerifiedMail[]
   createdAt     TimestamptzString @default(now())
   updatedAt     temporal.updatedAtString()
   Notifications Notification[]
+}
+
+model TwoFactorRecoveryCode {
+  id        Int      @id @default(autoincrement())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    Int
+  codeHash  String
+  createdAt TimestamptzString @default(now())
+
+  @@unique([userId, codeHash])
+  @@index([userId])
 }
 
 model Post {

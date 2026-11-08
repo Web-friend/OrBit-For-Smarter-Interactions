@@ -11,12 +11,19 @@
 		VERIFICATION_CODE_TTL_MS
 	} from '$lib/email-verification';
 
-	type FormResult = { success?: boolean; message?: string } | null;
+	type FormResult = {
+		success?: boolean;
+		message?: string;
+		setup?: { secret: string; qrCode: string };
+		recoveryCodes?: string[];
+	} | null;
 
 	type Props = {
 		profile: PublicProfile;
 		form: FormResult;
 		accountEmail?: string | null;
+		twoFactorEnabled?: boolean;
+		pendingTwoFactorSetup?: { secret: string; qrCode: string } | null;
 		verifiedEmails?: string[];
 		mailConfigured?: boolean;
 	};
@@ -25,12 +32,19 @@
 		profile,
 		form,
 		accountEmail = null,
+		twoFactorEnabled = false,
+		pendingTwoFactorSetup = null,
 		verifiedEmails = [],
 		mailConfigured = false
 	}: Props = $props();
 
 	const expiresInMinutes = Math.round(VERIFICATION_CODE_TTL_MS / 60_000);
 	const codePattern = `[0-9]{${VERIFICATION_CODE_LENGTH}}`;
+	const twoFactorSetup = $derived(form?.setup ?? pendingTwoFactorSetup);
+
+	function formatRecoveryCode(code: string): string {
+		return `${code.slice(0, 4)}-${code.slice(4, 8)}-${code.slice(8)}`;
+	}
 </script>
 
 {#if form?.message}
@@ -267,19 +281,83 @@
 	</form>
 </section>
 
-<section class="flex flex-col gap-3 rounded-xl border border-white/10 bg-black/10 p-6">
-	<h2 class="h3">Not available in this build</h2>
-	<p class="text-sm text-surface-400">
-		The following account features are not implemented yet. They are listed here so the page does
-		not offer controls that do nothing.
-	</p>
+<section class="flex flex-col gap-4 rounded-xl border border-white/10 bg-black/10 p-6">
+	<div>
+		<h2 class="h3">Two-step verification</h2>
+		<p class="mt-2 text-sm text-surface-400">
+			Use an authenticator app for sign-in codes. You will need your password and a current code to turn this off.
+		</p>
+	</div>
 
-	<ul class="flex flex-col gap-2 text-sm text-surface-500">
-		<li class="rounded-lg border border-white/5 bg-white/[0.03] px-4 py-3 opacity-70">
-			Profile picture upload — not available in this build.
-		</li>
-		<li class="rounded-lg border border-white/5 bg-white/[0.03] px-4 py-3 opacity-70">
-			Two-step verification — not available in this build.
-		</li>
-	</ul>
+	{#if twoFactorEnabled}
+		<p class="text-sm text-emerald-300" role="status">Two-step verification is enabled.</p>
+		<form method="POST" action="?/regenerateTwoFactorRecoveryCodes" class="flex max-w-md flex-col gap-3 border-b border-white/10 pb-4">
+			<p class="text-sm text-surface-400">Replace your recovery codes if they are lost or exposed. The old codes stop working immediately.</p>
+			<label class="flex flex-col gap-1 text-sm">
+				<span class="text-surface-300">Current password</span>
+				<input type="password" name="password" required autocomplete="current-password" class="input" />
+			</label>
+			<label class="flex flex-col gap-1 text-sm">
+				<span class="text-surface-300">Authenticator or recovery code</span>
+				<input type="text" name="code" required autocomplete="one-time-code" class="input" />
+			</label>
+			<button type="submit" class="mt-1 w-full rounded-lg border border-white/15 px-4 py-2 text-sm font-medium text-white hover:bg-white/[0.06]">
+				Regenerate recovery codes
+			</button>
+		</form>
+		<form method="POST" action="?/disableTwoFactor" class="flex max-w-md flex-col gap-3">
+			<label class="flex flex-col gap-1 text-sm">
+				<span class="text-surface-300">Current password</span>
+				<input type="password" name="password" required autocomplete="current-password" class="input" />
+			</label>
+			<label class="flex flex-col gap-1 text-sm">
+				<span class="text-surface-300">Authenticator or recovery code</span>
+				<input type="text" name="code" required autocomplete="one-time-code" class="input" />
+			</label>
+			<button type="submit" class="mt-1 w-full rounded-lg border border-red-400/30 px-4 py-2 text-sm font-medium text-red-200 hover:bg-red-400/10">
+				Turn off two-step verification
+			</button>
+		</form>
+	{:else if twoFactorSetup}
+		<div class="flex max-w-md flex-col gap-3">
+			<img class="size-60 rounded-lg bg-white p-2" src={twoFactorSetup.qrCode} alt="Authenticator setup QR code" />
+			<p class="text-sm text-surface-400">If you cannot scan the code, enter this key in your authenticator app:</p>
+			<code class="select-all break-all rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-sm text-white">{twoFactorSetup.secret}</code>
+			<form method="POST" action="?/confirmTwoFactor" class="flex flex-col gap-3">
+				<label class="flex flex-col gap-1 text-sm">
+					<span class="text-surface-300">Authenticator code</span>
+					<input type="text" name="code" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" class="input tracking-[0.4em]" />
+				</label>
+				<button type="submit" class="mt-1 w-full rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-500">
+					Confirm and enable
+				</button>
+			</form>
+		</div>
+	{:else}
+		<form method="POST" action="?/beginTwoFactor" class="flex max-w-md flex-col gap-3">
+			<label class="flex flex-col gap-1 text-sm">
+				<span class="text-surface-300">Current password</span>
+				<input type="password" name="password" required autocomplete="current-password" class="input" />
+			</label>
+			<button type="submit" class="mt-1 w-full rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-500">
+				Set up two-step verification
+			</button>
+		</form>
+	{/if}
+
+	{#if form?.recoveryCodes}
+		<div class="flex flex-col gap-3 border-t border-white/10 pt-4" role="status">
+			<p class="text-sm font-medium text-amber-200">Save these recovery codes now. Each code works once; they will not be shown again.</p>
+			<ul class="grid max-w-md grid-cols-2 gap-2">
+				{#each form.recoveryCodes as code (code)}
+					<li><code class="block rounded border border-white/10 bg-black/20 px-3 py-2 text-center text-sm text-white">{formatRecoveryCode(code)}</code></li>
+				{/each}
+			</ul>
+		</div>
+	{/if}
+</section>
+
+<section class="flex flex-col gap-3 rounded-xl border border-white/10 bg-black/10 p-6">
+	<h2 class="h3">Other features</h2>
+	<p class="text-sm text-surface-400">Profile picture upload is not available in this build.</p>
 </section>
