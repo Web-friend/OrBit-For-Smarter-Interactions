@@ -31,6 +31,7 @@ FROM docker.io/oven/bun:1.4.1 AS runtime
 WORKDIR /app
 
 ENV NODE_ENV=production
+ENV BODY_SIZE_LIMIT=6M
 
 # The adapter-node output externalises its runtime packages, so the
 # production image needs the installed modules as well as the build output.

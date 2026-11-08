@@ -41,6 +41,16 @@
 	const expiresInMinutes = Math.round(VERIFICATION_CODE_TTL_MS / 60_000);
 	const codePattern = `[0-9]{${VERIFICATION_CODE_LENGTH}}`;
 	const twoFactorSetup = $derived(form?.setup ?? pendingTwoFactorSetup);
+	const avatarUrl = $derived(`/${profile.id}/avatar?cache=${profile.id}`);
+	const profileInitials = $derived(
+		(profile.username ?? profile.name ?? 'U').trim().slice(0, 1).toUpperCase() || 'U'
+	);
+	let avatarError = $state(false);
+
+	$effect(() => {
+		void profile.id;
+		avatarError = false;
+	});
 
 	function formatRecoveryCode(code: string): string {
 		return `${code.slice(0, 4)}-${code.slice(4, 8)}-${code.slice(8)}`;
@@ -357,7 +367,71 @@
 	{/if}
 </section>
 
-<section class="flex flex-col gap-3 rounded-xl border border-white/10 bg-black/10 p-6">
-	<h2 class="h3">Other features</h2>
-	<p class="text-sm text-surface-400">Profile picture upload is not available in this build.</p>
+<section class="flex flex-col gap-4 rounded-xl border border-white/10 bg-black/10 p-6">
+	<div class="flex items-center justify-between gap-4">
+		<h2 class="h3">Profile picture</h2>
+		{#if !avatarError}
+			<img
+				src={avatarUrl}
+				alt=""
+				aria-label="Current profile picture"
+				class="size-14 rounded-full border border-white/15 bg-black/20 object-cover"
+				onerror={() => (avatarError = true)}
+			/>
+		{:else}
+			<div class="grid size-14 place-items-center rounded-full border border-white/15 bg-white/10 text-lg font-semibold text-white">
+				{profileInitials}
+			</div>
+		{/if}
+	</div>
+
+	<div class="flex max-w-md flex-col gap-4">
+		<form
+			method="POST"
+			action="?/uploadProfileImage"
+			enctype="multipart/form-data"
+			use:enhance={() =>
+				async ({ result, update }) => {
+					await update();
+					if (result.type === 'success') await invalidateAll();
+				}}
+			class="flex flex-col gap-3"
+		>
+			<label class="flex flex-col gap-1 text-sm">
+				<span class="text-surface-300">Select an image</span>
+				<input
+					type="file"
+					name="image"
+					accept="image/jpeg,image/png,image/webp"
+					required
+					class="input file:mr-3 file:rounded file:border-0 file:bg-white/10 file:px-3 file:py-2 file:text-sm file:font-medium file:text-white"
+				/>
+			</label>
+			<p class="text-xs text-surface-500">JPG, PNG, or WebP up to 5 MB.</p>
+			<button
+				type="submit"
+				class="mt-1 w-full rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-500"
+			>
+				Upload picture
+			</button>
+		</form>
+
+		<form
+			method="POST"
+			action="?/removeProfileImage"
+			use:enhance={() =>
+				async ({ result, update }) => {
+					await update();
+					if (result.type === 'success') await invalidateAll();
+				}}
+			class="flex"
+		>
+			<button
+				type="submit"
+				class="w-full rounded-lg border border-red-400/30 px-4 py-2 text-sm font-medium text-red-200 transition-colors hover:bg-red-400/10"
+			>
+				Remove picture
+			</button>
+		</form>
+	</div>
 </section>

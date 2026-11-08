@@ -3,6 +3,7 @@ import { and } from '@prisma/orm-postgres/orm-client';
 import QRCode from 'qrcode';
 import type { Actions, PageServerLoad } from './$types';
 import { getCachedProfile, invalidateCachedProfile } from '$lib/server/profile-cache';
+import { MAX_PROFILE_IMAGE_BYTES, validateProfileImage } from '$lib/server/profile-image';
 import { getViewerId } from '$lib/server/session';
 import { hashPassword, verifyPassword } from '$lib/server/password';
 import { passwordProblem } from '$lib/password-policy';
@@ -138,7 +139,7 @@ function requireOwnProfile(
 function requireOwnAccount(locals: App.Locals, params: { id: string }): number | ViewerFailure {
 	const viewerId = getViewerId(locals);
 	if (viewerId === null) {
-		return fail(401, { success: false, message: 'Sign in to manage two-step verification.' });
+		return fail(401, { success: false, message: 'Sign in to manage your account.' });
 	}
 	if (Number(params.id) !== viewerId) {
 		return fail(403, { success: false, message: 'You can only manage your own account.' });
@@ -319,6 +320,72 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
 };
 
 export const actions: Actions = {
+	 uploadProfileImage: async ({ request, params, locals }) => {
+		const viewerId = requireOwnAccount(locals, params);
+		if (typeof viewerId !== 'number') return viewerId;
+
+		const formData = await request.formData();
+		const uploaded = formData.get('image');
+		if (!uploaded || typeof uploaded === 'string') {
+			return fail(400, { success: false, message: 'Choose a JPEG, PNG, or WebP image.' });
+		}
+
+		const validated = await validateProfileImage(uploaded);
+		if (!validated.ok) {
+			const status = validated.reason === 'too-large' ? 413 : 400;
+			const message =
+				validated.reason === 'too-large'
+					? 'Images must be 5 MB or smaller.'
+					: validated.reason === 'empty'
+						? 'The selected image is empty.'
+						: 'Choose a valid JPEG, PNG, or WebP image.';
+			return fail(status, { success: false, message });
+		}
+
+		if (validated.data.byteLength > MAX_PROFILE_IMAGE_BYTES) {
+			return fail(413, { success: false, message: 'Images must be 5 MB or smaller.' });
+		}
+
+		await connectDatabase();
+		try {
+			await db.transaction(async (tx) => {
+				const existing = await tx.orm.public.ProfileImage.where({ userId: viewerId }).first();
+				if (existing) {
+					await tx.orm.public.ProfileImage.where({ userId: viewerId }).update({
+						data: validated.data,
+						mediaType: validated.mediaType
+					});
+				} else {
+					await tx.orm.public.ProfileImage.create({
+						userId: viewerId,
+						data: validated.data,
+						mediaType: validated.mediaType
+					});
+				}
+			});
+			await invalidateCachedProfile(locals.valkey, viewerId);
+			return { success: true, message: 'Profile picture updated.' };
+		} catch (cause) {
+			console.error('Failed to save profile picture:', cause);
+			return fail(500, { success: false, message: 'Could not save your profile picture.' });
+		}
+	},
+
+	removeProfileImage: async ({ params, locals }) => {
+		const viewerId = requireOwnAccount(locals, params);
+		if (typeof viewerId !== 'number') return viewerId;
+
+		await connectDatabase();
+		try {
+			await db.orm.public.ProfileImage.where({ userId: viewerId }).delete();
+			await invalidateCachedProfile(locals.valkey, viewerId);
+			return { success: true, message: 'Profile picture removed.' };
+		} catch (cause) {
+			console.error('Failed to remove profile picture:', cause);
+			return fail(500, { success: false, message: 'Could not remove your profile picture.' });
+		}
+	},
+
 	searchUsers: async ({ request, params, locals }) => {
 		const formData = await request.formData();
 		const query = String(formData.get('query') ?? '').trim();

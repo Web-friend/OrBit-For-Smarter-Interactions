@@ -1,0 +1,83 @@
+[
+  {
+    "id": "table.ProfileImage",
+    "label": "Create table \"ProfileImage\"",
+    "summary": "Creates table \"ProfileImage\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "ProfileImage"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"ProfileImage\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ProfileImage\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"ProfileImage\"",
+        "sql": "CREATE TABLE \"public\".\"ProfileImage\" (\n  \"data\" bytea NOT NULL,\n  \"mediaType\" text NOT NULL,\n  \"userId\" int4 NOT NULL,\n  PRIMARY KEY (\"userId\"),\n  CONSTRAINT \"profile_image_max_bytes_d9c64539\" CHECK (octet_length(data) <= 5000000),\n  CONSTRAINT \"profile_image_media_type_74fcf4aa\" CHECK (mediaType IN ('image/jpeg', 'image/png', 'image/webp'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"ProfileImage\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ProfileImage\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ProfileImage.ProfileImage_userId_fkey",
+    "label": "Add foreign key \"ProfileImage_userId_fkey\" on \"ProfileImage\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ProfileImage_userId_fkey",
+        "table": "ProfileImage"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ProfileImage_userId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ProfileImage_userId_fkey",
+          "public",
+          "\"public\".\"ProfileImage\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ProfileImage_userId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ProfileImage\"\nADD CONSTRAINT \"ProfileImage_userId_fkey\"\nFOREIGN KEY (\"userId\")\nREFERENCES \"public\".\"User\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ProfileImage_userId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ProfileImage_userId_fkey",
+          "public",
+          "\"public\".\"ProfileImage\""
+        ]
+      }
+    ]
+  }
+]

@@ -35,6 +35,17 @@ model User {
   createdAt     TimestamptzString @default(now())
   updatedAt     temporal.updatedAtString()
   Notifications Notification[]
+  profileImage   ProfileImage?
+}
+
+model ProfileImage {
+  userId    Int    @id
+  user      User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  data      Bytes
+  mediaType String
+
+  @@check(expression: "octet_length(data) <= 5000000", name: "profile_image_max_bytes")
+  @@check(expression: "mediaType IN ('image/jpeg', 'image/png', 'image/webp')", name: "profile_image_media_type")
 }
 
 model TwoFactorRecoveryCode {

@@ -46,6 +46,11 @@
 	}: Props = $props();
 
 	let bioExpanded = $state(false);
+	let avatarError = $state(false);
+	const avatarUrl = $derived(`/${profile.id}/avatar?cache=${profile.id}`);
+	const profileInitials = $derived(
+		(profile.username ?? profile.name ?? 'U').trim().slice(0, 1).toUpperCase() || 'U'
+	);
 
 	// Pages after the first are kept here, so loading more grows the list
 	// without reloading the first page. The availability flag is seeded from
@@ -98,9 +103,19 @@
 	<section aria-label="Profile summary" class="rounded-xl border border-white/10 bg-white/5 p-8 backdrop-blur-md sm:p-10">
 		<div class="flex flex-col items-center gap-16">
 				<div class="flex flex-col items-center gap-8 text-center">
-					<div role="img" aria-label="User avatar placeholder" class="grid size-16 shrink-0 place-items-center rounded-full border border-white/15 bg-white/10 text-xl font-semibold text-white">
-						{(profile.username ?? profile.name ?? 'U').slice(0, 1).toUpperCase()}
-					</div>
+					{#if !avatarError}
+						<img
+							src={avatarUrl}
+							alt=""
+							aria-label={`${profile.username ?? profile.name ?? 'User'} profile picture`}
+							class="size-16 shrink-0 rounded-full border border-white/15 bg-white/10 object-cover"
+							onerror={() => (avatarError = true)}
+						/>
+					{:else}
+						<div role="img" aria-label="User avatar placeholder" class="grid size-16 shrink-0 place-items-center rounded-full border border-white/15 bg-white/10 text-xl font-semibold text-white">
+							{profileInitials}
+						</div>
+					{/if}
 					<div class="flex flex-col gap-3">
 						<h1 class="h3">{profile.username ?? profile.name ?? 'User'}</h1>
 						<p class="text-sm text-surface-300">{profile.selectedPlan ?? profile.workspaceType ?? 'Member'}</p>

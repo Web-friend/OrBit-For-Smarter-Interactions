@@ -11,6 +11,7 @@ function setOptionalEnv(name: string, value: string | undefined): void {
 }
 
 process.env.SESSION_PASSWORD = input.sessionPassword.expose();
+process.env.BODY_SIZE_LIMIT ??= "6M";
 setOptionalEnv("UPSTASH_REDIS_REST_URL", input.upstashRestUrl);
 setOptionalEnv("UPSTASH_REDIS_REST_TOKEN", input.upstashRestToken?.expose());
 setOptionalEnv("VALKEY_URL", input.valkeyUrl?.expose());

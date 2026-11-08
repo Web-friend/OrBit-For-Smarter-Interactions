@@ -34,7 +34,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'4879bf00ba896b48f19ed0de52372b735db59a6a8e62d08b39f1485fd3bea45b'>;
+  StorageHashBase<'16860396ed79954b9e0599fe2310864b2258a2ceed3e42356cfe3020cca9113a'>;
 export type ExecutionHash =
   ExecutionHashBase<'754955c2b2279a2a9246e59c58bd716154e5720cea7e897b69aeca59023b15a1'>;
 export type ProfileHash =
@@ -383,6 +383,11 @@ export type FieldOutputTypes = {
       readonly title: CodecTypes['pg/text@1']['output'];
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
     };
+    readonly ProfileImage: {
+      readonly data: CodecTypes['pg/bytea@1']['output'];
+      readonly mediaType: CodecTypes['pg/text@1']['output'];
+      readonly userId: CodecTypes['pg/int4@1']['output'];
+    };
     readonly Reaction: {
       readonly content: CodecTypes['pg/text@1']['output'] | null;
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
@@ -564,6 +569,11 @@ export type FieldInputTypes = {
       readonly likes: CodecTypes['pg/int4@1']['input'];
       readonly title: CodecTypes['pg/text@1']['input'];
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
+    };
+    readonly ProfileImage: {
+      readonly data: CodecTypes['pg/bytea@1']['input'];
+      readonly mediaType: CodecTypes['pg/text@1']['input'];
+      readonly userId: CodecTypes['pg/int4@1']['input'];
     };
     readonly Reaction: {
       readonly content: CodecTypes['pg/text@1']['input'] | null;
@@ -747,6 +757,11 @@ export type StorageColumnTypes = {
       readonly title: CodecTypes['pg/text@1']['output'];
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
     };
+    readonly ProfileImage: {
+      readonly data: CodecTypes['pg/bytea@1']['output'];
+      readonly mediaType: CodecTypes['pg/text@1']['output'];
+      readonly userId: CodecTypes['pg/int4@1']['output'];
+    };
     readonly Reaction: {
       readonly content: CodecTypes['pg/text@1']['output'] | null;
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
@@ -928,6 +943,11 @@ export type StorageColumnInputTypes = {
       readonly likes: CodecTypes['pg/int4@1']['input'];
       readonly title: CodecTypes['pg/text@1']['input'];
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
+    };
+    readonly ProfileImage: {
+      readonly data: CodecTypes['pg/bytea@1']['input'];
+      readonly mediaType: CodecTypes['pg/text@1']['input'];
+      readonly userId: CodecTypes['pg/int4@1']['input'];
     };
     readonly Reaction: {
       readonly content: CodecTypes['pg/text@1']['input'] | null;
@@ -1164,6 +1184,13 @@ export namespace Models {
     author: public_User;
     readonly [RelationKeys]?: 'author';
   };
+  export type public_ProfileImage = {
+    data: CodecTypes['pg/bytea@1']['output'];
+    mediaType: CodecTypes['pg/text@1']['output'];
+    userId: CodecTypes['pg/int4@1']['output'];
+    user: public_User;
+    readonly [RelationKeys]?: 'user';
+  };
   export type public_Reaction = {
     content: CodecTypes['pg/text@1']['output'] | null;
     createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
@@ -1210,6 +1237,7 @@ export namespace Models {
     followers: public_Follow[];
     following: public_Follow[];
     posts: public_Post[];
+    profileImage: public_ProfileImage | null;
     reactions: public_Reaction[];
     receivedFriendRequests: public_FriendRequest[];
     reportedCommunityContent: public_CommunityReport[];
@@ -1232,6 +1260,7 @@ export namespace Models {
       | 'followers'
       | 'following'
       | 'posts'
+      | 'profileImage'
       | 'reactions'
       | 'receivedFriendRequests'
       | 'reportedCommunityContent'
@@ -1279,6 +1308,7 @@ export declare const models: {
     Notification: Models.public_Notification;
     NotificationOutbox: Models.public_NotificationOutbox;
     Post: Models.public_Post;
+    ProfileImage: Models.public_ProfileImage;
     Reaction: Models.public_Reaction;
     TwoFactorRecoveryCode: Models.public_TwoFactorRecoveryCode;
     User: Models.public_User;
@@ -2594,6 +2624,42 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly ProfileImage: {
+              columns: {
+                readonly data: {
+                  readonly nativeType: 'bytea';
+                  readonly codecId: 'pg/bytea@1';
+                  readonly nullable: false;
+                };
+                readonly mediaType: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly userId: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['userId'] };
+              uniques: readonly [];
+              indexes: readonly [];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ProfileImage';
+                    readonly columns: readonly ['userId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
             readonly Reaction: {
               columns: {
                 readonly content: {
@@ -3001,6 +3067,10 @@ type ContractBase = Omit<
       readonly model: 'NotificationOutbox';
     };
     readonly Post: { readonly namespace: 'public' & NamespaceId; readonly model: 'Post' };
+    readonly ProfileImage: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'ProfileImage';
+    };
     readonly Reaction: { readonly namespace: 'public' & NamespaceId; readonly model: 'Reaction' };
     readonly TwoFactorRecoveryCode: {
       readonly namespace: 'public' & NamespaceId;
@@ -4184,6 +4254,42 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly ProfileImage: {
+            readonly fields: {
+              readonly data: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bytea@1' };
+              };
+              readonly mediaType: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly user: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['userId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'ProfileImage';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly data: { readonly column: 'data' };
+                readonly mediaType: { readonly column: 'mediaType' };
+                readonly userId: { readonly column: 'userId' };
+              };
+            };
+          };
           readonly Reaction: {
             readonly fields: {
               readonly content: {
@@ -4481,6 +4587,18 @@ type ContractBase = Omit<
                 readonly on: {
                   readonly localFields: readonly ['id'];
                   readonly targetFields: readonly ['authorId'];
+                };
+              };
+              readonly profileImage: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ProfileImage';
+                };
+                readonly cardinality: '1:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['userId'];
                 };
               };
               readonly reactions: {

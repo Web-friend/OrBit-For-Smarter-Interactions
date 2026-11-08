@@ -64,6 +64,10 @@
       "model": "Post",
       "namespace": "public"
     },
+    "ProfileImage": {
+      "model": "ProfileImage",
+      "namespace": "public"
+    },
     "Reaction": {
       "model": "Reaction",
       "namespace": "public"
@@ -1949,6 +1953,64 @@
               "table": "Post"
             }
           },
+          "ProfileImage": {
+            "fields": {
+              "data": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bytea@1",
+                  "kind": "scalar"
+                }
+              },
+              "mediaType": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "userId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "user": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "userId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "data": {
+                  "column": "data"
+                },
+                "mediaType": {
+                  "column": "mediaType"
+                },
+                "userId": {
+                  "column": "userId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "ProfileImage"
+            }
+          },
           "Reaction": {
             "fields": {
               "content": {
@@ -2396,6 +2458,22 @@
                 },
                 "to": {
                   "model": "Post",
+                  "namespace": "public"
+                }
+              },
+              "profileImage": {
+                "cardinality": "1:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "userId"
+                  ]
+                },
+                "to": {
+                  "model": "ProfileImage",
                   "namespace": "public"
                 }
               },
@@ -4396,6 +4474,63 @@
               },
               "uniques": []
             },
+            "ProfileImage": {
+              "checks": [
+                {
+                  "expression": "octet_length(data) <= 5000000",
+                  "name": "profile_image_max_bytes_d9c64539",
+                  "prefix": "profile_image_max_bytes"
+                },
+                {
+                  "expression": "mediaType IN ('image/jpeg', 'image/png', 'image/webp')",
+                  "name": "profile_image_media_type_74fcf4aa",
+                  "prefix": "profile_image_media_type"
+                }
+              ],
+              "columns": {
+                "data": {
+                  "codecId": "pg/bytea@1",
+                  "nativeType": "bytea",
+                  "nullable": false
+                },
+                "mediaType": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "userId": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "userId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ProfileImage"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                }
+              ],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "userId"
+                ]
+              },
+              "uniques": []
+            },
             "Reaction": {
               "checks": [
                 {
@@ -4890,7 +5025,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "4879bf00ba896b48f19ed0de52372b735db59a6a8e62d08b39f1485fd3bea45b"
+    "storageHash": "16860396ed79954b9e0599fe2310864b2258a2ceed3e42356cfe3020cca9113a"
   },
   "execution": {
     "executionHash": "754955c2b2279a2a9246e59c58bd716154e5720cea7e897b69aeca59023b15a1",
