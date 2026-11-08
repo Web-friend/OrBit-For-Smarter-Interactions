@@ -13,7 +13,7 @@
     "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
     "check:data": "bun run scripts/check-data-integrity.ts",
     "check:chat": "bun scripts/run-with-vite.ts scripts/check-chat-consent.ts",
-    "check:notifications": "bun run check:chat && bun scripts/run-with-vite.ts scripts/check-post-reaction-notifications.ts",
+    "check:notifications": "bun run check:chat && bun scripts/run-with-vite.ts scripts/check-post-reaction-notifications.ts && bun scripts/run-with-vite.ts scripts/check-notification-pipeline.ts",
     "check:auth": "bun scripts/run-with-vite.ts scripts/check-auth-hardening.ts",
     "composer:deploy": "prisma deploy module.ts",
     "composer:dev": "prisma dev module.ts",

@@ -12,6 +12,12 @@ import { seed } from '../prisma/seed';
 // The realtime server is started with the HTTP server it lives on. See the
 // module for why it is started this way.
 import '$lib/server/realtime-boot';
+import { startNotificationOutboxLoop } from '$lib/server/notification-outbox';
+
+// The outbox drainer belongs to the server process as a whole, not to any
+// request: it is started once here, and a guard in the module keeps a
+// development reload from starting it twice.
+startNotificationOutboxLoop();
 
 /**
  * The server's Supabase client.

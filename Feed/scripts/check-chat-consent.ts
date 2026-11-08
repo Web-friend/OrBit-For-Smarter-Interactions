@@ -167,7 +167,7 @@ async function main(): Promise<void> {
       const afterNotifications = await messageNotificationCounts(recipient.id);
       check("active chat message is stored", message.id > 0);
       check("active chat message creates recipient inbox notification", afterNotifications.inbox === beforeNotifications.inbox + 1);
-      check("active chat message creates CDC outbox event", afterNotifications.outbox === beforeNotifications.outbox + 1);
+      check("active chat message creates outbox event", afterNotifications.outbox === beforeNotifications.outbox + 1);
     }
   }
 
@@ -184,7 +184,7 @@ async function main(): Promise<void> {
     check("pending message is stored", held.id > 0);
     const afterNotifications = await messageNotificationCounts(recipient.id);
     check("pending message creates recipient inbox notification", afterNotifications.inbox === beforeNotifications.inbox + 1);
-    check("pending message creates CDC outbox event", afterNotifications.outbox === beforeNotifications.outbox + 1);
+    check("pending message creates outbox event", afterNotifications.outbox === beforeNotifications.outbox + 1);
 
     const declined = await declineChat(chat.id, recipient.id);
     check("decline returns the chat", declined !== null);
@@ -227,7 +227,7 @@ async function main(): Promise<void> {
     check("requester can write", message.id > 0);
     const afterNotifications = await messageNotificationCounts(recipient.id);
     check("pending chat request creates recipient inbox notification", afterNotifications.inbox === beforeNotifications.inbox + 1);
-    check("pending chat request creates CDC outbox event", afterNotifications.outbox === beforeNotifications.outbox + 1);
+    check("pending chat request creates outbox event", afterNotifications.outbox === beforeNotifications.outbox + 1);
     check("requester can read", canSeeMessages(row, requester.id));
     check("recipient cannot read yet", !canSeeMessages(row, recipient.id));
     check("recipient cannot write yet", !canSendMessages(row, recipient.id));

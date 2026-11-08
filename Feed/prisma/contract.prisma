@@ -359,8 +359,9 @@ model Notification {
   @@index([userId])
 }
 
-// Business events for notification delivery. Debezium watches this table only;
-// each row is written in the same PostgreSQL transaction as its inbox item.
+// Business events for notification delivery. Each row is written in the same
+// PostgreSQL transaction as its inbox item, and the app's outbox drainer
+// publishes it to the user's Valkey channel and deletes it afterwards.
 model NotificationOutbox {
   id            String            @id @default(uuid())
   aggregateType String

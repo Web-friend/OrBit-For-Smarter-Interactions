@@ -1,23 +1,137 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	
-	type Notification = {
-		id: number;
-		userId: number;
-		type: string;
-		message: string;
-		isRead: boolean;
-		createdAt: string;
-		updatedAt: string;
-	};
-	
+	import type { NotificationItem } from '$lib/types/notification';
+
+	/** How many notifications the dropdown keeps in view at once. */
+	const MAX_LISTED = 20;
+
+	/** How often the socket says it is still there, through a quiet proxy. */
+	const KEEPALIVE_MS = 30_000;
+
+	/** How long the socket waits before trying again, each try further apart. */
+	const RECONNECT_DELAYS = [1_000, 2_000, 4_000, 8_000, 15_000, 30_000];
+
 	let { action, notifications = [], unreadCount = 0 } = $props<{
 		action: string;
-		notifications?: Notification[];
+		notifications?: NotificationItem[];
 		unreadCount?: number;
 	}>();
-	
+
 	let open = $state(false);
+
+	// The page is the truth about what has happened so far, and the socket
+	// is the truth about what happens while it is open. The list starts as
+	// the page left it and the props win again every time the page answers,
+	// which is why marking one as read falls back to the server's answer.
+	let list = $state<NotificationItem[]>([]);
+	let unread = $state(0);
+	$effect.pre(() => {
+		list = notifications;
+		unread = unreadCount;
+	});
+
+	let socket: WebSocket | null = null;
+	let retryAttempt = 0;
+	let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+	let keepaliveTimer: ReturnType<typeof setInterval> | null = null;
+
+	$effect(() => {
+		connect();
+
+		return () => {
+			if (reconnectTimer) clearTimeout(reconnectTimer);
+			if (keepaliveTimer) clearInterval(keepaliveTimer);
+			socket?.close();
+			socket = null;
+		};
+	});
+
+	function connect(): void {
+		if (typeof window === 'undefined') return;
+
+		// A socket that is already open, or still opening, is the one this
+		// component wants: a second one would hear every notification twice.
+		if (
+			socket &&
+			(socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)
+		) {
+			return;
+		}
+
+		const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+		const url = `${protocol}//${window.location.host}/ws/notifications`;
+
+		try {
+			socket = new WebSocket(url);
+		} catch {
+			scheduleReconnect();
+			return;
+		}
+
+		socket.onopen = () => {
+			retryAttempt = 0;
+			if (reconnectTimer) clearTimeout(reconnectTimer);
+			reconnectTimer = null;
+			startKeepalive();
+		};
+
+		socket.onmessage = (event) => {
+			let frame: { type: string; notification?: NotificationItem };
+			try {
+				frame = JSON.parse(String(event.data));
+			} catch {
+				return;
+			}
+
+			if (frame.type === 'notification' && frame.notification) {
+				receive(frame.notification);
+			}
+		};
+
+		socket.onerror = () => {
+			// The close handler does the rest.
+		};
+
+		socket.onclose = () => {
+			socket = null;
+			stopKeepalive();
+			scheduleReconnect();
+		};
+	}
+
+	/** Drops a live notification into the list, newest first. */
+	function receive(notification: NotificationItem): void {
+		if (list.some((listed) => listed.id === notification.id)) return;
+
+		list = [notification, ...list].slice(0, MAX_LISTED);
+		unread += 1;
+	}
+
+	/** Tries the socket again, further apart after each failure. */
+	function scheduleReconnect(): void {
+		if (reconnectTimer) return;
+
+		const delay = RECONNECT_DELAYS[Math.min(retryAttempt, RECONNECT_DELAYS.length - 1)];
+		retryAttempt += 1;
+		reconnectTimer = setTimeout(() => {
+			reconnectTimer = null;
+			connect();
+		}, delay);
+	}
+
+	function startKeepalive(): void {
+		stopKeepalive();
+
+		keepaliveTimer = setInterval(() => {
+			if (!socket || socket.readyState !== WebSocket.OPEN) return;
+			socket.send(JSON.stringify({ type: 'ping' }));
+		}, KEEPALIVE_MS);
+	}
+
+	function stopKeepalive(): void {
+		if (keepaliveTimer) clearInterval(keepaliveTimer);
+		keepaliveTimer = null;
+	}
 </script>
 
 <div class="relative">
@@ -41,12 +155,12 @@
 				stroke-linejoin="round"
 			/>
 		</svg>
-		{#if unreadCount > 0}
+		{#if unread > 0}
 			<span
 				class="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-cyan-300 px-1 text-[10px] font-semibold text-slate-950 shadow-[0_0_8px_rgba(103,232,249,0.9)]"
 				aria-hidden="true"
 			>
-				{unreadCount > 9 ? '9+' : unreadCount}
+				{unread > 9 ? '9+' : unread}
 			</span>
 		{/if}
 		<span class="sr-only">Notifications</span>
@@ -59,13 +173,13 @@
 			<div class="border-b border-violet-300/20 px-4 py-2">
 				<h3 class="text-sm font-semibold text-slate-100">Notifications</h3>
 			</div>
-			{#if notifications.length === 0}
+			{#if list.length === 0}
 				<div class="px-4 py-6 text-center text-sm text-slate-400">
 					No notifications
 				</div>
 			{:else}
 				<ul>
-					{#each notifications as notification}
+					{#each list as notification (notification.id)}
 						<li class="border-b border-violet-300/10 last:border-0">
 							<form method="POST" {action} use:enhance>
 								<input type="hidden" name="notificationId" value={notification.id} />

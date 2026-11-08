@@ -28,6 +28,7 @@ import {
 	writeMessage
 } from '$lib/server/chat';
 import { subscribeToChatEvents } from '$lib/server/chat-cache';
+import { handleNotificationUpgrade } from '$lib/server/notification-socket';
 import { MAX_MESSAGE_LENGTH } from '$lib/limits';
 import type { ClientFrame, ServerFrame } from '$lib/types/chat';
 
@@ -62,7 +63,13 @@ export function handleUpgrade(request: IncomingMessage, socket: Duplex, head: Bu
 		return;
 	}
 
-	if (url.pathname !== REALTIME_PATH) return;
+	if (url.pathname !== REALTIME_PATH) {
+		// The other socket the app serves — the one that pushes
+		// notifications — is dispatched here as well, so both boot wrappers
+		// (the Vite plugin and the adapter boot) cover it for free.
+		handleNotificationUpgrade(request, socket, head);
+		return;
+	}
 
 	const token = url.searchParams.get('token') ?? '';
 	void openConnection(request, socket, head, token).catch((error) => {

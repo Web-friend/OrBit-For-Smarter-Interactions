@@ -1,12 +1,6 @@
 import { connectDatabase, db } from '$lib/server/db';
+import type { NotificationType } from '$lib/types/notification';
 import { listVerifiedEmails } from './email-verification';
-
-export type NotificationType =
-	| 'no_verified_email'
-	| 'friend_request_no_email'
-	| 'friend_request'
-	| 'unread_message'
-	| 'post_reaction';
 
 export async function getUserNotifications(userId: number) {
 	await connectDatabase();

@@ -97,7 +97,7 @@ Three stores, three jobs, no ambiguity about which one is the truth:
 | --- | --- | --- |
 | **PostgreSQL** | Users, profiles, follows, friend requests, communities, memberships, chats, messages, verification tokens, notification inbox and outbox | The relational source of truth. Inbox rows and their outbox events are committed together through Prisma 8's typed ORM. |
 | **Supabase** | Published posts in `public."UserPosts32"` | A separate public content store with row-level security: the publishable key can read, the server secret key writes. |
-| **Valkey** | Profile and chat caches, rate-limit counters, reset tokens, the publish queue, pub/sub fan-out, Debezium notification stream | Cache data is rebuildable. The notification event stream uses the local Valkey AOF volume; PostgreSQL remains the source of truth. |
+| **Valkey** | Profile and chat caches, rate-limit counters, reset tokens, the publish queue, chat and notification pub/sub | Cache data is rebuildable. PostgreSQL remains the source of truth; the notifications the outbox drainer publishes are delivered from what it has already committed. |
 
 The request pipeline is deliberately small. `src/hooks.server.ts` builds the Supabase client and the Valkey handle, loads the iron-session cookie into `locals`, **locks the session identity** so no route can rewrite it, resolves the request, and applies the browser-hardening headers on the way out.
 
@@ -110,7 +110,7 @@ The request pipeline is deliberately small. `src/hooks.server.ts` builds the Sup
 | Runtime | Bun 1.4.1 locally and in Docker; Node 20+ supported by the adapter |
 | Data | Prisma 8 (ORM + Composer, currently a release candidate), PostgreSQL 17 |
 | Cache and messaging | Valkey 8 locally, Upstash in the hosted environment, via `iovalkey` |
-| Change data capture | Debezium Server 3.7, PostgreSQL outbox to a persistent Valkey Stream (opt-in in local Compose) |
+| Live notifications | In-app outbox drainer every second over PostgreSQL, Valkey pub/sub, a WebSocket under `/ws/notifications` |
 | Public posts | Supabase (`@supabase/supabase-js`) with RLS |
 | Sessions | `iron-session` — encrypted, HttpOnly, `SameSite=Lax`, 7 days |
 | Passwords | PBKDF2-SHA256, 310,000 iterations, per-user salt |
@@ -163,13 +163,11 @@ DATABASE_URL=postgresql://feed:feed_dev_password@localhost:5433/feed
 VALKEY_URL=redis://localhost:6379
 ```
 
-To run notification change capture locally after applying the schema, start the optional Debezium service:
+### Live notifications
 
-```bash
-podman compose --profile notifications up -d notification-cdc
-```
+Every write that creates a notification also appends an outbox event in the same PostgreSQL transaction. A drainer that runs inside the SvelteKit server picks those events up within a second: it locks a batch of outbox rows with `SELECT ... FOR UPDATE SKIP LOCKED` (so more than one instance can drain without fighting), publishes each event to the `notifications:<userId>` Valkey channel, and deletes the batch in the same transaction. The publish lands before the delete, so a crash between the two replays the event the next time around — delivery is at least once, and the browser dedupes by notification id. There is no second service, no replication slot and no extra container between the write and the push.
 
-The connector captures only `NotificationOutbox`, then writes events and its resume offsets to the persistent Valkey volume. It does not infer user notifications from arbitrary table updates. The production connector must use a dedicated PostgreSQL replication role and a persistent Valkey endpoint.
+The notifications WebSocket lives at `/ws/notifications`. It needs nothing but the session cookie: the socket carries the notifications of the signed-in account, and pushes them the moment the drainer publishes them. When Valkey is down the drainer pauses — the events wait in the table rather than being lost — and the header falls back to what the page was served with.
 
 Apply the schema and create the deterministic test accounts:
 
