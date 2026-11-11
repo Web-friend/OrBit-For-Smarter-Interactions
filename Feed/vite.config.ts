@@ -39,6 +39,16 @@ export default defineConfig(({ mode }) => {
       mode === "development" ? env.DATABASE_URL : (process.env.DATABASE_URL ?? env.DATABASE_URL);
   }
 
+  // SvelteKit exposes `.env` values through `$env/dynamic/private`, but
+  // `src/lib/server/laya-moderator.ts` reads these two from `process.env`
+  // directly (it stays free of `$env` imports so `bun test` can load it).
+  // Without this copy the moderator reports "LAYA_SERVICE_URL is not
+  // configured" in development even when `.env` sets it. A value exported in
+  // the shell still wins; `.env` only fills the gap.
+  for (const key of ["LAYA_SERVICE_URL", "LAYA_API_KEY"]) {
+    if (env[key]) process.env[key] ??= env[key];
+  }
+
   return {
     plugins: [tailwindcss(), realtimeDevPlugin(), sveltekit()],
   };

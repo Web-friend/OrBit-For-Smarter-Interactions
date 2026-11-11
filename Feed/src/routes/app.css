@@ -1,7 +1,22 @@
 @import "tailwindcss";
 @import "@skeletonlabs/skeleton";
-@import "@skeletonlabs/skeleton-svelte";
 @import "@skeletonlabs/skeleton/themes/cerberus";
+
+/*
+ * No component stylesheet is imported here on purpose. Skeleton's component CSS
+ * (`@skeletonlabs/skeleton-svelte` -> `@skeletonlabs/skeleton-common`) is compiled
+ * on its own by SvelteKit's dev-only style inlining, without the `@theme` above.
+ * Its `--spacing()` calls then fail with "requires that the `--spacing` theme
+ * variable exists". This app only uses Skeleton's utility classes (`btn`, `input`,
+ * `preset-*`), which come from `@skeletonlabs/skeleton`. Add the component import
+ * back only if a Skeleton component is actually used, and only with a Tailwind
+ * version that tolerates the standalone compile.
+ */
+
+/* Skeleton's separately processed component CSS uses Tailwind's spacing(). */
+@theme {
+	--spacing: 0.25rem;
+}
 
 :root {
 	color-scheme: dark;

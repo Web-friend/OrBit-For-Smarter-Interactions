@@ -34,6 +34,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 
 	await connectDatabase();
 	const postRows = await db.orm.public.CommunityPost
+		.where((post) => post.moderationStatus.eq('approved'))
 		.include('author', (author) => author.select('id', 'name', 'username'))
 		.include('community', (community) => community.select('id', 'name'))
 		.orderBy((post) => post.createdAt.desc())

@@ -33,6 +33,30 @@ services:
       timeout: 5s
       retries: 5
 
+  laya-moderator:
+    profiles: ["ai"]
+    build:
+      context: .
+      dockerfile: services/laya-moderator/Dockerfile
+    environment:
+      LAYA_ONNX_PATH: /models/laya.onnx
+      LAYA_TOKENIZER_PATH: /laya/tokenizer/tokenizer.json
+      LAYA_CONFIG_PATH: /laya/rl_agent_config.json
+      LAYA_MODEL_VERSION: laya-english
+      LAYA_API_KEY: ${LAYA_API_KEY:-}
+    ports:
+      - "127.0.0.1:8081:8081"
+    volumes:
+      - ./model-artifacts:/models:ro
+      - ./laya/tokenizer/tokenizer.json:/laya/tokenizer/tokenizer.json:ro
+      - ./laya/rl_agent_config.json:/laya/rl_agent_config.json:ro
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8081/health"]
+      interval: 10s
+      timeout: 3s
+      start_period: 10s
+      retries: 3
+
 volumes:
   postgres-data:
   valkey-data:

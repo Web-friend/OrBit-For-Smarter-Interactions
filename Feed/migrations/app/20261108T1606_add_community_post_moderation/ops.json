@@ -1,0 +1,416 @@
+[
+  {
+    "id": "column.public.CommunityPost.moderationConfidence",
+    "label": "Add column \"moderationConfidence\" to \"CommunityPost\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "moderationConfidence",
+        "table": "CommunityPost"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"moderationConfidence\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "CommunityPost",
+          "moderationConfidence"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"moderationConfidence\"",
+        "sql": "ALTER TABLE \"public\".\"CommunityPost\" ADD COLUMN \"moderationConfidence\" float8"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"moderationConfidence\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "CommunityPost",
+          "moderationConfidence"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.CommunityPost.moderationEvaluatedAt",
+    "label": "Add column \"moderationEvaluatedAt\" to \"CommunityPost\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "moderationEvaluatedAt",
+        "table": "CommunityPost"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"moderationEvaluatedAt\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "CommunityPost",
+          "moderationEvaluatedAt"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"moderationEvaluatedAt\"",
+        "sql": "ALTER TABLE \"public\".\"CommunityPost\" ADD COLUMN \"moderationEvaluatedAt\" timestamptz"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"moderationEvaluatedAt\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "CommunityPost",
+          "moderationEvaluatedAt"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.CommunityPost.moderationLabel",
+    "label": "Add column \"moderationLabel\" to \"CommunityPost\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "moderationLabel",
+        "table": "CommunityPost"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"moderationLabel\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "CommunityPost",
+          "moderationLabel"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"moderationLabel\"",
+        "sql": "ALTER TABLE \"public\".\"CommunityPost\" ADD COLUMN \"moderationLabel\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"moderationLabel\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "CommunityPost",
+          "moderationLabel"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.CommunityPost.moderationModelVersion",
+    "label": "Add column \"moderationModelVersion\" to \"CommunityPost\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "moderationModelVersion",
+        "table": "CommunityPost"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"moderationModelVersion\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "CommunityPost",
+          "moderationModelVersion"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"moderationModelVersion\"",
+        "sql": "ALTER TABLE \"public\".\"CommunityPost\" ADD COLUMN \"moderationModelVersion\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"moderationModelVersion\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "CommunityPost",
+          "moderationModelVersion"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.CommunityPost.moderationReviewedAt",
+    "label": "Add column \"moderationReviewedAt\" to \"CommunityPost\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "moderationReviewedAt",
+        "table": "CommunityPost"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"moderationReviewedAt\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "CommunityPost",
+          "moderationReviewedAt"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"moderationReviewedAt\"",
+        "sql": "ALTER TABLE \"public\".\"CommunityPost\" ADD COLUMN \"moderationReviewedAt\" timestamptz"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"moderationReviewedAt\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "CommunityPost",
+          "moderationReviewedAt"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.CommunityPost.moderationReviewedById",
+    "label": "Add column \"moderationReviewedById\" to \"CommunityPost\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "moderationReviewedById",
+        "table": "CommunityPost"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"moderationReviewedById\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "CommunityPost",
+          "moderationReviewedById"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"moderationReviewedById\"",
+        "sql": "ALTER TABLE \"public\".\"CommunityPost\" ADD COLUMN \"moderationReviewedById\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"moderationReviewedById\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "CommunityPost",
+          "moderationReviewedById"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.CommunityPost.moderationStatus",
+    "label": "Add column \"moderationStatus\" to \"CommunityPost\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "moderationStatus",
+        "table": "CommunityPost"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"moderationStatus\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "CommunityPost",
+          "moderationStatus"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"moderationStatus\"",
+        "sql": "ALTER TABLE \"public\".\"CommunityPost\" ADD COLUMN \"moderationStatus\" text DEFAULT 'approved' NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"moderationStatus\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "CommunityPost",
+          "moderationStatus"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.CommunityPost.CommunityPost_communityId_moderationStatus_idx_97a384bc",
+    "label": "Create index \"CommunityPost_communityId_moderationStatus_idx_97a384bc\" on \"CommunityPost\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "CommunityPost_communityId_moderationStatus_idx_97a384bc",
+        "table": "CommunityPost"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"CommunityPost_communityId_moderationStatus_idx_97a384bc\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CommunityPost_communityId_moderationStatus_idx_97a384bc\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"CommunityPost_communityId_moderationStatus_idx_97a384bc\"",
+        "sql": "CREATE INDEX \"CommunityPost_communityId_moderationStatus_idx_97a384bc\" ON \"public\".\"CommunityPost\" (\"communityId\", \"moderationStatus\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"CommunityPost_communityId_moderationStatus_idx_97a384bc\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CommunityPost_communityId_moderationStatus_idx_97a384bc\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.CommunityPost.CommunityPost_moderationReviewedById_idx_134d4b54",
+    "label": "Create index \"CommunityPost_moderationReviewedById_idx_134d4b54\" on \"CommunityPost\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "CommunityPost_moderationReviewedById_idx_134d4b54",
+        "table": "CommunityPost"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"CommunityPost_moderationReviewedById_idx_134d4b54\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CommunityPost_moderationReviewedById_idx_134d4b54\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"CommunityPost_moderationReviewedById_idx_134d4b54\"",
+        "sql": "CREATE INDEX \"CommunityPost_moderationReviewedById_idx_134d4b54\" ON \"public\".\"CommunityPost\" (\"moderationReviewedById\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"CommunityPost_moderationReviewedById_idx_134d4b54\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CommunityPost_moderationReviewedById_idx_134d4b54\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.CommunityPost.CommunityPost_moderationReviewedById_fkey",
+    "label": "Add foreign key \"CommunityPost_moderationReviewedById_fkey\" on \"CommunityPost\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "CommunityPost_moderationReviewedById_fkey",
+        "table": "CommunityPost"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"CommunityPost_moderationReviewedById_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CommunityPost_moderationReviewedById_fkey",
+          "public",
+          "\"public\".\"CommunityPost\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"CommunityPost_moderationReviewedById_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"CommunityPost\"\nADD CONSTRAINT \"CommunityPost_moderationReviewedById_fkey\"\nFOREIGN KEY (\"moderationReviewedById\")\nREFERENCES \"public\".\"User\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"CommunityPost_moderationReviewedById_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CommunityPost_moderationReviewedById_fkey",
+          "public",
+          "\"public\".\"CommunityPost\""
+        ]
+      }
+    ]
+  }
+]

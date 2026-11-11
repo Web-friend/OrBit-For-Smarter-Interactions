@@ -163,6 +163,37 @@ DATABASE_URL=postgresql://feed:feed_dev_password@localhost:5433/feed
 VALKEY_URL=redis://localhost:6379
 ```
 
+### Optional: Laya AI community moderation
+
+Laya runs as a local Rust service in Compose. Its model is optional: without it, communities with moderation enabled still hold new posts and comments for admin review, but no model suggestions are shown.
+
+Install Git LFS and make sure Docker Compose or Podman Compose is available. From the repository root, run the bootstrap script:
+
+```bash
+git lfs install
+if [ ! -d laya/.git ]; then git clone https://huggingface.co/convaiinnovations/laya laya; fi
+git -C laya lfs pull
+sh services/laya-moderator/bootstrap-laya.sh
+```
+
+The script creates `.venv` if needed, exports the model to `model-artifacts/laya.onnx`, starts the service, and runs an inference smoke test. These local environments, model files, and Rust build outputs are ignored by Git.
+
+The script adds the local service URL to `.env` when it is missing. To configure a shared API key, set it in the Feed `.env` file:
+
+```dotenv
+LAYA_SERVICE_URL=http://127.0.0.1:8081
+LAYA_API_KEY=replace-with-a-long-random-secret
+```
+
+To export the model without starting the service, pass `--no-start`. You can also start the service directly with Compose:
+
+```bash
+sh services/laya-moderator/bootstrap-laya.sh --no-start
+docker compose --profile ai up --build -d laya-moderator
+```
+
+The same `.env` values configure the app and the service. In a community's admin dashboard, enable moderation and save its guidelines to have Laya score guideline violations, spam, and toxicity. Submissions remain hidden until an admin approves them; Laya only suggests flags and does not make moderation decisions. For full setup, troubleshooting, and API details, see [the Laya moderator guide](services/laya-moderator/README.md).
+
 ### Live notifications
 
 Every write that creates a notification also appends an outbox event in the same PostgreSQL transaction. A drainer that runs inside the SvelteKit server picks those events up within a second: it locks a batch of outbox rows with `SELECT ... FOR UPDATE SKIP LOCKED` (so more than one instance can drain without fighting), publishes each event to the `notifications:<userId>` Valkey channel, and deletes the batch in the same transaction. The publish lands before the delete, so a crash between the two replays the event the next time around — delivery is at least once, and the browser dedupes by notification id. There is no second service, no replication slot and no extra container between the write and the push.

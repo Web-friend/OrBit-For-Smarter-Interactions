@@ -13,6 +13,7 @@
 
 	let submitting = $state(false);
 	let message = $state('');
+	let submitted = $state(false);
 
 	// A community the user created is also a community they belong to, so the
 	// owned list is merged in and de-duplicated before it reaches the select.
@@ -40,7 +41,12 @@
 				if (result.type === 'success') {
 					await update();
 					await invalidateAll();
-					onClose();
+					submitted = true;
+					const moderationStatus =
+						result.data && 'moderationStatus' in result.data ? result.data.moderationStatus : undefined;
+					message = moderationStatus === 'pending'
+						? 'Your post is waiting for admin approval before it appears in the community.'
+						: 'Your post has been published.';
 					return;
 				}
 				await update();
@@ -63,6 +69,14 @@
 				<button type="button" class="btn btn-sm btn-ghost" aria-label="Close community post composer" onclick={onClose}>✕</button>
 			</header>
 
+			{#if submitted}
+				<p role="status" class="rounded-xl border border-emerald-400/20 bg-emerald-400/10 p-4 text-sm text-emerald-100">
+					{message}
+				</p>
+				<footer class="flex justify-end border-t border-white/10 pt-5">
+					<button type="button" class="btn btn-ghost" onclick={onClose}>Done</button>
+				</footer>
+			{:else}
 			{#if options.length}
 				<section class="flex flex-col gap-2">
 					<label for="community-post-community" class="font-semibold text-surface-100">
@@ -106,11 +120,11 @@
 				></textarea>
 			</section>
 
-			{#if message}
-				<p role="alert" class="rounded-xl border border-red-400/20 bg-red-400/10 p-3 text-sm text-red-200">
-					{message}
-				</p>
-			{/if}
+				{#if message}
+					<p role="alert" class="rounded-xl border border-red-400/20 bg-red-400/10 p-3 text-sm text-red-200">
+						{message}
+					</p>
+				{/if}
 
 			<footer class="flex justify-end gap-3 border-t border-white/10 pt-5">
 				<button type="button" class="btn btn-ghost" onclick={onClose}>Cancel</button>
@@ -122,6 +136,7 @@
 					{submitting ? 'Publishing…' : 'Publish'}
 				</button>
 			</footer>
+			{/if}
 		</form>
 	</div>
 </div>

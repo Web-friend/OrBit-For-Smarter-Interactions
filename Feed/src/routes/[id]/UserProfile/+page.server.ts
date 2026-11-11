@@ -5,6 +5,7 @@ import type { Actions, PageServerLoad } from './$types';
 import { getCachedProfile, invalidateCachedProfile } from '$lib/server/profile-cache';
 import { MAX_PROFILE_IMAGE_BYTES, validateProfileImage } from '$lib/server/profile-image';
 import { getViewerId } from '$lib/server/session';
+import { evaluateCommunityPost } from '$lib/server/laya-moderator';
 import { hashPassword, verifyPassword } from '$lib/server/password';
 import { passwordProblem } from '$lib/password-policy';
 import { MAX_DESCRIPTION_LENGTH, MAX_USERNAME_LENGTH } from '$lib/limits';
@@ -848,14 +849,40 @@ export const actions: Actions = {
 		}
 
 		try {
+			const policy = await db.orm.public.CommunityModerationPolicy.where({ communityId }).first();
+			const requiresReview = policy?.enabled === true;
 			const post = await db.orm.public.CommunityPost.create({
 				title,
 				content: content || null,
 				authorId: viewerId,
-				communityId
+				communityId,
+				moderationStatus: requiresReview ? 'pending' : 'approved'
 			});
 
-			return { success: true, communityPostId: post.id, communityId };
+			if (requiresReview) {
+				try {
+					const result = await evaluateCommunityPost({
+						title,
+						content,
+						rules: policy.rulesText.trim() || 'No additional community-specific guidelines.'
+					});
+					await db.orm.public.CommunityPost.where({ id: post.id }).update({
+						moderationLabel: result.flags.join(',') || 'none',
+						moderationConfidence: result.confidence,
+						moderationModelVersion: result.modelVersion,
+						moderationEvaluatedAt: new Date().toISOString()
+					});
+				} catch (cause) {
+					console.error('Laya moderation failed; post remains pending review:', cause);
+				}
+			}
+
+			return {
+				success: true,
+				communityPostId: post.id,
+				communityId,
+				moderationStatus: requiresReview ? 'pending' : 'approved'
+			};
 		} catch (cause) {
 			console.error('Failed to publish community post:', cause);
 			return fail(500, { success: false, message: 'Could not publish your post.' });

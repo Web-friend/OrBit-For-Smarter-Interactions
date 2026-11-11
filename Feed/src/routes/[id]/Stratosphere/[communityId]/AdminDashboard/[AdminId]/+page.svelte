@@ -149,23 +149,17 @@
 							<input type="checkbox" name="enabled" checked={data.moderationPolicy.enabled} disabled={!data.mayConfigureModerationPolicy} class="accent-emerald-400" />
 							Enable AI review
 						</label>
-						<label class="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 py-2 text-xs font-medium text-slate-200">
-							<input type="radio" name="mode" value="review" checked={data.moderationPolicy.mode === 'review'} disabled={!data.mayConfigureModerationPolicy} class="accent-emerald-400" />
-							Flag for review
-						</label>
-						<label class="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 py-2 text-xs font-medium text-slate-200">
-							<input type="radio" name="mode" value="auto" checked={data.moderationPolicy.mode === 'auto'} disabled={!data.mayConfigureModerationPolicy} class="accent-emerald-400" />
-							Auto-block if violated
-						</label>
+						<span class="inline-flex items-center rounded-full border border-white/10 bg-white/[0.03] px-3 py-2 text-xs font-medium text-slate-300">
+							Human approval required
+						</span>
 					</div>
 				</div>
 
 				<div class="space-y-3 rounded-2xl border border-white/10 bg-slate-950/55 p-4">
 					<h3 class="text-sm font-semibold uppercase tracking-[0.14em] text-slate-400">Verification flow</h3>
 					<ul class="space-y-2 text-sm text-slate-300">
-						<li>• Post content is checked against the rule set.</li>
-						<li>• The model returns a pass / flag / review verdict.</li>
-						<li>• Admins can review the flagged batch in one place.</li>
+						<li>Posts stay hidden until an absolute admin approves them.</li>
+						<li>Laya scores are advisory and do not publish or remove posts.</li>
 					</ul>
 					{#if data.mayConfigureModerationPolicy}
 						<button
@@ -183,6 +177,99 @@
 				</div>
 			</form>
 		</section>
+
+		{#if data.mayViewReports}
+			<section
+				aria-labelledby="moderation-queue-heading"
+				class="border-t border-white/10 pt-5"
+			>
+				<div class="mb-3 flex items-center justify-between gap-3">
+					<h2 id="moderation-queue-heading" class="text-lg font-semibold text-slate-100">
+						Posts awaiting review
+					</h2>
+					<span class="text-xs text-slate-400">{data.pendingModerationPosts.length} pending</span>
+				</div>
+
+				{#if data.pendingModerationPosts.length === 0}
+					<p class="py-4 text-sm text-slate-400">No posts are waiting for review.</p>
+				{:else}
+					<div class="divide-y divide-white/10">
+						{#each data.pendingModerationPosts as post (post.id)}
+							<article class="grid gap-4 py-4 sm:grid-cols-[1fr_auto] sm:items-start">
+								<div class="min-w-0 space-y-1">
+									<p class="text-xs text-slate-400">{post.authorName}</p>
+									<h3 class="font-semibold text-slate-100">{post.title}</h3>
+									{#if post.content}
+										<p class="whitespace-pre-wrap break-words text-sm text-slate-300">{post.content}</p>
+									{/if}
+									{#if post.moderationLabel && post.moderationConfidence !== null}
+										<p class="text-xs text-slate-400">
+											Laya: {post.moderationLabel} · {Math.round(post.moderationConfidence * 100)}%
+											{#if post.moderationModelVersion} · {post.moderationModelVersion}{/if}
+										</p>
+									{:else}
+										<p class="text-xs text-amber-200/80">Model unavailable; review this post manually.</p>
+									{/if}
+								</div>
+
+								{#if data.mayConfigureModerationPolicy}
+									<div class="flex gap-2">
+										<form method="POST" action="?/approveModerationPost">
+											<input type="hidden" name="communityPostId" value={post.id} />
+											<button type="submit" class="h-9 rounded-lg border border-emerald-300/30 px-3 text-xs font-semibold text-emerald-100 hover:bg-emerald-300/10">
+												Approve
+											</button>
+										</form>
+										<form method="POST" action="?/rejectModerationPost">
+											<input type="hidden" name="communityPostId" value={post.id} />
+											<button type="submit" class="h-9 rounded-lg border border-rose-300/30 px-3 text-xs font-semibold text-rose-100 hover:bg-rose-300/10">
+												Reject
+											</button>
+										</form>
+									</div>
+								{:else}
+									<p class="text-xs text-slate-400">The absolute admin makes the final decision.</p>
+								{/if}
+							</article>
+						{/each}
+					</div>
+				{/if}
+
+				<div class="mt-6 border-t border-white/10 pt-5">
+					<div class="mb-3 flex items-center justify-between gap-3">
+						<h2 class="text-lg font-semibold text-slate-100">Comments awaiting review</h2>
+						<span class="text-xs text-slate-400">{data.pendingModerationComments.length} pending</span>
+					</div>
+					{#if data.pendingModerationComments.length === 0}
+						<p class="py-3 text-sm text-slate-400">No comments are waiting for review.</p>
+					{:else}
+					<div class="divide-y divide-white/10">
+						{#each data.pendingModerationComments as comment (comment.id)}
+							<article class="grid gap-4 py-4 sm:grid-cols-[1fr_auto] sm:items-start">
+								<div class="min-w-0 space-y-1">
+									<p class="text-xs text-slate-400">{comment.authorName} · on “{comment.postTitle}”</p>
+									<p class="whitespace-pre-wrap break-words text-sm text-slate-200">{comment.content}</p>
+									{#if comment.moderationLabel && comment.moderationConfidence !== null}
+										<p class="text-xs text-slate-400">Laya flags: {comment.moderationLabel} · {Math.round(comment.moderationConfidence * 100)}%{#if comment.moderationModelVersion} · {comment.moderationModelVersion}{/if}</p>
+									{:else}
+										<p class="text-xs text-amber-200/80">Model unavailable; review this comment manually.</p>
+									{/if}
+								</div>
+								{#if data.mayConfigureModerationPolicy}
+									<div class="flex gap-2">
+										<form method="POST" action="?/approveModerationComment"><input type="hidden" name="communityCommentId" value={comment.id} /><button type="submit" class="h-9 rounded-lg border border-emerald-300/30 px-3 text-xs font-semibold text-emerald-100 hover:bg-emerald-300/10">Approve</button></form>
+										<form method="POST" action="?/rejectModerationComment"><input type="hidden" name="communityCommentId" value={comment.id} /><button type="submit" class="h-9 rounded-lg border border-rose-300/30 px-3 text-xs font-semibold text-rose-100 hover:bg-rose-300/10">Reject</button></form>
+									</div>
+								{:else}
+									<p class="text-xs text-slate-400">The absolute admin makes the final decision.</p>
+								{/if}
+							</article>
+						{/each}
+					</div>
+					{/if}
+				</div>
+			</section>
+		{/if}
 
 		{#if mayWatchRequests}
 			<section

@@ -94,6 +94,76 @@ function deny(message: string) {
 	return fail(403, { success: false, message });
 }
 
+async function decideModerationPost(
+	params: { communityId: string; AdminId: string },
+	request: Request,
+	locals: App.Locals,
+	status: 'approved' | 'rejected'
+) {
+	const seat = await seatOf(params, locals);
+	if ('failure' in seat) return seat.failure;
+	if (!canResolveReports(seat.seat.mode)) {
+		return deny('Only the absolute admin reviews community posts.');
+	}
+
+	const postId = Number((await request.formData()).get('communityPostId'));
+	if (!Number.isInteger(postId) || postId <= 0) {
+		return fail(400, { success: false, message: 'That post is not valid.' });
+	}
+
+	const post = await db.orm.public.CommunityPost.where((row) =>
+		and(
+			row.id.eq(postId),
+			row.communityId.eq(seat.communityId),
+			row.moderationStatus.eq('pending')
+		)
+	).first();
+	if (!post) return fail(404, { success: false, message: 'That post is no longer waiting for review.' });
+
+	try {
+		await db.orm.public.CommunityPost.where({ id: post.id }).update({
+			moderationStatus: status,
+			moderationReviewedById: seat.viewerId,
+			moderationReviewedAt: new Date().toISOString()
+		});
+	} catch (cause) {
+		console.error('Failed to save community post review:', cause);
+		return fail(500, { success: false, message: 'Could not save the post decision.' });
+	}
+
+	return { success: true, status };
+}
+
+async function decideModerationComment(
+	params: { communityId: string; AdminId: string },
+	request: Request,
+	locals: App.Locals,
+	status: 'approved' | 'rejected'
+) {
+	const seat = await seatOf(params, locals);
+	if ('failure' in seat) return seat.failure;
+	if (!canResolveReports(seat.seat.mode)) return deny('Only the absolute admin reviews community comments.');
+	const commentId = Number((await request.formData()).get('communityCommentId'));
+	if (!Number.isInteger(commentId) || commentId <= 0) return fail(400, { success: false, message: 'That comment is not valid.' });
+	const comment = await db.orm.public.CommunityComment.where((row) =>
+		and(row.id.eq(commentId), row.moderationStatus.eq('pending'))
+	).include('post', (post) => post.select('communityId')).first();
+	if (!comment || comment.post?.communityId !== seat.communityId) {
+		return fail(404, { success: false, message: 'That comment is no longer waiting for review.' });
+	}
+	try {
+		await db.orm.public.CommunityComment.where({ id: commentId }).update({
+			moderationStatus: status,
+			moderationReviewedById: seat.viewerId,
+			moderationReviewedAt: new Date().toISOString()
+		});
+	} catch (cause) {
+		console.error('Failed to save community comment review:', cause);
+		return fail(500, { success: false, message: 'Could not save the comment decision.' });
+	}
+	return { success: true, status };
+}
+
 export const load: PageServerLoad = async ({ params, locals }) => {
 	const viewerId = getViewerId(locals);
 	if (viewerId === null) error(404, 'Not found');
@@ -138,6 +208,28 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	const moderationPolicy = await db.orm.public.CommunityModerationPolicy.where({
 		communityId
 	}).first();
+	const pendingModerationRows = canViewReports(seat.mode)
+		? await db.orm.public.CommunityPost.where((post) =>
+				and(post.communityId.eq(communityId), post.moderationStatus.eq('pending'))
+			)
+				.include('author', (author) => author.select('id', 'name', 'username'))
+				.orderBy((post) => post.createdAt.asc())
+				.limit(50)
+				.all()
+		: [];
+	const communityPostIdsForComments = canViewReports(seat.mode)
+		? (await db.orm.public.CommunityPost.where((post) => post.communityId.eq(communityId)).select('id').all()).map((post) => post.id)
+		: [];
+	const pendingModerationCommentRows = communityPostIdsForComments.length
+		? await db.orm.public.CommunityComment.where((comment) =>
+				and(comment.communityPostId.in(communityPostIdsForComments), comment.moderationStatus.eq('pending'))
+			)
+			.include('author', (author) => author.select('id', 'name', 'username'))
+			.include('post', (post) => post.select('id', 'title'))
+			.orderBy((comment) => comment.createdAt.asc())
+			.limit(50)
+			.all()
+		: [];
 
 	// Reports on posts that drew more than one report carry their author only
 	// through the post; the post's author is joined here once per post id.
@@ -244,11 +336,44 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 					mode: moderationPolicy.mode,
 					rulesText: moderationPolicy.rulesText
 				}
-			: { enabled: false, mode: 'review', rulesText: '' }
+			: { enabled: false, mode: 'review', rulesText: '' },
+		pendingModerationPosts: pendingModerationRows.map((post) => ({
+			id: post.id,
+			title: post.title,
+			content: post.content,
+			authorName: post.author ? displayNameFor(post.author) : 'Community member',
+			createdAt: new Date(post.createdAt).toISOString(),
+			moderationLabel: post.moderationLabel,
+			moderationConfidence: post.moderationConfidence,
+			moderationModelVersion: post.moderationModelVersion
+		})),
+		pendingModerationComments: pendingModerationCommentRows.map((comment) => ({
+				id: comment.id,
+				content: comment.content,
+				postId: comment.communityPostId,
+				postTitle: comment.post?.title ?? 'Community post',
+				authorName: comment.author ? displayNameFor(comment.author) : 'Community member',
+				createdAt: new Date(comment.createdAt).toISOString(),
+				moderationLabel: comment.moderationLabel,
+				moderationConfidence: comment.moderationConfidence,
+				moderationModelVersion: comment.moderationModelVersion
+			}))
 	};
 };
 
 export const actions: Actions = {
+	approveModerationPost: async ({ params, request, locals }) =>
+		decideModerationPost(params, request, locals, 'approved'),
+
+	rejectModerationPost: async ({ params, request, locals }) =>
+		decideModerationPost(params, request, locals, 'rejected'),
+
+	approveModerationComment: async ({ params, request, locals }) =>
+		decideModerationComment(params, request, locals, 'approved'),
+
+	rejectModerationComment: async ({ params, request, locals }) =>
+		decideModerationComment(params, request, locals, 'rejected'),
+
 	/** The absolute admin answers a join request, and the person walks in. */
 	acceptJoinRequest: async ({ params, request, locals }) => {
 		const seat = await seatOf(params, locals);
@@ -478,12 +603,9 @@ export const actions: Actions = {
 
 		const formData = await request.formData();
 		const enabled = formData.get('enabled') === 'on';
-		const mode = String(formData.get('mode') ?? '');
+		const mode = 'review';
 		const rulesText = String(formData.get('rulesText') ?? '').trim();
 
-		if (mode !== 'review' && mode !== 'auto') {
-			return fail(400, { success: false, message: 'Choose a valid moderation mode.' });
-		}
 		if (rulesText.length > 4000) {
 			return fail(400, { success: false, message: 'Keep community rules under 4,000 characters.' });
 		}

@@ -4,3 +4,10 @@ build
 .git
 .env
 *.pdf
+
+# Model checkout, exported graphs and Rust build output: the app image needs
+# none of them, and the moderator image copies only its own sources.
+laya
+model-artifacts
+.venv
+services/laya-moderator/target

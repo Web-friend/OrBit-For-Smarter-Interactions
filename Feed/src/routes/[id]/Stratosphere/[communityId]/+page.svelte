@@ -88,6 +88,7 @@
 	const mayVote = $derived(
 		data.userId !== null && (data.viewerRole !== null || data.viewerAdminMode !== null)
 	);
+	const mayComment = $derived(mayVote);
 
 	function refresh() {
 		return async () => {
@@ -316,6 +317,33 @@
 											{/if}
 										</div>
 									{/if}
+
+					<div class="mt-4 space-y-3 border-t border-white/10 pt-3">
+						{#each post.comments as comment (comment.id)}
+							<div class="rounded-lg bg-white/[0.025] px-3 py-2 {comment.parentId ? 'ml-5 border-l border-white/10' : ''}">
+								<p class="text-[11px] font-medium text-slate-500">{comment.authorName}</p>
+								<p class="whitespace-pre-wrap break-words text-sm text-slate-300">{comment.content}</p>
+								{#if mayComment}
+									<details class="mt-1">
+									<summary class="cursor-pointer text-[11px] text-violet-300">Reply</summary>
+										<form method="POST" action="?/addCommunityComment" class="mt-2 flex gap-2" use:enhance={refresh}>
+											<input type="hidden" name="postId" value={post.id} />
+											<input type="hidden" name="parentId" value={comment.id} />
+											<input name="content" maxlength="2000" required placeholder="Write a reply…" class="h-9 min-w-0 flex-1 rounded-lg border border-white/10 bg-white/[0.03] px-3 text-xs text-slate-200" />
+											<button class="h-9 rounded-lg border border-violet-300/20 px-3 text-xs text-violet-100">Reply</button>
+										</form>
+									</details>
+								{/if}
+							</div>
+						{/each}
+						{#if mayComment}
+							<form method="POST" action="?/addCommunityComment" class="flex gap-2" use:enhance={refresh}>
+								<input type="hidden" name="postId" value={post.id} />
+								<input name="content" maxlength="2000" required placeholder="Add a comment…" class="h-10 min-w-0 flex-1 rounded-lg border border-white/10 bg-white/[0.03] px-3 text-sm text-slate-200" />
+								<button class="h-10 rounded-lg border border-violet-300/20 px-3 text-xs font-semibold text-violet-100">Comment</button>
+							</form>
+						{/if}
+					</div>
 								</article>
 							</li>
 						{/each}

@@ -14,6 +14,8 @@ model User {
   selectedPlan  String?
   posts         Post[]
   comments      Comment[] @relation("AuthoredComments")
+  authoredCommunityComments CommunityComment[] @relation("AuthoredCommunityComments")
+  reviewedCommunityComments CommunityComment[] @relation("CommunityCommentReviews")
   reactions     Reaction[]
   createdCommunities Community[] @relation("CreatedCommunities")
   communityMemberships CommunityMembership[] @relation("CommunityMemberships")
@@ -22,6 +24,7 @@ model User {
   communityJoinRequests  CommunityJoinRequest[]  @relation("CommunityJoinRequests")
   reportedCommunityContent CommunityReport[]     @relation("ReportedCommunityContent")
   resolvedCommunityReports CommunityReport[]     @relation("ResolvedCommunityReports")
+  reviewedCommunityPosts CommunityPost[]         @relation("ModerationReviews")
   sentFriendRequests     FriendRequest[] @relation("SentFriendRequests")
   receivedFriendRequests FriendRequest[] @relation("ReceivedFriendRequests")
   following    Follow[] @relation("Following")
@@ -213,11 +216,47 @@ model CommunityPost {
   // once a view-only admin has pinned it, and the community feed sorts
   // pinned posts ahead of everything else.
   pinnedAt    TimestamptzString?
+  moderationStatus String @default("approved")
+  moderationLabel String?
+  moderationConfidence Float?
+  moderationModelVersion String?
+  moderationEvaluatedAt TimestamptzString?
+  moderationReviewedById Int?
+  moderationReviewedBy User? @relation("ModerationReviews", fields: [moderationReviewedById], references: [id], onDelete: SetNull)
+  moderationReviewedAt TimestamptzString?
   reports     CommunityReport[] @relation("CommunityPostReports")
+  comments    CommunityComment[] @relation("CommunityPostComments")
   createdAt   TimestamptzString   @default(now())
   updatedAt   temporal.updatedAtString()
 
   @@index([communityId])
+  @@index([authorId])
+  @@index([communityId, moderationStatus])
+}
+
+model CommunityComment {
+  id          Int @id @default(autoincrement())
+  content     String
+  post        CommunityPost @relation("CommunityPostComments", fields: [communityPostId], references: [id], onDelete: Cascade)
+  communityPostId Int
+  author      User @relation("AuthoredCommunityComments", fields: [authorId], references: [id])
+  authorId    Int
+  parent      CommunityComment? @relation("CommunityCommentReplies", fields: [parentId], references: [id], onDelete: SetNull)
+  parentId    Int?
+  replies     CommunityComment[] @relation("CommunityCommentReplies")
+  moderationStatus String @default("approved")
+  moderationLabel String?
+  moderationConfidence Float?
+  moderationModelVersion String?
+  moderationEvaluatedAt TimestamptzString?
+  moderationReviewedById Int?
+  moderationReviewedBy User? @relation("CommunityCommentReviews", fields: [moderationReviewedById], references: [id], onDelete: SetNull)
+  moderationReviewedAt TimestamptzString?
+  createdAt   TimestamptzString @default(now())
+  updatedAt   temporal.updatedAtString()
+
+  @@index([communityPostId, moderationStatus])
+  @@index([parentId])
   @@index([authorId])
 }
 

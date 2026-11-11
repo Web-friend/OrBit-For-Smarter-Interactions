@@ -7,6 +7,7 @@ import { connectDatabase, db } from '$lib/server/db';
 import { displayNameFor } from '$lib/server/social';
 import { getCommunityAdmin, canPinOwnPosts, isAdminMode } from '$lib/server/community-admin';
 import { toggleReaction } from '$lib/server/AddLikeDislikeComment';
+import { evaluateCommunityContent } from '$lib/server/laya-moderator';
 import type {
 	AdminMode,
 	CommunityDetail,
@@ -109,7 +110,9 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 			: null;
 
 	const [posts, membershipRows, adminRows] = await Promise.all([
-		db.orm.public.CommunityPost.where((post) => post.communityId.eq(communityId))
+		db.orm.public.CommunityPost.where((post) =>
+			and(post.communityId.eq(communityId), post.moderationStatus.eq('approved'))
+		)
 			.include('author', (author) => author.select('id', 'name', 'username'))
 			.orderBy((post) => post.createdAt.desc())
 			.limit(INITIAL_POST_COUNT)
@@ -188,6 +191,26 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		viewerReaction: viewerReactionByPostId.get(post.id) ?? null,
 		pinnedAt: post.pinnedAt ? new Date(post.pinnedAt).toISOString() : null
 	}));
+	const communityCommentRows = postIds.length
+		? await db.orm.public.CommunityComment.where((comment) =>
+				and(comment.communityPostId.in(postIds), comment.moderationStatus.eq('approved'))
+			)
+			.include('author', (author) => author.select('id', 'name', 'username'))
+			.orderBy((comment) => comment.createdAt.asc())
+			.limit(300)
+			.all()
+		: [];
+	const commentsByPost = new Map<number, Array<{ id: number; content: string; authorName: string; parentId: number | null }>>();
+	for (const comment of communityCommentRows) {
+		const current = commentsByPost.get(comment.communityPostId) ?? [];
+		current.push({
+			id: comment.id,
+			content: comment.content,
+			authorName: comment.author ? displayNameFor(comment.author) : 'Community member',
+			parentId: comment.parentId
+		});
+		commentsByPost.set(comment.communityPostId, current);
+	}
 
 	const adminModeByUser = new Map(adminRows.map((row) => [row.userId, String(row.mode)]));
 	const members: CommunityRosterMember[] = membershipRows
@@ -277,11 +300,70 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		// The posts the viewer has already reported, so the button shows the
 		// state instead of repeating it.
 		reportedPostIds,
-		posts: feedPosts
+		posts: feedPosts.map((post) => ({ ...post, comments: commentsByPost.get(post.id) ?? [] }))
 	};
 };
 
 export const actions: Actions = {
+	addCommunityComment: async ({ params, request, locals }) => {
+		const viewerId = requireViewer(locals);
+		if (typeof viewerId !== 'number') return viewerId;
+		const lookup = await communityOf(params);
+		if ('failure' in lookup) return lookup.failure;
+		const form = await request.formData();
+		const postId = Number(form.get('postId'));
+		const parentIdValue = String(form.get('parentId') ?? '').trim();
+		const parentId = parentIdValue ? Number(parentIdValue) : null;
+		const content = String(form.get('content') ?? '').trim();
+		if (!Number.isInteger(postId) || postId <= 0 || (parentId !== null && (!Number.isInteger(parentId) || parentId <= 0))) {
+			return fail(400, { success: false, message: 'That post or reply is not valid.' });
+		}
+		if (!content || content.length > 2000) {
+			return fail(400, { success: false, message: 'Comments must contain between 1 and 2,000 characters.' });
+		}
+		const communityId = lookup.community.id;
+		const [membership, seat, post] = await Promise.all([
+			db.orm.public.CommunityMembership.where((row) => and(row.userId.eq(viewerId), row.communityId.eq(communityId))).first(),
+			getCommunityAdmin(communityId, viewerId),
+			db.orm.public.CommunityPost.where((row) => and(row.id.eq(postId), row.communityId.eq(communityId), row.moderationStatus.eq('approved'))).first()
+		]);
+		if (!membership && !seat) return fail(403, { success: false, message: 'Only community members can comment.' });
+		if (!post) return fail(404, { success: false, message: 'That post is no longer available.' });
+		if (parentId !== null) {
+			const parent = await db.orm.public.CommunityComment.where((row) => and(row.id.eq(parentId), row.communityPostId.eq(postId), row.moderationStatus.eq('approved'))).first();
+			if (!parent) return fail(404, { success: false, message: 'That comment is no longer available.' });
+		}
+		const policy = await db.orm.public.CommunityModerationPolicy.where({ communityId }).first();
+		const requiresReview = policy?.enabled === true;
+		try {
+			const comment = await db.orm.public.CommunityComment.create({
+				content, communityPostId: postId, authorId: viewerId, parentId,
+				moderationStatus: requiresReview ? 'pending' : 'approved'
+			});
+			if (requiresReview) {
+				try {
+					const result = await evaluateCommunityContent({
+						title: post.title,
+						content,
+						rules: policy.rulesText.trim() || 'No additional community-specific guidelines.'
+					});
+					await db.orm.public.CommunityComment.where({ id: comment.id }).update({
+						moderationLabel: result.flags.join(',') || 'none',
+						moderationConfidence: result.confidence,
+						moderationModelVersion: result.modelVersion,
+						moderationEvaluatedAt: new Date().toISOString()
+					});
+				} catch (cause) {
+					console.error('Laya moderation failed; comment remains pending review:', cause);
+				}
+			}
+			return { success: true, status: requiresReview ? 'pending' : 'approved' };
+		} catch (cause) {
+			console.error('Could not save community comment:', cause);
+			return fail(500, { success: false, message: 'Could not save your comment.' });
+		}
+	},
+
 	/**
 	 * Asking to join.
 	 *
@@ -406,7 +488,11 @@ export const actions: Actions = {
 		}
 
 		const post = await db.orm.public.CommunityPost.where((row) =>
-			and(row.id.eq(postId), row.communityId.eq(lookup.community.id))
+			and(
+				row.id.eq(postId),
+				row.communityId.eq(lookup.community.id),
+				row.moderationStatus.eq('approved')
+			)
 		).first();
 		if (!post) return fail(404, { success: false, message: 'That post is no longer there.' });
 
@@ -457,7 +543,11 @@ export const actions: Actions = {
 
 		await connectDatabase();
 		const post = await db.orm.public.CommunityPost.where((row) =>
-			and(row.id.eq(postId), row.communityId.eq(communityId))
+			and(
+				row.id.eq(postId),
+				row.communityId.eq(communityId),
+				row.moderationStatus.eq('approved')
+			)
 		).first();
 		if (!post) {
 			return fail(404, { success: false, message: 'That post is no longer there.' });
@@ -548,7 +638,11 @@ async function pinAction(
 	}
 
 	const post = await db.orm.public.CommunityPost.where((row) =>
-		and(row.id.eq(postId), row.communityId.eq(lookup.community.id))
+		and(
+			row.id.eq(postId),
+			row.communityId.eq(lookup.community.id),
+			row.moderationStatus.eq('approved')
+		)
 	).first();
 	if (!post) {
 		return fail(404, { success: false, message: 'That post is no longer there.' });

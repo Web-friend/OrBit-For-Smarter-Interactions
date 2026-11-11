@@ -1,0 +1,404 @@
+[
+  {
+    "id": "table.CommunityComment",
+    "label": "Create table \"CommunityComment\"",
+    "summary": "Creates table \"CommunityComment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "CommunityComment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"CommunityComment\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CommunityComment\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"CommunityComment\"",
+        "sql": "CREATE TABLE \"public\".\"CommunityComment\" (\n  \"authorId\" int4 NOT NULL,\n  \"communityPostId\" int4 NOT NULL,\n  \"content\" text NOT NULL,\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"moderationConfidence\" float8,\n  \"moderationEvaluatedAt\" timestamptz,\n  \"moderationLabel\" text,\n  \"moderationModelVersion\" text,\n  \"moderationReviewedAt\" timestamptz,\n  \"moderationReviewedById\" int4,\n  \"moderationStatus\" text DEFAULT 'approved' NOT NULL,\n  \"parentId\" int4,\n  \"updatedAt\" timestamptz NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"CommunityComment\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CommunityComment\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.CommunityComment.CommunityComment_authorId_idx_e47547ed",
+    "label": "Create index \"CommunityComment_authorId_idx_e47547ed\" on \"CommunityComment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "CommunityComment_authorId_idx_e47547ed",
+        "table": "CommunityComment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"CommunityComment_authorId_idx_e47547ed\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CommunityComment_authorId_idx_e47547ed\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"CommunityComment_authorId_idx_e47547ed\"",
+        "sql": "CREATE INDEX \"CommunityComment_authorId_idx_e47547ed\" ON \"public\".\"CommunityComment\" (\"authorId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"CommunityComment_authorId_idx_e47547ed\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CommunityComment_authorId_idx_e47547ed\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.CommunityComment.CommunityComment_communityPostId_idx_554fb6f0",
+    "label": "Create index \"CommunityComment_communityPostId_idx_554fb6f0\" on \"CommunityComment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "CommunityComment_communityPostId_idx_554fb6f0",
+        "table": "CommunityComment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"CommunityComment_communityPostId_idx_554fb6f0\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CommunityComment_communityPostId_idx_554fb6f0\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"CommunityComment_communityPostId_idx_554fb6f0\"",
+        "sql": "CREATE INDEX \"CommunityComment_communityPostId_idx_554fb6f0\" ON \"public\".\"CommunityComment\" (\"communityPostId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"CommunityComment_communityPostId_idx_554fb6f0\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CommunityComment_communityPostId_idx_554fb6f0\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.CommunityComment.CommunityComment_communityPostId_moderationStatus_idx_82d08532",
+    "label": "Create index \"CommunityComment_communityPostId_moderationStatus_idx_82d08532\" on \"CommunityComment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "CommunityComment_communityPostId_moderationStatus_idx_82d08532",
+        "table": "CommunityComment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"CommunityComment_communityPostId_moderationStatus_idx_82d08532\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CommunityComment_communityPostId_moderationStatus_idx_82d08532\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"CommunityComment_communityPostId_moderationStatus_idx_82d08532\"",
+        "sql": "CREATE INDEX \"CommunityComment_communityPostId_moderationStatus_idx_82d08532\" ON \"public\".\"CommunityComment\" (\"communityPostId\", \"moderationStatus\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"CommunityComment_communityPostId_moderationStatus_idx_82d08532\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CommunityComment_communityPostId_moderationStatus_idx_82d08532\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.CommunityComment.CommunityComment_moderationReviewedById_idx_134d4b54",
+    "label": "Create index \"CommunityComment_moderationReviewedById_idx_134d4b54\" on \"CommunityComment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "CommunityComment_moderationReviewedById_idx_134d4b54",
+        "table": "CommunityComment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"CommunityComment_moderationReviewedById_idx_134d4b54\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CommunityComment_moderationReviewedById_idx_134d4b54\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"CommunityComment_moderationReviewedById_idx_134d4b54\"",
+        "sql": "CREATE INDEX \"CommunityComment_moderationReviewedById_idx_134d4b54\" ON \"public\".\"CommunityComment\" (\"moderationReviewedById\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"CommunityComment_moderationReviewedById_idx_134d4b54\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CommunityComment_moderationReviewedById_idx_134d4b54\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.CommunityComment.CommunityComment_parentId_idx_6a68f597",
+    "label": "Create index \"CommunityComment_parentId_idx_6a68f597\" on \"CommunityComment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "CommunityComment_parentId_idx_6a68f597",
+        "table": "CommunityComment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"CommunityComment_parentId_idx_6a68f597\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CommunityComment_parentId_idx_6a68f597\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"CommunityComment_parentId_idx_6a68f597\"",
+        "sql": "CREATE INDEX \"CommunityComment_parentId_idx_6a68f597\" ON \"public\".\"CommunityComment\" (\"parentId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"CommunityComment_parentId_idx_6a68f597\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CommunityComment_parentId_idx_6a68f597\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.CommunityComment.CommunityComment_communityPostId_fkey",
+    "label": "Add foreign key \"CommunityComment_communityPostId_fkey\" on \"CommunityComment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "CommunityComment_communityPostId_fkey",
+        "table": "CommunityComment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"CommunityComment_communityPostId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CommunityComment_communityPostId_fkey",
+          "public",
+          "\"public\".\"CommunityComment\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"CommunityComment_communityPostId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"CommunityComment\"\nADD CONSTRAINT \"CommunityComment_communityPostId_fkey\"\nFOREIGN KEY (\"communityPostId\")\nREFERENCES \"public\".\"CommunityPost\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"CommunityComment_communityPostId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CommunityComment_communityPostId_fkey",
+          "public",
+          "\"public\".\"CommunityComment\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.CommunityComment.CommunityComment_authorId_fkey",
+    "label": "Add foreign key \"CommunityComment_authorId_fkey\" on \"CommunityComment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "CommunityComment_authorId_fkey",
+        "table": "CommunityComment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"CommunityComment_authorId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CommunityComment_authorId_fkey",
+          "public",
+          "\"public\".\"CommunityComment\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"CommunityComment_authorId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"CommunityComment\"\nADD CONSTRAINT \"CommunityComment_authorId_fkey\"\nFOREIGN KEY (\"authorId\")\nREFERENCES \"public\".\"User\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"CommunityComment_authorId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CommunityComment_authorId_fkey",
+          "public",
+          "\"public\".\"CommunityComment\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.CommunityComment.CommunityComment_parentId_fkey",
+    "label": "Add foreign key \"CommunityComment_parentId_fkey\" on \"CommunityComment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "CommunityComment_parentId_fkey",
+        "table": "CommunityComment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"CommunityComment_parentId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CommunityComment_parentId_fkey",
+          "public",
+          "\"public\".\"CommunityComment\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"CommunityComment_parentId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"CommunityComment\"\nADD CONSTRAINT \"CommunityComment_parentId_fkey\"\nFOREIGN KEY (\"parentId\")\nREFERENCES \"public\".\"CommunityComment\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"CommunityComment_parentId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CommunityComment_parentId_fkey",
+          "public",
+          "\"public\".\"CommunityComment\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.CommunityComment.CommunityComment_moderationReviewedById_fkey",
+    "label": "Add foreign key \"CommunityComment_moderationReviewedById_fkey\" on \"CommunityComment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "CommunityComment_moderationReviewedById_fkey",
+        "table": "CommunityComment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"CommunityComment_moderationReviewedById_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CommunityComment_moderationReviewedById_fkey",
+          "public",
+          "\"public\".\"CommunityComment\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"CommunityComment_moderationReviewedById_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"CommunityComment\"\nADD CONSTRAINT \"CommunityComment_moderationReviewedById_fkey\"\nFOREIGN KEY (\"moderationReviewedById\")\nREFERENCES \"public\".\"User\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"CommunityComment_moderationReviewedById_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CommunityComment_moderationReviewedById_fkey",
+          "public",
+          "\"public\".\"CommunityComment\""
+        ]
+      }
+    ]
+  }
+]
