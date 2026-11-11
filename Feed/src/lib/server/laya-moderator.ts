@@ -59,8 +59,7 @@ export async function evaluateCommunityContent(input: {
 		throw new Error('Moderation input exceeds the accepted size.');
 	}
 
-	const baseUrl = process.env.LAYA_SERVICE_URL?.trim();
-	if (!baseUrl) throw new Error('LAYA_SERVICE_URL is not configured.');
+	const baseUrl = process.env.LAYA_SERVICE_URL?.trim() || 'http://127.0.0.1:8081';
 
 	let endpoint: URL;
 	try {

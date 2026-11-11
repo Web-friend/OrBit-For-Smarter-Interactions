@@ -10,13 +10,13 @@ From the repository root:
 sh services/laya-moderator/bootstrap-laya.sh
 ```
 
-It pulls the Git LFS weights, exports `model-artifacts/laya.onnx` into `.venv`, starts the service (Docker/Podman Compose profile `ai`, or the prebuilt binary when neither is installed), waits for `/health`, posts a spam sample to `/v1/moderate`, and prints the scores. `--no-start` stops after the export.
+It checks out the Laya model if needed, pulls its Git LFS weights, exports `model-artifacts/laya.onnx` into `.venv`, starts the service (Docker/Podman Compose, or the prebuilt binary when neither is installed), waits for `/health`, posts a spam sample to `/v1/moderate`, and prints the scores. `--no-start` stops after the export.
 
 No API key is needed: an empty `LAYA_API_KEY` means no auth on both sides, and the port is loopback-bound.
 
 ## Model files
 
-The model checkout lives in `laya/`. Install Git LFS, then pull the checkpoint objects before exporting. If the checkout is absent (for example, after cloning Feed without its gitlink content), clone Laya directly into `laya/`:
+The model checkout lives in `laya/`. The bootstrap command checks it out if missing and pulls the checkpoint objects automatically. To do those steps manually, install Git LFS and run:
 
 ```sh
 git lfs install
@@ -44,13 +44,13 @@ LAYA_SERVICE_URL=http://127.0.0.1:8081
 LAYA_API_KEY=choose-a-local-random-secret
 ```
 
-Then build and start the opt-in Compose service:
+Then build and start the service:
 
 ```sh
-docker compose --profile ai up --build laya-moderator
+docker compose up --build laya-moderator
 ```
 
-The service binds to loopback port `8081`; it is not publicly exposed. If `LAYA_SERVICE_URL` is unset or inference fails, policy-enabled submissions remain pending for manual review. Never put the service key in a `PUBLIC_` or `VITE_` variable.
+The service starts as part of the default Compose configuration and binds to loopback port `8081`; it is not publicly exposed. The app defaults to `http://127.0.0.1:8081` if `LAYA_SERVICE_URL` is unset. If inference fails, policy-enabled submissions remain pending for manual review. Never put the service key in a `PUBLIC_` or `VITE_` variable.
 
 ## API
 

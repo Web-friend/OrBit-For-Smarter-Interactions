@@ -3,7 +3,7 @@
 #
 #   sh services/laya-moderator/bootstrap-laya.sh
 #
-# It fetches the Git LFS weights, exports model-artifacts/laya.onnx, starts the
+# It checks out/fetches the Git LFS weights, exports model-artifacts/laya.onnx, starts the
 # service, waits for /health, and posts a spam sample to /v1/moderate so you can
 # see real inference output. Add --no-start to stop after the export.
 #
@@ -38,7 +38,15 @@ else
 fi
 
 # 1. Real weights, not LFS pointers.
-[ -f "$WEIGHTS" ] || die "$WEIGHTS is missing; the laya model checkout must be present."
+if [ ! -e laya/.git ]; then
+	[ ! -e laya ] || die "laya exists but is not a Git checkout; move it aside and retry."
+	command -v git >/dev/null 2>&1 || die "git is required to clone the Laya model."
+	say "Cloning the Laya model checkout…"
+	git clone https://huggingface.co/convaiinnovations/laya laya \
+		|| die "could not clone the Laya model checkout."
+fi
+
+[ -f "$WEIGHTS" ] || die "$WEIGHTS is missing from the Laya checkout."
 if is_pointer "$WEIGHTS"; then
 	command -v git >/dev/null 2>&1 || die "git is required to fetch the LFS objects."
 	git lfs version >/dev/null 2>&1 \
@@ -79,11 +87,11 @@ fi
 if is_up; then
 	say "A service is already answering on $URL."
 elif command -v docker >/dev/null 2>&1; then
-	say "Starting laya-moderator with docker compose (profile ai)…"
-	docker compose --profile ai up -d --build laya-moderator
+	say "Starting laya-moderator with docker compose…"
+	docker compose up -d --build laya-moderator
 elif command -v podman >/dev/null 2>&1; then
-	say "Starting laya-moderator with podman compose (profile ai)…"
-	podman compose --profile ai up -d --build laya-moderator
+	say "Starting laya-moderator with podman compose…"
+	podman compose up -d --build laya-moderator
 elif [ -x services/laya-moderator/target/release/laya-moderator ]; then
 	say "Starting the prebuilt binary directly…"
 	LAYA_ONNX_PATH="$ROOT/$ONNX" \
@@ -103,7 +111,7 @@ while [ "$i" -lt 60 ]; do
 	sleep 1
 done
 is_up || die "the service is not healthy on $URL/health after 60s.
-  container logs: docker compose --profile ai logs laya-moderator
+  container logs: docker compose logs laya-moderator
   binary logs:    cat /tmp/laya-moderator.log
   usual causes:   missing model-artifacts/laya.onnx, or the tokenizer/config mount paths."
 

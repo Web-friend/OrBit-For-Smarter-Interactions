@@ -34,7 +34,6 @@ services:
       retries: 5
 
   laya-moderator:
-    profiles: ["ai"]
     build:
       context: .
       dockerfile: services/laya-moderator/Dockerfile

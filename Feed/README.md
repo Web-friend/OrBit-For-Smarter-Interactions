@@ -125,7 +125,8 @@ The request pipeline is deliberately small. `src/hooks.server.ts` builds the Sup
 | Requirement | Why |
 | --- | --- |
 | [Bun](https://bun.sh) 1.4.1 | Package manager, test runner and the production process. |
-| Podman or Docker | Local PostgreSQL and Valkey for Option B and C. |
+| Podman or Docker | Local PostgreSQL, Valkey and Laya inference service. |
+| Git LFS and Python 3 | One-time Laya model download and ONNX export. |
 | A Supabase project | The feed reads posts from `UserPosts32`. You need the project URL and publishable key. |
 | Optional accounts | Upstash (hosted Valkey), Resend (password reset), a Gmail app password (email verification), Cloudflare Turnstile. |
 
@@ -142,13 +143,21 @@ Fill in at least `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_PUBLISHABLE_KEY` and a 
 
 > `.env.example` ships placeholder Upstash values so the file is complete. In local development an explicit `VALKEY_URL` takes precedence and the placeholders are ignored; in a hosted deployment, replace them with a real Upstash REST URL and token, or comment them out if you are not using Upstash at all.
 
+Set up the local Laya inference service once before starting the app:
+
+```bash
+sh services/laya-moderator/bootstrap-laya.sh
+```
+
+The script checks out the model and its Git LFS weights if needed, exports the ONNX model, starts the service, and verifies real inference. Model export downloads several hundred megabytes and requires Python; the service is then available at `http://127.0.0.1:8081`. The Compose service also starts with the normal `compose up` command—there is no opt-in profile.
+
 ### Option A: Prisma Composer (one command)
 
 ```bash
 bun run dev:composer
 ```
 
-Composer provisions a local Prisma Postgres database, applies the contract, builds the app and starts it. This is the shortest path when you do not want to manage containers.
+Composer provisions a local Prisma Postgres database, applies the contract, builds the app and starts it. Laya runs separately in the local Compose service started above.
 
 ### Option B: Podman or Docker plus the Vite dev server
 
@@ -163,33 +172,20 @@ DATABASE_URL=postgresql://feed:feed_dev_password@localhost:5433/feed
 VALKEY_URL=redis://localhost:6379
 ```
 
-### Optional: Laya AI community moderation
+### Laya AI community moderation
 
-Laya runs as a local Rust service in Compose. Its model is optional: without it, communities with moderation enabled still hold new posts and comments for admin review, but no model suggestions are shown.
-
-Install Git LFS and make sure Docker Compose or Podman Compose is available. From the repository root, run the bootstrap script:
-
-```bash
-git lfs install
-if [ ! -d laya/.git ]; then git clone https://huggingface.co/convaiinnovations/laya laya; fi
-git -C laya lfs pull
-sh services/laya-moderator/bootstrap-laya.sh
-```
-
-The script creates `.venv` if needed, exports the model to `model-artifacts/laya.onnx`, starts the service, and runs an inference smoke test. These local environments, model files, and Rust build outputs are ignored by Git.
-
-The script adds the local service URL to `.env` when it is missing. To configure a shared API key, set it in the Feed `.env` file:
+The local service URL is configured by default in `.env.example`. The model files, Python environment, and Rust build outputs are local generated files ignored by Git. To configure a shared API key, set it in `.env`:
 
 ```dotenv
 LAYA_SERVICE_URL=http://127.0.0.1:8081
 LAYA_API_KEY=replace-with-a-long-random-secret
 ```
 
-To export the model without starting the service, pass `--no-start`. You can also start the service directly with Compose:
+To export the model without starting the service, pass `--no-start`. The service can also be rebuilt and started directly with Compose:
 
 ```bash
 sh services/laya-moderator/bootstrap-laya.sh --no-start
-docker compose --profile ai up --build -d laya-moderator
+docker compose up --build -d laya-moderator
 ```
 
 The same `.env` values configure the app and the service. In a community's admin dashboard, enable moderation and save its guidelines to have Laya score guideline violations, spam, and toxicity. Submissions remain hidden until an admin approves them; Laya only suggests flags and does not make moderation decisions. For full setup, troubleshooting, and API details, see [the Laya moderator guide](services/laya-moderator/README.md).
